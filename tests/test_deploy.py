@@ -109,7 +109,7 @@ async def test_deploy_failure_is_reported_and_app_not_marked_installed(run, monk
     monkeypatch.setattr(api_mod.asyncio, "create_subprocess_exec", _fake_exec([], build_code=1, write_report=False))
     await api_mod._deploy(run_id)
     st = api_mod._deploy_state(run_id)
-    assert st["state"] == "error" and "deploy_mcp.log" in st["error"]
+    assert st["state"] == "error" and st["error"].startswith("Erreur technique")
     assert st["installed"] is False and not current.exists()
 
 
@@ -221,3 +221,18 @@ def test_preview_shots_captures_each_page_and_skips_broken_ones(tmp_path: Path, 
     assert [r["label"] for r in res] == ["Accueil"]
     assert res[0]["files"][0] == "p0_1.png" and (tmp_path / "shots" / "p0_1.png").exists()
     assert not old.exists()  # les captures d'un envoi précédent sont effacées
+
+
+@pytest.mark.parametrize("out, err, expected", [
+    ("  ✗ JSON : identity.app_name est obligatoire.\n", "", "incomplètes : identity.app_name est obligatoire."),
+    ("", "FileNotFoundError: [Errno 2] No such file or directory: 'npx'", "Node.js est introuvable"),
+    ("", "[123] Error: HTTP 401 Unauthorized", "refusé la connexion"),
+    ("", "Error: getaddrinfo ENOTFOUND mcp.goodbarber.dev", "injoignable"),
+    ("", "google.genai.errors.ServerError: 503 UNAVAILABLE", "saturé"),
+    ("", "[1] proxy log\nValueError: boom\n", "Erreur technique : ValueError: boom"),
+    ("", "[401] Connecting to remote server\n[503] Press Ctrl+C\nKeyError: 'x'", "Erreur technique : KeyError"),
+])
+def test_deploy_failure_reason_is_readable(tmp_path: Path, out: str, err: str, expected: str) -> None:
+    (tmp_path / "deploy.log").write_text(out, encoding="utf-8")
+    (tmp_path / "deploy_mcp.log").write_text(err, encoding="utf-8")
+    assert expected in api_mod._deploy_failure_reason(tmp_path)

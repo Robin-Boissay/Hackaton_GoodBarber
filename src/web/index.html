@@ -1509,7 +1509,7 @@ async function renderDeploy(start) {
       waiting ? "Encore quelques secondes : nous terminons l'analyse de votre identité visuelle." :
       "Nous installons vos couleurs, votre logo et vos contenus dans une app GoodBarber (environ 3 minutes)."}</p>
     ${steps}
-    ${d.state === "error" ? `<p class="err">La création n'a pas abouti. Réessayez dans un instant.</p>` : ""}
+    ${d.state === "error" ? `<p class="err">La création n'a pas abouti. ${esc(d.error || "Réessayez dans un instant.")}</p>` : ""}
     <div class="dactions">
       ${done ? `<button class="btn coral big" id="previewBtn" type="button">Tester l'app (fenêtre téléphone)</button>` : ""}
       <button class="btn ${done ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : "Créer mon app GoodBarber"}</button>

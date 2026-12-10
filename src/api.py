@@ -362,6 +362,32 @@ def _write_deploy(run_id: str, **fields: Any) -> None:
     runs.atomic_write_text(runs.run_dir(run_id) / "deploy_status.json", json.dumps(fields, ensure_ascii=False))
 
 
+_FAILURE_HINTS = [  # (motif dans les journaux, cause lisible) — le premier qui correspond l'emporte
+    (re.compile(r"No such file or directory: '?npx|npx: command not found|FileNotFoundError.*npx", re.I),
+     "Node.js est introuvable sur ce poste (la connexion à GoodBarber passe par « npx mcp-remote »)."),
+    (re.compile(r"\b401 [A-Za-z]|unauthori[sz]ed|invalid_token|invalid_grant|OAuth.*(error|fail)", re.I),
+     "GoodBarber a refusé la connexion : reconnectez le compte (une fenêtre de connexion s'ouvre au prochain essai)."),
+    (re.compile(r"ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|getaddrinfo|fetch failed|Connection (refused|reset)", re.I),
+     "Le serveur GoodBarber est injoignable : vérifiez la connexion internet puis réessayez."),
+    (re.compile(r"\b(503|429) [A-Za-z]|RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|quota", re.I),
+     "Le service d'IA est momentanément saturé : réessayez dans une minute."),
+]
+
+
+def _deploy_failure_reason(d: Path) -> str:
+    """Cause lisible d'un envoi qui a échoué, tirée de deploy.log (sortie) et deploy_mcp.log (erreurs)."""
+    out = (d / "deploy.log").read_text(encoding="utf-8", errors="replace") if (d / "deploy.log").exists() else ""
+    err = (d / "deploy_mcp.log").read_text(encoding="utf-8", errors="replace") if (d / "deploy_mcp.log").exists() else ""
+    json_errors = [ln.split("JSON :", 1)[1].strip() for ln in out.splitlines() if "✗ JSON :" in ln]
+    if json_errors:
+        return "Les données de l'analyse sont incomplètes : " + json_errors[0]
+    for pattern, reason in _FAILURE_HINTS:
+        if pattern.search(err) or pattern.search(out):
+            return reason
+    last = next((ln.strip() for ln in reversed(err.splitlines()) if ln.strip() and not ln.startswith("[")), "")
+    return f"Erreur technique : {last[:200]}" if last else "Erreur technique (détails dans deploy_mcp.log)."
+
+
 async def _deploy(run_id: str) -> None:
     d = runs.run_dir(run_id)
     async with _DEPLOY_LOCK:
@@ -410,9 +436,9 @@ async def _deploy(run_id: str) -> None:
                 _write_deploy(run_id, state="done", preview=preview, shots=shots)
                 _CURRENT_APP.write_text(run_id, encoding="utf-8")
             else:
-                _write_deploy(run_id, state="error", error=f"code {code} : voir deploy_mcp.log")
+                _write_deploy(run_id, state="error", error=_deploy_failure_reason(d), code=code)
         except Exception as exc:  # noqa: BLE001
-            _write_deploy(run_id, state="error", error=str(exc))
+            _write_deploy(run_id, state="error", error=f"Erreur technique : {exc}")
 
 
 @app.post("/api/runs/{run_id}/deploy")
