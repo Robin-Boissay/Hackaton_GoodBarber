@@ -1,0 +1,537 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "goodbarber_payload.schema.json",
+  "title": "Payload GoodBarber (collecte -> builder)",
+  "description": "Format du JSON produit par le groupe collecte et lu par ai_app_builder.py. Version 1.1.0.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "identity",
+    "contents"
+  ],
+  "$defs": {
+    "hex": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?([+-]\\d{2}:\\d{2}|Z)$",
+      "description": "RFC 3339 avec fuseau, ex. 2026-12-12T20:00:00+01:00"
+    },
+    "image": {
+      "type": "string",
+      "description": "URL https:// publique ou data URI (data:image/jpeg;base64,...)"
+    },
+    "provenance": {
+      "enum": [
+        "collected",
+        "ai_generated",
+        "user_input"
+      ],
+      "description": "collected = repris d'une source ; ai_generated = rédigé par IA ; user_input = saisi par l'utilisateur"
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "text",
+            "photo",
+            "quote",
+            "embed"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "text : HTML simple (<p>, <strong>, <em>, <a>, <ul><li>, <h2>, <h3>) ; quote : texte brut"
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "alt_text": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "is_thumbnail": {
+          "type": "boolean",
+          "description": "true = image utilisée comme miniature dans les listes"
+        },
+        "embed": {
+          "type": "string",
+          "description": "code iframe (vidéo, carte...)"
+        }
+      }
+    },
+    "content_base": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "summary": {
+          "type": "string",
+          "description": "Résumé court en texte brut, affiché dans les listes"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          },
+          "maxItems": 10
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "source_url": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "execution_id": {
+      "type": "string"
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "app_name"
+      ],
+      "properties": {
+        "app_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "sector": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ex. restaurant, musée, association, mairie, commerce"
+        },
+        "tagline": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "website": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contact": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "email": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opening_hours": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "about_blocks": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/block"
+              },
+              {
+                "properties": {
+                  "provenance": {
+                    "$ref": "#/$defs/provenance"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "visual_identity": {
+      "type": "object",
+      "description": "Charte relevée par la collecte (CSS du site, logo...). Tout est optionnel : ce qui manque est proposé par Gemini.",
+      "properties": {
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "D'où vient la charte (ex. 'CSS de https://...')"
+        },
+        "logo_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "primary_hex": {
+          "$ref": "#/$defs/hex"
+        },
+        "secondary_hex": {
+          "$ref": "#/$defs/hex"
+        },
+        "background_hex": {
+          "$ref": "#/$defs/hex"
+        },
+        "surface_hex": {
+          "$ref": "#/$defs/hex"
+        },
+        "text_primary_hex": {
+          "$ref": "#/$defs/hex"
+        },
+        "text_secondary_hex": {
+          "$ref": "#/$defs/hex"
+        },
+        "link_hex": {
+          "$ref": "#/$defs/hex"
+        },
+        "header": {
+          "type": "object",
+          "properties": {
+            "background_hex": {
+              "$ref": "#/$defs/hex"
+            },
+            "text_hex": {
+              "$ref": "#/$defs/hex"
+            },
+            "font_weight": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "enum": [
+                null,
+                100,
+                200,
+                300,
+                400,
+                500,
+                600,
+                700,
+                800,
+                900
+              ]
+            }
+          }
+        },
+        "buttons": {
+          "type": "object",
+          "properties": {
+            "background_hex": {
+              "$ref": "#/$defs/hex"
+            },
+            "text_hex": {
+              "$ref": "#/$defs/hex"
+            },
+            "radius_px": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "0-2 carré, 3-17 arrondi, 18+ pilule"
+            }
+          }
+        },
+        "fonts": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Nom exact Google Fonts, ex. Playfair Display"
+            },
+            "title_weight": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "body": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "brand_colors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hex"
+          }
+        }
+      }
+    },
+    "design_brief": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2000,
+      "description": "Consigne de style en langage naturel transmise à Gemini (ambiance, modernité, priorités). Rempli par le client / l'équipe builder, pas par la collecte."
+    },
+    "design_overrides": {
+      "type": "object",
+      "description": "Choix imposés (prioritaires sur la collecte et Gemini). Rempli par le client / l'équipe builder, pas par la collecte."
+    },
+    "contents": {
+      "type": "object",
+      "properties": {
+        "articles": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/content_base"
+              },
+              {
+                "properties": {
+                  "date": {
+                    "$ref": "#/$defs/datetime"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/content_base"
+              },
+              {
+                "required": [
+                  "starts_at",
+                  "ends_at"
+                ],
+                "properties": {
+                  "starts_at": {
+                    "$ref": "#/$defs/datetime"
+                  },
+                  "ends_at": {
+                    "$ref": "#/$defs/datetime"
+                  },
+                  "all_day": {
+                    "type": "boolean"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "tickets_url": {
+                    "type": "string"
+                  },
+                  "event_url": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/content_base"
+              },
+              {
+                "required": [
+                  "address"
+                ],
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "website": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "image"
+            ],
+            "properties": {
+              "image": {
+                "$ref": "#/$defs/image"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "provenance": {
+                "$ref": "#/$defs/provenance"
+              },
+              "source_url": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "videos": {
+          "type": "array",
+          "description": "Vidéos YouTube / Vimeo (lecteur intégré dans l'app).",
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 250
+              },
+              "summary": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "video_url": {
+                "type": "string",
+                "description": "URL YouTube (watch, shorts, youtu.be) ou Vimeo"
+              },
+              "embed": {
+                "type": "string",
+                "description": "Code <iframe> si la vidéo n'est ni YouTube ni Vimeo"
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provenance": {
+                "type": "string"
+              },
+              "source_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "description": "Traçabilité de la collecte (repris dans le rapport : sources, temps, coût).",
+      "properties": {
+        "sources_consulted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "items_extracted": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "timings_seconds": {
+          "type": "object"
+        },
+        "llm_usage": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "prompt_tokens": {
+              "type": "integer"
+            },
+            "completion_tokens": {
+              "type": "integer"
+            },
+            "estimated_cost_usd": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}
