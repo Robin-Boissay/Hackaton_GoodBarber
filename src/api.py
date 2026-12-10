@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -148,6 +150,75 @@ async def run_summary(run_id: str) -> dict[str, Any]:
         if not runs.run_dir(run_id).exists():
             raise ValueError
         return runs.summarize(run_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="exécution inconnue") from None
+
+
+# ---------- Envoi vers l'app GoodBarber (MCP_SERVER_URL du .env) ----------
+_DEPLOY_LOCK = asyncio.Lock()  # une seule app cible : un envoi à la fois
+
+
+def _deploy_state(run_id: str) -> dict[str, Any]:
+    f = runs.run_dir(run_id) / "deploy_status.json"
+    st = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"state": "none"}
+    log = runs.run_dir(run_id) / "deploy.log"
+    st["log"] = log.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log.exists() else []
+    return st
+
+
+def _write_deploy(run_id: str, **fields: Any) -> None:
+    (runs.run_dir(run_id) / "deploy_status.json").write_text(json.dumps(fields, ensure_ascii=False), encoding="utf-8")
+
+
+async def _deploy(run_id: str) -> None:
+    d = runs.run_dir(run_id)
+    async with _DEPLOY_LOCK:
+        _write_deploy(run_id, state="running")
+        try:
+            with open(d / "deploy.log", "w") as out, open(d / "deploy_mcp.log", "w") as err:
+                proc = await asyncio.create_subprocess_exec(
+                    sys.executable, "-u", "src/deployer/from_scraping.py", str(d / "goodbarber_payload.json"),
+                    str(d / "blueprint.json"), "--out", str(d / "mcp_blueprint.json"), "--deploy",
+                    stdout=out, stderr=err)
+                code = await proc.wait()
+            report = d / "deployment_report.json"
+            preview = None
+            if report.exists():
+                info = json.loads(report.read_text(encoding="utf-8")).get("preview_info") or {}
+                m = re.search(r"https://\S+", info.get("raw", "") if isinstance(info, dict) else str(info))
+                preview = m.group(0) if m else None
+            if code == 0 and report.exists():
+                _write_deploy(run_id, state="done", preview=preview)
+            else:
+                _write_deploy(run_id, state="error", error=f"code {code} : voir deploy_mcp.log")
+        except Exception as exc:  # noqa: BLE001
+            _write_deploy(run_id, state="error", error=str(exc))
+
+
+@app.post("/api/runs/{run_id}/deploy")
+async def deploy_run(run_id: str) -> dict[str, Any]:
+    """Vide l'app GoodBarber du .env et y installe cette exécution (≈ 2 min, en arrière-plan)."""
+    try:
+        d = runs.run_dir(run_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="exécution inconnue") from None
+    if not (d / "goodbarber_payload.json").exists():
+        raise HTTPException(status_code=404, detail="exécution inconnue")
+    if runs.read_status(run_id).get("enrichment") in ("queued", "running"):
+        raise HTTPException(status_code=409, detail="enrichissement en cours : attendez la fin")
+    if _DEPLOY_LOCK.locked():
+        raise HTTPException(status_code=409, detail="un envoi est déjà en cours")
+    _write_deploy(run_id, state="running")
+    task = asyncio.create_task(_deploy(run_id))
+    _BACKGROUND.add(task)
+    task.add_done_callback(_BACKGROUND.discard)
+    return _deploy_state(run_id)
+
+
+@app.get("/api/runs/{run_id}/deploy")
+async def deploy_status(run_id: str) -> dict[str, Any]:
+    try:
+        return _deploy_state(run_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="exécution inconnue") from None
 

@@ -225,6 +225,7 @@ function render(s) {
       <div class="sub">${esc(s.website || "site non trouvé")} · ${esc(TYPE_FR[s.entity_type] || s.entity_type)} → ${esc(s.sector)}</div></div></div><div>${contract}</div></div>
     ${strip(s)}
     <div class="links">${links}</div>
+    <div class="deploy" id="deploy"></div>
     <div class="da"><div>${phone(s)}<p class="hint" style="text-align:center">Aperçu de l'accueil (maquette)</p></div>
       <div>${shot}<div class="sw">${sw}</div><p class="hint">Identité visuelle ${pill(i.origin)} ${esc(i.note || "")}</p>
       <div class="scroll"><table style="margin-top:8px">${facts}</table></div></div></div>
@@ -241,6 +242,25 @@ function render(s) {
     </div>`;
 }
 
+let dtimer;
+async function deployView(id, start) {
+  const box = $("#deploy"); if (!box) return;
+  let d;
+  try { d = start ? await api(`/api/runs/${encodeURIComponent(id)}/deploy`, {method: "POST"}) : await api(`/api/runs/${encodeURIComponent(id)}/deploy`); }
+  catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (current !== id) return;
+  const busy = d.state === "running";
+  const res = d.state === "done" ? `<p>✓ App installée. ${d.preview ? `<a href="${esc(d.preview)}" target="_blank" rel="noopener"><b>Ouvrir l'aperçu sur téléphone</b></a> (lien valable 1 h)` : ""}</p>`
+    : d.state === "error" ? `<p class="err">Échec : ${esc(d.error || "")}</p>` : "";
+  box.innerHTML = `<h3 class="t">App GoodBarber</h3>
+    <button class="go" id="dgo" ${busy ? "disabled" : ""}>${busy ? '<i class="spin"></i>Envoi en cours (≈ 2 min)…' : "Envoyer vers GoodBarber"}</button>
+    <p class="hint">Vide l'app GoodBarber configurée dans le .env puis y installe cette exécution.</p>${res}
+    ${d.log.length ? `<details ${busy ? "open" : ""}><summary>Journal</summary><pre class="scroll" style="max-height:260px;white-space:pre-wrap">${esc(d.log.join("\n"))}</pre></details>` : ""}`;
+  $("#dgo").onclick = () => { if (confirm("Vider l'app GoodBarber et y installer cette exécution ?")) deployView(id, true); };
+  clearTimeout(dtimer);
+  if (busy) dtimer = setTimeout(() => deployView(id), 2000);
+}
+
 async function show(id) {
   clearInterval(timer);
   current = id;
@@ -248,6 +268,7 @@ async function show(id) {
   try { s = await api(`/api/runs/${encodeURIComponent(id)}`); } catch (e) { $("#main").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   if (current !== id) return;
   render(s);
+  deployView(id);
   loadHistory(id);
   const e = (s.status || {}).enrichment;
   if (e === "queued" || e === "running") {
@@ -257,7 +278,7 @@ async function show(id) {
       const n = await api(`/api/runs/${encodeURIComponent(id)}`).catch(() => null);
       if (!n) return;
       const ne = (n.status || {}).enrichment;
-      if (JSON.stringify(n.status) !== last || ne === "running") { last = JSON.stringify(n.status); render(n); }
+      if (JSON.stringify(n.status) !== last || ne === "running") { last = JSON.stringify(n.status); render(n); deployView(id); }
       if (ne !== "queued" && ne !== "running") { clearInterval(timer); loadHistory(id); }
     }, 1500);
   }
