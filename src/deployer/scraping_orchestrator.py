@@ -32,6 +32,20 @@ def _pretty_phone(phone: str) -> str:
 
 class ScrapingOrchestrator(GoodBarberOrchestrator):
 
+    author: str | None = None  # nom affiché comme auteur des articles (sinon : le compte GoodBarber connecté)
+
+    async def run(self, blueprint_path: str = "mock_blueprint.json", clean_first: bool = True):
+        import json
+        with open(blueprint_path, encoding="utf-8") as f:
+            self.author = (json.load(f).get("identity") or {}).get("app_name")
+        await super().run(blueprint_path, clean_first)
+
+    async def call_tool(self, name: str, args: dict[str, Any]) -> Any:
+        # GoodBarber signe les articles du nom du compte connecté au MCP : on met celui du client.
+        if name == "content_add" and args.get("type") == "article" and self.author and "author" not in args:
+            args = {**args, "author": self.author[:255]}
+        return await super().call_tool(name, args)
+
     # ---------- outils ----------
     async def _change(self, target: dict[str, Any], changes: list[dict[str, Any]]) -> str | None:
         """myapp_change ; renvoie le refus éventuel. Si le serveur demande des requêtes séparées, les envoie une à une."""
