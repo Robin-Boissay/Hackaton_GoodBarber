@@ -477,6 +477,12 @@ pre.json-box{
   .magic-box{flex-direction:column;padding:10px;align-items:stretch}
   .magic-btn{width:100%}
   .status-chip{display:none}
+  /* en-tête sur téléphone : logo + boutons sur une ligne, sans débordement horizontal */
+  .topbar{gap:8px;padding:10px 14px}
+  .brand-txt{display:none}
+  .gb-logo{width:96px;height:auto}
+  .top-btn{white-space:nowrap;padding:8px 12px;font-size:13px}
+  .hero::before{left:0;right:0}  /* le halo dépassait de 22 px : défilement horizontal */
 }
 
 /* ================= Charte GoodBarber (goodbarber.com) =================
