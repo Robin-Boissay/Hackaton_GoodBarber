@@ -175,3 +175,20 @@ def test_pastel_button_gives_way_to_readable_brand_colour(tmp_path: Path) -> Non
     apply_enrichment(bp, CollectedBundle(query_label="La trattoria"), EnrichmentResult(out_dir=str(tmp_path), design=d))
     assert bp.visual_identity.primary_color == "#7A1C1C"
     assert bp.visual_identity.secondary_color != "#7A1C1C"
+
+
+def test_theme_palette_stays_proposed_when_nothing_was_measured(tmp_path: Path) -> None:
+    """Sans site ni logo réel : les couleurs du thème (et du monogramme qui les reprend) ne deviennent pas « extraites »."""
+    from src.models.blueprint import AppBlueprint
+    bp = AppBlueprint.model_validate({
+        "app_name": "X", "entity_type": "entreprise", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#2563EB", "secondary_color": "#0D9488", "background_color": "#F8FAFC",
+                            "text_color": "#0F172A", "palette_strategy": "theme", "palette_theme": "Services",
+                            "logo_url": "https://ui-avatars.com/api/?name=X&background=2563EB",
+                            "provenance": {"origin": "generated", "source_urls": []}}})
+    res = EnrichmentResult(out_dir=str(tmp_path), logo_colors=["#2563eb", "#ffffff"])  # couleurs du monogramme
+    changes = apply_enrichment(bp, CollectedBundle(query_label="X"), res)
+    assert bp.visual_identity.palette_strategy == "theme"
+    assert bp.visual_identity.palette_theme == "Services"
+    assert any("proposition" in c for c in changes)

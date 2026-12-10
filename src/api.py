@@ -417,7 +417,7 @@ async def _deploy(run_id: str) -> None:
 
 @app.post("/api/runs/{run_id}/deploy")
 async def deploy_run(run_id: str) -> dict[str, Any]:
-    """Vide l'app GoodBarber du .env et y installe cette exécution (≈ 2 min, en arrière-plan)."""
+    """Vide l'app GoodBarber du .env et y installe cette exécution (≈ 3 min, en arrière-plan)."""
     try:
         d = runs.run_dir(run_id)
     except ValueError:

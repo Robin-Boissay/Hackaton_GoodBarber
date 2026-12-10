@@ -257,7 +257,7 @@ a:hover{text-decoration:underline}
   font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;
 }
 .p-ok{background:var(--ok-soft);color:var(--ok)}
-.p-ai{background:var(--gb-iris-soft);color:var(--gb-iris)}
+.p-ai{background:var(--gb-iris-soft);color:#0B6A93}  /* cerulean foncé : 5,6:1 sur le fond (le cerulean clair faisait 2:1) */
 .p-warn{background:var(--warn-soft);color:var(--warn)}
 .p-ko{background:var(--ko-soft);color:var(--ko)}
 .p-coral{background:var(--gb-coral-soft);color:var(--gb-coral)}
@@ -1393,7 +1393,7 @@ function startPollingIfEnriching(s) {
       state.payload = structuredClone(next.goodbarber_payload);
       state.humanEdits = [...(next.human_interventions || [])];
       renderStudio();
-      if (ne === "done") toast("Affinage visuel haute fidélité appliqué !");
+      if (ne === "done") toast("Analyse approfondie terminée : résultat mis à jour.");
     } else {
       state.pendingEnrichData = next;
       state.summary.status = next.status;
@@ -1505,9 +1505,9 @@ async function renderDeploy(start) {
       `<li class="${i < reached - 1 ? "ok" : i === reached - 1 ? "on" : ""}">${i < reached - 1 ? "✓" : i === reached - 1 ? '<span class="spin"></span>' : "○"} ${l}</li>`).join("")}</ol>` : "";
   box.innerHTML = `<h3>${done ? "Votre app GoodBarber est prête" : "Créer votre app GoodBarber"}</h3>
     <p class="hint">${done ? "Voici le rendu réel dans GoodBarber. Ouvrez l'aperçu pour naviguer dans l'app." :
-      replaced ? "L'app de démonstration contient maintenant une autre analyse. Recréez-la pour la retrouver (environ 2 minutes)." :
+      replaced ? "L'app de démonstration contient maintenant une autre analyse. Recréez-la pour la retrouver (environ 3 minutes)." :
       waiting ? "Encore quelques secondes : nous terminons l'analyse de votre identité visuelle." :
-      "Nous installons vos couleurs, votre logo et vos contenus dans une app GoodBarber (environ 2 minutes)."}</p>
+      "Nous installons vos couleurs, votre logo et vos contenus dans une app GoodBarber (environ 3 minutes)."}</p>
     ${steps}
     ${d.state === "error" ? `<p class="err">La création n'a pas abouti. Réessayez dans un instant.</p>` : ""}
     <div class="dactions">
@@ -1553,8 +1553,12 @@ function renderBanner() {
 /* Ce que nous avons trouvé : logo, palette 5 couleurs cohérente, contenus */
 function renderFound() {
   const s = state.summary, gb = state.payload, v = gb.visual_identity, id = s.identity || {}, c = gb.contents || {};
-  const n = k => (c[k] || []).length;
+  // « repris » = collecté en ligne ; les textes de départ rédigés par l'IA sont comptés à part
+  const isAi = x => x && x.provenance === "ai_generated";
+  const n = k => (c[k] || []).filter(x => !isAi(x)).length;
+  const nAi = ["articles", "events", "places", "photos"].reduce((t, k) => t + (c[k] || []).filter(isAi).length, 0);
   const items = [[n("articles"), "actualités"], [n("events"), "événements"], [n("places"), "lieux"], [n("photos"), "photos"]].filter(([x]) => x);
+  const collectedTitles = (c.articles || []).filter(a => !isAi(a)).slice(0, 5);
   const roles = ["Primaire", "Secondaire", "Accent", "Fond", "Texte"];
   const rawPal = Array.isArray(v.brand_colors) && v.brand_colors.length === 5
     ? v.brand_colors
@@ -1577,8 +1581,9 @@ function renderFound() {
       <h3 style="margin:0">Ce que nous avons repris de votre présence en ligne</h3>${palBadge}
     </div>
     <div class="found-row">${v.logo_url ? `<img class="found-logo" src="${esc(v.logo_url)}" alt="Logo" onerror="this.remove()">` : ""}${sw}</div>
-    <p class="found-items">${items.map(([x, l]) => `<b>${x}</b> ${l}`).join(" · ") || "Aucun contenu trouvé."}</p>
-    <ul class="found-list">${(c.articles || []).slice(0, 5).map(a => `<li>${esc(a.title)}</li>`).join("")}</ul>`;
+    <p class="found-items">${items.map(([x, l]) => `<b>${x}</b> ${l}`).join(" · ") || "Aucun contenu trouvé en ligne."}${
+      nAi ? `<br><span class="pill p-ai">${nAi} texte${nAi > 1 ? "s" : ""} de départ rédigé${nAi > 1 ? "s" : ""} par l'IA</span> <small>à relire et compléter ; ils portent une mention IA dans l'app</small>` : ""}</p>
+    <ul class="found-list">${collectedTitles.map(a => `<li>${esc(a.title)}</li>`).join("")}</ul>`;
   $$("[data-copy-hex]").forEach(el => {
     el.onclick = async () => {
       await navigator.clipboard.writeText(el.dataset.copyHex).catch(() => {});

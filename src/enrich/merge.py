@@ -212,8 +212,14 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
     )
     vi.accent_color = pal.accent
     vi.palette = pal.colors
-    vi.palette_strategy = pal.strategy
-    vi.palette_theme = pal.theme_label
+    # rien de mesuré (ni site affiché, ni CSS, ni vrai logo) : les couleurs « reprises » ne sont que celles du
+    # thème proposé par la passe rapide → la palette reste « proposée », pas « extraite »
+    measured = bool(d and d.colors) or bool(bundle.css_colors) or (bool(result.logo_colors) and not weak_logo) or real_logo
+    if vi.palette_strategy == "theme" and not measured:
+        changes.append("aucune couleur mesurée : la palette reste une proposition (thème)")
+    else:
+        vi.palette_strategy = pal.strategy
+        vi.palette_theme = pal.theme_label
 
     # 2. Visuels
     logos = set(result.logo_candidates)
