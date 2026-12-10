@@ -129,6 +129,7 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
             print(f"    → « {p_name} » gardée par GoodBarber, hors du menu{' et masquée' if hidden else ''}")
 
         state = await self._app()
+        await self._clean_header(state)
         for blk in state.get("home_blocks", []):
             if blk.get("id"):
                 await self._remove({"scope": "home_block", "item": str(blk["id"])}, f"bloc « {str(blk.get('name', '')).strip()} »")
@@ -142,6 +143,20 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
                     await self._change({"scope": "page", "page": str(it.get("page"))},
                                        [{"intent": "order", "value": {"menu": False, "position": 99}}])
         self.report["steps_executed"].append("reset_app")
+
+    async def _clean_header(self, state: dict[str, Any]) -> None:
+        """Actions d'en-tête héritées du modèle (panier de la boutique, recherche vers une page supprimée)."""
+        pages = {str(p.get("id")): p.get("type") for p in state.get("pages", [])}
+        info = await self.call_tool("myapp_get_app", {"target": {"scope": "app", "part": "header"}, "intent": "link"})
+        if not isinstance(info, dict):
+            return
+        targets = next((o.get("current") or {} for o in info.get("options", []) if o.get("item") == "action"), {})
+        for action_id, target in targets.items():
+            page = str((target or {}).get("page") or "")
+            if page and (page not in pages or str(pages[page]).startswith(("shop", "customer"))
+                         or pages[page] == "shopping_bag"):
+                await self._remove({"scope": "app", "part": "header", "element": f"action:{action_id}"},
+                                   f"action d'en-tête vers la page {page}")
 
     async def _purge_contents(self):
         """Contenus : content_remove exige target « item » (absent de la purge d'origine, d'où des doublons)."""
@@ -218,7 +233,13 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
         await super().build_dynamic_sections_and_content(blueprint)
         # Une page de contenu crée déjà son bloc d'accueil : on retire ceux ajoutés en plus.
         seen: set[str] = set()
-        for blk in (await self._app()).get("home_blocks", []):
+        blocks = (await self._app()).get("home_blocks", [])
+        # contenus d'abord : les blocs réseaux et contact passent en bas de l'accueil
+        for blk in blocks:
+            if blk.get("type") in ("social", "navigation"):
+                await self._change({"scope": "home_block", "item": str(blk["id"])},
+                                   [{"intent": "order", "value": {"position": len(blocks)}}])
+        for blk in blocks:
             if blk.get("type") != "content" or not blk.get("page"):
                 continue
             if blk["page"] in seen:

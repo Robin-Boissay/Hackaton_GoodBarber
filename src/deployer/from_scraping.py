@@ -70,6 +70,50 @@ def _clean_title(title: str | None, key: str) -> str:
     return t or DEFAULT_TITLES[key]
 
 
+# Polices système (absentes du catalogue GoodBarber, qui refuse alors tout le changement) → équivalent proche
+SYSTEM_FONTS = {"trebuchet ms": "Fira Sans", "verdana": "Open Sans", "arial": "Roboto", "helvetica": "Roboto",
+                "helvetica neue": "Roboto", "tahoma": "PT Sans", "segoe ui": "Open Sans", "georgia": "Merriweather",
+                "times new roman": "Libre Baskerville", "times": "Libre Baskerville", "courier new": "Courier Prime",
+                "system-ui": "Inter", "-apple-system": "Inter", "sans-serif": "Roboto", "serif": "Merriweather"}
+
+
+def _font(name: str | None) -> str | None:
+    if not name:
+        return None
+    first = name.split(",")[0].strip().strip("'\"")
+    return SYSTEM_FONTS.get(first.lower(), first)
+
+
+GENERIC_TITLES = {"page du site", "accueil", "home", "blog", "actualités", "news", "page", "sans titre"}
+
+
+def _tidy_titles(articles: list[dict], app_name: str, notes: list[str]) -> list[dict]:
+    """Titres d'onglet du site (« Blog - randonnée Corse A Muvrella ») → titres d'article lisibles ;
+    titres génériques (« Page du site ») remplacés par le début du résumé ; doublons écartés."""
+    name_words = {w for w in re.findall(r"\w{4,}", app_name.lower())}
+    out, seen, fixed = [], set(), 0
+    for a in articles:
+        t = (a.get("title") or "").strip()
+        parts = re.split(r"\s+[-|–—]\s+", t)
+        if len(parts) > 1 and name_words & set(re.findall(r"\w{4,}", " ".join(parts[1:]).lower())):
+            t = parts[0]
+        if t.lower() in GENERIC_TITLES or len(t) < 4:
+            summ = re.sub(r"\s+", " ", a.get("summary") or "").strip()
+            first = re.split(r"(?<=[.!?])\s", summ)[0]
+            t = first if len(first) <= 70 else first[:70].rsplit(" ", 1)[0] + "…"
+            if len(t) < 20 or re.search(r"\d{2}[ .]?\d{2}[ .]?\d{2}[ .]?\d{2}", t):  # résumé = coordonnées
+                continue
+        t = t[:1].upper() + t[1:]
+        if not t or t.lower() in seen:
+            continue
+        fixed += t != a.get("title")
+        seen.add(t.lower())
+        out.append({**a, "title": t})
+    if fixed or len(out) < len(articles):  # écartés : doublons et pages sans titre exploitable
+        notes.append(f"titres : {fixed} reformulé(s), {len(articles) - len(out)} écarté(s) (doublon ou page sans titre exploitable)")
+    return out
+
+
 def _illustrate(articles: list[dict], logo: str | None, notes: list[str], media_dirs: set[Path]) -> None:
     """Donne une photo aux articles qui n'en ont pas (ou seulement le logo) : sinon GoodBarber affiche une
     case grise. D'abord les photos téléchargées par la collecte mais inutilisées, puis celles des autres articles."""
@@ -187,6 +231,7 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
         notes.append(f"{removed_imgs} image(s) locales introuvables dans {MEDIA_ROOT} : retirées ("
                      "lancer from_scraping.py sur la machine qui a fait la collecte)")
 
+    articles = _tidy_titles(articles, identity["app_name"], notes)
     _illustrate(articles, logo, notes, media_dirs)
     contents = {"articles": articles, "events": events, "places": places, "photos": photos}
 
@@ -205,8 +250,11 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
             "background_hex": background, "surface_hex": "#FFFFFF",
             "primary_hex": primary, "secondary_hex": secondary,
             "text_primary_hex": text, "text_secondary_hex": "#4B5563",
-            "menu_bg_hex": primary, "menu_active_hex": accent if _contrast(accent, primary) >= 3 else "#FFFFFF",
-            "font_title": bvi.get("font_suggestion"), "font_body": bvi.get("body_font") or bvi.get("font_suggestion"),
+            "menu_bg_hex": primary,
+            # l'onglet actif est posé sur une pastille blanche : icône en couleur principale si lisible
+            "menu_active_hex": primary if _contrast(primary, "#FFFFFF") >= 3 else "#111827",
+            "font_title": _font(bvi.get("font_suggestion")),
+            "font_body": _font(bvi.get("body_font") or bvi.get("font_suggestion")),
         },
         "social_and_links": {"socials": socials, "external_links": external},
         "sections": sections,
