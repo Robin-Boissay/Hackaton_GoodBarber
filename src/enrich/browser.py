@@ -6,6 +6,7 @@ On se comporte comme un visiteur : un chargement de page, refus des cookies opti
 from __future__ import annotations
 
 import random
+import threading
 import re
 import time
 from contextlib import contextmanager
@@ -26,14 +27,27 @@ ACCEPT = re.compile(rf"^\W*({ACCEPT_WORDS})\W*$", re.I)
 _BROAD = {REFUSE: re.compile(rf"\b({REFUSE_WORDS})\b", re.I), ACCEPT: re.compile(rf"\b({ACCEPT_WORDS})\b", re.I)}
 
 
+_START_LOCK = threading.Lock()
+
+
 @contextmanager
 def browser() -> Iterator[Browser]:
-    with sync_playwright() as p:
-        b = p.chromium.launch()
+    """Un navigateur par fil. Les démarrages sont faits l'un après l'autre : plusieurs pilotes Playwright
+    lancés au même instant depuis des fils différents peuvent se gêner (erreurs JSON au démarrage)."""
+    with _START_LOCK:
+        p = sync_playwright().start()
         try:
-            yield b
-        finally:
+            b = p.chromium.launch()
+        except Exception:
+            p.stop()
+            raise
+    try:
+        yield b
+    finally:
+        try:
             b.close()
+        finally:
+            p.stop()
 
 
 def desktop(b: Browser) -> BrowserContext:

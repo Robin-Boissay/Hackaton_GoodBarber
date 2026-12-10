@@ -37,8 +37,14 @@ def _timed(result: EnrichmentResult, key: str, fn, *args, on_step=None):
 def _design(result: EnrichmentResult, website: str, out_dir: Path):
     from src.enrich.browser import browser
     from src.enrich.visual import measure_site
-    with browser() as b:
-        return measure_site(b, website, out_dir)
+    for attempt in (1, 2):  # une nouvelle tentative si le navigateur échoue (démarrage, plantage)
+        try:
+            with browser() as b:
+                return measure_site(b, website, out_dir)
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(1)
 
 
 def run_enrichment(

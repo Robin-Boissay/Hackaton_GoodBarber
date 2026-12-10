@@ -89,6 +89,9 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
     changes: list[str] = []
     vi = blueprint.visual_identity
     d = result.design
+    # La passe rapide n'avait-elle qu'une favicon / un monogramme alors que la page affichée montre le vrai logo ?
+    weak_logo = not vi.logo_url or any(k in (vi.logo_url or "").lower() for k in ("ui-avatars", "favicon", ".ico"))
+    real_logo = bool(result.logo_candidates) and weak_logo
 
     # 1. DA mesurée
     if d is not None:
@@ -99,10 +102,28 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         before = vi.primary_color
         if strong:
             vi.primary_color = strong[0].upper()
-            changes.append(f"couleur principale mesurée sur le site : {before} → {vi.primary_color}")
-        pool = [c.hex for c in vivid] + [*result.logo_colors, before, vi.secondary_color, *bundle.css_colors]
-        vi.secondary_color = next((c.upper() for c in pool if _vivid(c) and distance(c, vi.primary_color) > 0.25),
-                                  vi.secondary_color)
+            if vi.primary_color != before:
+                changes.append(f"couleur principale mesurée sur le site : {before} → {vi.primary_color}")
+        # accent : une 2e couleur forte mesurée l'emporte ; sinon on garde l'accent de la passe rapide s'il est
+        # valable (vif et distinct) ; sinon on le cherche parmi les couleurs mesurées, du logo et du CSS
+        strong_accent = next((c.upper() for c in strong[1:] if distance(c, vi.primary_color) > 0.3), None)
+        current_ok = _vivid(vi.secondary_color) and distance(vi.secondary_color, vi.primary_color) > 0.3
+        logo_accent = next((c.upper() for c in result.logo_colors if _vivid(c) and distance(c, vi.primary_color) > 0.3),
+                           None) if real_logo else None
+        promoted = before.upper() if vi.primary_color != before.upper() and _vivid(before) \
+            and distance(before, vi.primary_color) > 0.3 else None
+        if strong_accent:
+            vi.secondary_color = strong_accent
+        elif promoted:  # la couleur de marque de la passe rapide (logo, thème) devient l'accent
+            vi.secondary_color = promoted
+        elif logo_accent:  # couleurs du vrai logo (ex. olive des montagnes du bandeau) plutôt que du CSS
+            if logo_accent != vi.secondary_color:
+                changes.append(f"accent repris du logo de l'en-tête : {vi.secondary_color} → {logo_accent}")
+            vi.secondary_color = logo_accent
+        elif not current_ok:
+            pool = [c.hex for c in vivid] + [*result.logo_colors, before, *bundle.css_colors]
+            vi.secondary_color = next((c.upper() for c in pool if _vivid(c) and distance(c, vi.primary_color) > 0.3),
+                                      vi.secondary_color)
         if d.body_bg:
             vi.background_color = d.body_bg.upper()
             text = d.text_color if d.text_color and contrast(d.text_color, d.body_bg) >= 4.5 else (
@@ -119,15 +140,15 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         vi.provenance = Provenance(
             origin="collected", source_urls=[d.url], source_types=["website_rendered"],
             note="Couleurs, polices et forme des boutons mesurées sur la page d'accueil affichée dans un navigateur.")
-    if result.logo_candidates and (not vi.logo_url or any(k in (vi.logo_url or "").lower()
-                                                          for k in ("ui-avatars", "favicon", ".ico"))):
+    if real_logo:
         vi.logo_url = result.logo_candidates[0]
         changes.append("logo repris de l'en-tête du site (au lieu du favicon ou d'un monogramme)")
 
-    if d is None and result.logo_colors:
-        # site protégé : pas de DA mesurée ; l'accent vient du logo plutôt que du CSS (souvent bruité)
-        accent = next((c.upper() for c in result.logo_colors if distance(c, vi.primary_color) > 0.25), None)
-        if accent and accent != vi.secondary_color:
+    if d is None and result.logo_colors and (real_logo or not (_vivid(vi.secondary_color)
+                                                               and distance(vi.secondary_color, vi.primary_color) > 0.3)):
+        # pas de DA mesurée et accent inutilisable : on le cherche dans le logo
+        accent = next((c.upper() for c in result.logo_colors if _vivid(c) and distance(c, vi.primary_color) > 0.3), None)
+        if accent:
             changes.append(f"accent repris du logo : {vi.secondary_color} → {accent}")
             vi.secondary_color = accent
     if distance(vi.secondary_color, vi.primary_color) < 0.15:  # deux fois la même couleur : accent à revoir

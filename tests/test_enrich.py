@@ -16,6 +16,11 @@ from src.models.collected import CollectedBundle, ExtractedPage
 from src.models.enriched import ColorSample, DesignSample, EnrichmentResult, ImageCandidate, SocialPost, SocialProfile
 from src.models.input import InputQuery
 from src.pipeline import run_data_pipeline
+from src.utils.colors import distance
+
+
+def distance_ok(a: str, b: str) -> bool:
+    return distance(a, b) > 0.3
 
 
 @pytest.mark.asyncio
@@ -43,6 +48,7 @@ async def test_measured_design_and_social_posts_are_merged(tmp_path: Path) -> No
     changes = apply_enrichment(bp, bundle, result)
     vi = bp.visual_identity
     assert vi.primary_color == "#F07F01" and vi.provenance.origin == "collected"
+    assert distance_ok(vi.secondary_color, vi.primary_color)
     assert vi.background_color == "#2B2828" and vi.font_suggestion == "Trebuchet MS"
     news = next(s for s in bp.sections if s.section_type == "articles")
     assert news.items[0].title == "Bavella · sortie"
@@ -83,3 +89,46 @@ def test_cookie_buttons_and_captions() -> None:
         assert not REFUSE.match(trap) and not ACCEPT.match(trap)
     text, date, likes = parse_ig_caption('1.2K likes, 3 comments - x on March 1, 2026: "Festa | 8 di dicembre"')
     assert likes == 1200 and date == datetime(2026, 3, 1) and title_of(text) == "Festa · 8 di dicembre"
+
+
+def test_valid_fast_accent_is_kept(tmp_path: Path) -> None:
+    from src.models.blueprint import AppBlueprint
+    bp = AppBlueprint.model_validate({
+        "app_name": "X", "entity_type": "entreprise", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#EF7E01", "secondary_color": "#70703E", "background_color": "#FFFFFF",
+                            "text_color": "#111111", "provenance": {"origin": "collected", "source_urls": ["https://x"]}}})
+    for design in (None, DesignSample(url="https://x", colors=[ColorSample(hex="#e9a100", role="heading", weight=2)])):
+        res = EnrichmentResult(out_dir=str(tmp_path), design=design, logo_colors=["#995813", "#283e4b"])
+        apply_enrichment(bp, CollectedBundle(query_label="X"), res)
+        assert bp.visual_identity.secondary_color == "#70703E"  # olive conservé, pas remplacé par le logo
+
+
+def test_accent_from_real_logo_when_fast_pass_only_had_a_favicon(tmp_path: Path) -> None:
+    from src.models.blueprint import AppBlueprint
+    bp = AppBlueprint.model_validate({
+        "app_name": "X", "entity_type": "entreprise", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#EF7E01", "secondary_color": "#283E4B", "background_color": "#FFFFFF",
+                            "text_color": "#111111", "logo_url": "https://x/img/favicon.png",
+                            "provenance": {"origin": "collected", "source_urls": ["https://x"]}}})
+    res = EnrichmentResult(out_dir=str(tmp_path), logo_candidates=["https://x/emotion/crop/header.jpg"],
+                           logo_colors=["#f07f01", "#70703e", "#e58812"],
+                           design=DesignSample(url="https://x", colors=[ColorSample(hex="#e9a100", role="heading", weight=2)]))
+    apply_enrichment(bp, CollectedBundle(query_label="X"), res)
+    assert bp.visual_identity.secondary_color == "#70703E"  # olive du bandeau-logo
+    assert bp.visual_identity.logo_url.endswith("header.jpg")
+
+
+def test_former_brand_colour_becomes_accent(tmp_path: Path) -> None:
+    from src.models.blueprint import AppBlueprint
+    bp = AppBlueprint.model_validate({
+        "app_name": "U", "entity_type": "collectivite", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#4E61A0", "secondary_color": "#99A7D6", "background_color": "#FFFFFF",
+                            "text_color": "#111111", "logo_url": "https://u/logo_univ.png",
+                            "provenance": {"origin": "collected", "source_urls": ["https://u"]}}})
+    res = EnrichmentResult(out_dir=str(tmp_path), design=DesignSample(
+        url="https://u", colors=[ColorSample(hex="#ff5722", role="button", weight=18.6)]))
+    apply_enrichment(bp, CollectedBundle(query_label="U"), res)
+    assert (bp.visual_identity.primary_color, bp.visual_identity.secondary_color) == ("#FF5722", "#4E61A0")
