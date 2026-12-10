@@ -60,6 +60,8 @@ async def fetch_sirene_company(
             "longitude": float(siege["longitude"]) if siege.get("longitude") else None,
             "est_association": bool((top.get("complements") or {}).get("est_association")),
             "est_collectivite": bool((top.get("complements") or {}).get("collectivite_territoriale")),
+            "enseignes": siege.get("liste_enseignes") or [],
+            "etat_administratif": top.get("etat_administratif"),
         }
         summary = (
             f"{structured['nom_complet']} (SIREN {structured['siren']}) — "

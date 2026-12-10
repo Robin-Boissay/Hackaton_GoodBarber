@@ -78,6 +78,7 @@ class ExtractedPage(BaseModel):
     stylesheet_urls: list[str] = Field(default_factory=list)
     json_ld: list[dict[str, Any]] = Field(default_factory=list)
     internal_links: list[str] = Field(default_factory=list)
+    legal_ids: list[str] = Field(default_factory=list)  # SIREN trouvés (SIRET/SIREN/RCS des mentions légales)
 
 
 class OpenDataRecord(BaseModel):

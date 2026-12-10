@@ -45,7 +45,19 @@ def infer_entity_type(query: InputQuery, bundle: CollectedBundle) -> EntityType:
     if any(k in user_text for k in ("association", "festival", "club sportif", "fondation")):
         return "association"
 
-    # 2. Indices Open Data SIRENE
+    # 2. Indices Open Data SIRENE : code NAF et nature juridique, plus fiables que les mots-clés
+    #    (« commune » dans un résumé Wikipedia ne fait pas d'un guide de randonnée une collectivité)
+    for rec in bundle.open_data:
+        if rec.category != "open_data_sirene":
+            continue
+        sd = rec.structured_data
+        naf, nj = str(sd.get("activite_principale") or ""), str(sd.get("nature_juridique") or "")
+        if sd.get("est_collectivite") or naf.startswith("84") or nj.startswith(("71", "72", "73", "74")):
+            return "collectivite"
+        if sd.get("est_association") or naf.startswith("94") or nj.startswith("92"):
+            return "association"
+        if naf:
+            return "entreprise"
     for rec in bundle.open_data:
         sd = rec.structured_data
         if sd.get("est_collectivite"):

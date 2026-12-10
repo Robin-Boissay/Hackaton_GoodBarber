@@ -23,6 +23,7 @@ from src.config import Settings
 from src.models.collected import CollectedBundle, CollectedSource
 from src.models.input import InputQuery
 from src.utils.cache import TTLCache
+from src.utils.matching import mentions_entity, same_entity
 
 T = TypeVar("T")
 PER_SOURCE_TIMEOUT_SEC = 4.5
@@ -76,6 +77,29 @@ async def _validate_image_urls(
     checked = await asyncio.gather(*[_check(u) for u in candidates])
     valid = [u for u in checked if u]
     return valid[:max_valid]
+
+
+def _reject_homonym(res: tuple, name: str, label_key: str) -> tuple:
+    """Écarte un résultat Open Data dont le libellé ne correspond pas au nom recherché."""
+    rec, src = res
+    if rec is None or src is None:
+        return res
+    label = rec.structured_data.get(label_key)
+    if same_entity(name, label):
+        return res
+    return None, src.model_copy(update={"status": "skipped", "error": f"homonyme écarté : {label}"})
+
+
+def _protect_sole_trader(rec) -> None:
+    """Entreprise individuelle : le siège est souvent le domicile du dirigeant → commune seulement."""
+    if rec is None:
+        return
+    sd = rec.structured_data
+    if str(sd.get("nature_juridique") or "") != "1000":
+        return
+    commune = " ".join(filter(None, [sd.get("code_postal"), (sd.get("commune") or "").title()]))
+    sd.update({"adresse": commune or None, "latitude": None, "longitude": None, "entrepreneur_individuel": True})
+    rec.summary = f"{sd.get('nom_complet')} — entreprise individuelle, code NAF {sd.get('activite_principale')}, {commune}."
 
 
 def _looks_like_public_body(query: InputQuery) -> bool:
@@ -151,6 +175,18 @@ async def collect_all_sources(
 
         discovered, sirene_res, adresse_res, wiki_res, wikidata_res, gnews_res, sp_res = phase_a
 
+        # Garde-fous : un résultat dont le libellé ne correspond pas au nom est un homonyme
+        entity_name = query.name or label
+        wiki_res = _reject_homonym(wiki_res, entity_name, "title")
+        wikidata_res = _reject_homonym(wikidata_res, entity_name, "label")
+        adresse_res = _reject_homonym(adresse_res, entity_name, "label")  # géocodage du nom, pas d'une adresse
+        gnews_items_raw, gnews_src_raw = gnews_res
+        gnews_kept = [it for it in gnews_items_raw if mentions_entity(entity_name, f"{it.title} {it.summary}")]
+        if gnews_items_raw and len(gnews_kept) < len(gnews_items_raw) and gnews_src_raw is not None:
+            gnews_src_raw = gnews_src_raw.model_copy(update={
+                "snippet": f"{len(gnews_kept)}/{len(gnews_items_raw)} articles citent l'entité ; les autres sont écartés"})
+        gnews_res = (gnews_kept, gnews_src_raw)
+
         # Si Wikipedia a trouvé un wikibase_item exact (ex: QID exact de Corte), l'utiliser pour Wikidata !
         wiki_qid = (wiki_res[0].structured_data.get("wikibase_item") if wiki_res[0] else None)
         if wiki_qid and (not wikidata_res[0] or wikidata_res[0].structured_data.get("qid") != wiki_qid):
@@ -199,7 +235,30 @@ async def collect_all_sources(
 
         phase_b = await asyncio.gather(*crawl_tasks, osm_fallback_task)
         crawl_results = phase_b[: len(crawl_tasks)]
-        osm_res = phase_b[-1]
+        osm_res = _reject_homonym(phase_b[-1], entity_name, "display_name")
+
+        # SIRET publié dans les mentions légales du site : identifie l'entreprise sans homonyme possible
+        # Le site peut aussi citer le SIRET de son agence web : on n'accepte une fiche que si elle
+        # correspond au nom, ou si c'est une entreprise individuelle (marque ≠ nom de la personne).
+        site_sirens = _dedup([s for pages, _, _, _ in crawl_results for p in pages for s in p.legal_ids])
+        current = sirene_res[0].structured_data.get("siren") if sirene_res[0] else None
+        matched_by_siret = False
+        for siren in site_sirens[:3]:
+            if siren == current:
+                matched_by_siret = True
+                break
+            cand = await _with_timeout(fetch_sirene_company(siren, client, cache=ttl_cache), empty_od)
+            sd = cand[0].structured_data if cand[0] is not None else {}
+            if sd.get("siren") != siren:
+                continue
+            if same_entity(entity_name, " ".join([sd.get("nom_complet") or "", *sd.get("enseignes", [])])) \
+                    or str(sd.get("nature_juridique")) == "1000":
+                sd["identifie_par"] = "SIRET publié sur le site"
+                sirene_res, matched_by_siret = cand, True
+                break
+        if not matched_by_siret and sirene_res[0] is not None:
+            sirene_res = _reject_homonym(sirene_res, entity_name, "nom_complet")
+        _protect_sole_trader(sirene_res[0])
 
         # Vérifier si une chaîne YouTube a été détectée (Wikidata ou site web) pour charger son flux RSS gratuit
         yt_target: str | None = None

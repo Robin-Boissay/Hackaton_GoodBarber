@@ -5,12 +5,15 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import unicodedata
 import xml.etree.ElementTree as ET
 from collections import Counter
 from typing import Any
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
+
+from src.utils.matching import decode_cfemail, sirens_in_text
 from bs4 import BeautifulSoup
 
 from src.models.collected import (
@@ -63,6 +66,15 @@ PRIORITY_PATH_KEYWORDS = (
     "mairie",
     "histoire",
     "equipe",
+    # présentation et mentions légales : c'est là que figure le SIRET (identification sans homonyme)
+    "presentation",
+    "mentions",
+    "legal",
+    # offre des activités de loisirs / tourisme
+    "programme",
+    "randonn",
+    "activite",
+    "sejour",
 )
 
 IGNORED_NEUTRAL_HEX = {
@@ -145,6 +157,11 @@ def parse_html_page(url: str, html: str) -> ExtractedPage:
     """Parse une page HTML en structure ExtractedPage (sans appel réseau)."""
     soup = BeautifulSoup(html, "html.parser")
     base_domain = urlparse(url).netloc.lower()
+    # e-mails masqués par Cloudflare : le navigateur de chaque visiteur les décode, on fait de même
+    for el in soup.select("[data-cfemail]"):
+        el.replace_with(decode_cfemail(el["data-cfemail"]))
+    for a in soup.select("a[href*='email-protection#']"):
+        a.replace_with(decode_cfemail(a["href"].split("#", 1)[1]))
 
     title = _clean_text(soup.title.get_text()) if soup.title else ""
 
@@ -317,8 +334,11 @@ def parse_html_page(url: str, html: str) -> ExtractedPage:
 
     # Prioriser les liens internes utiles
     def _link_score(link_url: str) -> int:
-        path = urlparse(link_url).path.lower()
-        return sum(1 for kw in PRIORITY_PATH_KEYWORDS if kw in path)
+        # chemins encodés (« pr%C3%A9sentation ») : on décode et on retire les accents avant de comparer
+        path = unicodedata.normalize("NFKD", unquote(urlparse(link_url).path).lower())
+        path = "".join(c for c in path if not unicodedata.combining(c))
+        score = sum(1 for kw in PRIORITY_PATH_KEYWORDS if kw in path)
+        return score - (1 if re.search(r"/(english|en|de|it|es)/", path) else 0)  # versions traduites après
 
     internal_links.sort(key=_link_score, reverse=True)
 
@@ -341,6 +361,7 @@ def parse_html_page(url: str, html: str) -> ExtractedPage:
         images=images[:15],
         emails=sorted(emails)[:5],
         phones=sorted(phones)[:5],
+        legal_ids=sirens_in_text(full_text),
         social_links=social_links,
         rss_feeds=rss_feeds[:3],
         stylesheet_urls=stylesheet_urls[:3],
