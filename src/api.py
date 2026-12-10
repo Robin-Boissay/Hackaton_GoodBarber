@@ -18,8 +18,14 @@ from pydantic import BaseModel, Field
 
 from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload, validate_against_contract
 from src.collectors.open_data import fetch_sirene_company
-from src.collectors.prefill import is_confident_match, prefill_from_url
+from src.collectors.prefill import (
+    _domain_match_ratio,
+    is_confident_match,
+    prefill_from_url,
+    score_discovery_hit,
+)
 from src.collectors.search import classify_discovered_url, discover_web_sources, is_excluded_search_host
+from src.utils.matching import is_generic_name
 from src.config import get_settings
 from src.models.blueprint import AppBlueprint
 from src.models.goodbarber_payload import GoodBarberPayload
@@ -97,27 +103,25 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
         sirene_task = fetch_sirene_company(q_clean, client)
         web_hits, sirene_res = await asyncio.gather(web_task, sirene_task, return_exceptions=True)
 
-        candidates: list[dict[str, Any]] = []
-        seen_domains: set[str] = set()
-        ok_hits = [
-            h.model_copy(update={"category": classify_discovered_url(h.url)})
-            for h in web_hits
-            if h.status == "ok" and h.url.startswith(("http://", "https://")) and not is_excluded_search_host(h.url, q_clean)
-        ] if isinstance(web_hits, list) else []
-        if ok_hits:
+        def _build_candidates(hits_list: list[Any]) -> list[dict[str, Any]]:
+            out: list[dict[str, Any]] = []
+            seen: set[str] = set()
             ranked = sorted(
-                ok_hits,
-                key=lambda h: _KIND_META.get(h.category, (9, "web", "Lien"))[0],
+                hits_list,
+                key=lambda h: score_discovery_hit(q_clean, h.url, h.category, h.title),
             )
             for h in ranked:
                 parsed = urlparse(h.url)
                 domain = parsed.netloc.lower().removeprefix("www.")
-                if not domain or domain in seen_domains:
+                if not domain or domain in seen:
                     continue
-                seen_domains.add(domain)
+                seen.add(domain)
                 _, kind, badge = _KIND_META.get(h.category, (9, "web", "Site web"))
-                clean_url = f"{parsed.scheme}://{parsed.netloc}" if kind == "site_officiel" and len(parsed.path) <= 1 else h.url
-                candidates.append(
+                if kind == "site_officiel" and (len(parsed.path) <= 1 or _domain_match_ratio(q_clean, domain)[0] >= 0.75):
+                    clean_url = f"{parsed.scheme}://{parsed.netloc}"
+                else:
+                    clean_url = h.url
+                out.append(
                     {
                         "title": (h.title or domain)[:110],
                         "url": clean_url,
@@ -127,8 +131,41 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
                         "badge": badge,
                     }
                 )
-                if len(candidates) >= 4:
+                if len(out) >= 4:
                     break
+            return out
+
+        ok_hits = [
+            h.model_copy(update={"category": classify_discovered_url(h.url)})
+            for h in web_hits
+            if h.status == "ok" and h.url.startswith(("http://", "https://")) and not is_excluded_search_host(h.url, q_clean)
+        ] if isinstance(web_hits, list) else []
+        candidates = _build_candidates(ok_hits) if ok_hits else []
+        confident = bool(candidates) and is_confident_match(q_clean, candidates[0], candidates)
+
+        # Si la 1re recherche (ex. Tavily orienté articles/comparateurs) n'a pas remonté un site officiel sûr,
+        # tenter une 2e requête ciblée « site officiel » rapide pour trouver les marques connues du premier coup.
+        if (
+            not confident
+            and not is_generic_name(q_clean)
+            and (cfg.tavily_api_key or cfg.serper_api_key or cfg.brave_search_api_key)
+        ):
+            try:
+                extra_hits = await asyncio.wait_for(
+                    discover_web_sources(f"{q_clean} site officiel", client, cfg, limit=5),
+                    timeout=2.8,
+                )
+                extra_ok = [
+                    h.model_copy(update={"category": classify_discovered_url(h.url)})
+                    for h in extra_hits
+                    if h.status == "ok" and h.url.startswith(("http://", "https://")) and not is_excluded_search_host(h.url, q_clean)
+                ]
+                if extra_ok:
+                    ok_hits = ok_hits + extra_ok
+                    candidates = _build_candidates(ok_hits)
+                    confident = bool(candidates) and is_confident_match(q_clean, candidates[0], candidates)
+            except Exception:
+                pass
 
         sirene_hint: dict[str, Any] | None = None
         if isinstance(sirene_res, tuple) and sirene_res[0] is not None:
@@ -139,7 +176,6 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
                 "naf": sd.get("activite_principale"),
             }
 
-        confident = bool(candidates) and is_confident_match(q_clean, candidates[0], candidates)
         prefill: dict[str, Any] | None = None
         if confident:
             prefill = await prefill_from_url(

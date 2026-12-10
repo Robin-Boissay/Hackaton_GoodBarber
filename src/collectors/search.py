@@ -100,6 +100,18 @@ DIRECTORY_HINTS = (
     "ouvert-ou-ferme.",
     "mon-horaire.",
     "cybo.com",
+    "directferries.",
+    "ferryhopper.",
+    "aferry.",
+    "rome2rio.",
+    "omio.",
+    "viamichelin.",
+    "france-voyage.",
+    "lonelyplanet.",
+    "skyscanner.",
+    "expedia.",
+    "avis-verifies.",
+    "societeinfo.",
 )
 SOCIAL_HINTS = (
     "instagram.com",

@@ -307,3 +307,79 @@ async def test_tavily_knowledge_pages_are_excluded_and_never_picked_as_site(monk
     urls = [c["url"] for c in resp.json()["candidates"]]
     assert all("tavily.com" not in u for u in urls)
     assert any("brasseriepietra.com" in u for u in urls)
+
+
+def test_discover_known_brand_ranks_official_fr_site_first_and_stays_confident(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Corsica Ferries : même si les comparateurs, domaines étrangers (.co.uk) ou déclinaisons
+    (corsica-sardinia-ferries.com) remontent en premier dans Tavily, corsica-ferries.fr passe #1 et confident=True."""
+    monkeypatch.setattr(
+        api_mod,
+        "discover_web_sources",
+        AsyncMock(
+            return_value=[
+                CollectedSource(
+                    url="https://www.directferries.fr/corsica_ferries.htm",
+                    category="web_search",
+                    title="Billets Corsica Ferries — Direct Ferries",
+                    snippet="Comparez les billets Corsica Ferries.",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://www.ferryhopper.com/fr/ferry-company/corsica-ferries",
+                    category="web_search",
+                    title="Corsica Ferries : horaires et billets",
+                    snippet="Réservez vos traversées.",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://www.corsica-sardinia-ferries.com/",
+                    category="web_search",
+                    title="Corsica Sardinia Ferries — Official",
+                    snippet="Ferries to Corsica and Sardinia.",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://www.corsica-ferries.co.uk/",
+                    category="web_search",
+                    title="Corsica Ferries UK",
+                    snippet="Book your ferry to Corsica.",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://www.corsica-ferries.fr/traversee-corse/",
+                    category="web_search",
+                    title="Corsica Ferries — Traversées Corse",
+                    snippet="Site officiel Corsica Ferries.",
+                    status="ok",
+                ),
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        api_mod,
+        "fetch_sirene_company",
+        AsyncMock(return_value=(None, CollectedSource(url="https://sirene.example", category="open_data_sirene", status="failed"))),
+    )
+    monkeypatch.setattr(
+        api_mod,
+        "prefill_from_url",
+        AsyncMock(
+            return_value={
+                "name": "Corsica Ferries",
+                "website": "https://www.corsica-ferries.fr",
+                "domain": "corsica-ferries.fr",
+                "instagram": "https://www.instagram.com/corsicaferries",
+                "facebook": "https://www.facebook.com/corsicaferries",
+                "logo_url": "https://www.corsica-ferries.fr/logo.png",
+                "filled_fields": ["Site officiel", "Logo", "Instagram", "Facebook"],
+            }
+        ),
+    )
+
+    resp = client.post("/api/discover", json={"query": "corsica ferries"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["confident"] is True
+    assert data["candidates"][0]["domain"] == "corsica-ferries.fr"
+    assert data["candidates"][0]["url"] == "https://www.corsica-ferries.fr"
+    assert data["prefill"]["instagram"] == "https://www.instagram.com/corsicaferries"

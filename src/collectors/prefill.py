@@ -37,27 +37,115 @@ def _compact_alnum(text: str | None) -> str:
     return re.sub(r"[^a-z0-9]+", "", s)
 
 
+MULTI_PART_TLDS = {
+    "co.uk", "org.uk", "ac.uk", "gov.uk",
+    "com.au", "net.au", "org.au",
+    "co.jp", "co.za", "co.nz", "com.br", "com.es", "com.mx",
+    "gouv.fr", "asso.fr", "tm.fr", "com.fr",
+}
+PREFERRED_FR_TLDS = ("fr", "corsica")
+COMMON_GLOBAL_TLDS = ("com", "org", "net", "eu", "io", "app")
+NOISY_SUBDOMAINS = {"blog", "help", "support", "docs", "forum", "community", "shop", "store", "m", "mobile", "booking", "club", "news", "careers", "jobs", "status"}
+
+
+def _registrable_parts(domain: str) -> tuple[str, str, str]:
+    """Découpe un hôte en (sous_domaine, stem_enregistrable, tld).
+    Ex. 'booking.corsica-ferries.co.uk' -> ('booking', 'corsica-ferries', 'co.uk')."""
+    host = (domain or "").lower().strip().removeprefix("www.")
+    parts = [p for p in host.split(".") if p]
+    if len(parts) < 2:
+        return "", host, ""
+    if len(parts) >= 3 and ".".join(parts[-2:]) in MULTI_PART_TLDS:
+        tld = ".".join(parts[-2:])
+        stem = parts[-3]
+        sub = ".".join(parts[:-3])
+    else:
+        tld = parts[-1]
+        stem = parts[-2]
+        sub = ".".join(parts[:-2])
+    return sub, stem, tld
+
+
 def _domain_stem(domain: str) -> str:
-    host = (domain or "").lower().removeprefix("www.")
-    parts = host.split(".")
-    if len(parts) >= 2:
-        # retirer TLD (.fr, .com, .co.uk...)
-        stem = parts[-3] if len(parts) >= 3 and len(parts[-2]) <= 3 else parts[-2]
-        return ".".join(parts[:-1]) if len(parts) > 2 and parts[0] not in ("www", "fr", "en") else stem
-    return host
+    _, stem, _ = _registrable_parts(domain)
+    return stem or (domain or "").lower()
 
 
 def _domain_match_ratio(query: str, domain: str) -> tuple[float, int]:
     q_tokens = tokens(query)
     if not q_tokens:
         return 0.0, 0
-    compact_dom = _compact_alnum(_domain_stem(domain))
-    hits = sum(1 for t in q_tokens if t in compact_dom)
-    # Gérer aussi le nom collé (ex. "a muvrella" -> "amuvrella" dans "randonnee-corse-amuvrella.com")
+    sub, stem, _ = _registrable_parts(domain)
+    compact_stem = _compact_alnum(stem)
+    compact_full = _compact_alnum(f"{sub}{stem}") if sub and sub not in ("fr", "en", "it", "de", "es") else compact_stem
     compact_q = _compact_alnum(query)
-    if compact_q and len(compact_q) >= 5 and compact_q in compact_dom:
+    if compact_q and len(compact_q) >= 4 and (compact_q in compact_stem or compact_q in compact_full):
         return 1.0, len(q_tokens)
+    hits_stem = sum(1 for t in q_tokens if t in compact_stem)
+    hits_full = sum(1 for t in q_tokens if t in compact_full)
+    hits = max(hits_stem, hits_full)
     return hits / len(q_tokens), hits
+
+
+def is_exact_brand_domain(query: str, domain: str) -> bool:
+    """True si le domaine enregistrable correspond exactement au nom recherché (ex. corsica-ferries.fr pour 'Corsica Ferries')."""
+    compact_q = _compact_alnum(query)
+    compact_stem = _compact_alnum(_domain_stem(domain))
+    if not compact_q or not compact_stem:
+        return False
+    if compact_stem == compact_q:
+        return True
+    # Aussi accepter sans mots-outils (« La Brasserie Pietra » -> « brasseriepietra »)
+    plain = "".join(c for c in unicodedata.normalize("NFKD", (query or "").lower()) if not unicodedata.combining(c))
+    sig_toks = tokens(query)
+    sig_words = [w for w in re.findall(r"[a-z0-9]+", plain) if w in sig_toks or (len(w) > 4 and w.endswith("s") and w[:-1] in sig_toks)]
+    compact_sig = "".join(sig_words)
+    if len(compact_sig) >= 5 and compact_stem == compact_sig:
+        return True
+    return False
+
+
+def score_discovery_hit(query: str, url: str, category: str, title: str | None = None) -> tuple[int, float]:
+    """Clé de tri (cat_rank, -score) pour placer le vrai site officiel d'accueil en tête des résultats."""
+    cat_rank = {"web_search": 0, "social": 1, "directory": 2, "wikipedia": 3, "press": 4}.get(category, 9)
+    parsed = urlparse(url)
+    domain = parsed.netloc.lower().removeprefix("www.")
+    sub, stem, tld = _registrable_parts(domain)
+    path = (parsed.path or "").strip("/")
+
+    score = 0.0
+    if category == "web_search":
+        dom_ratio, dom_hits = _domain_match_ratio(query, domain)
+        compact_q = _compact_alnum(query)
+        compact_stem = _compact_alnum(stem)
+        exact = is_exact_brand_domain(query, domain)
+        if exact:
+            score += 100.0
+        score += dom_ratio * 50.0
+        if dom_hits >= 1 and same_entity(query, title or "", threshold=0.6):
+            score += 15.0
+        # Préférer la racine / page d'accueil (plutôt qu'un article profond ou une sous-page)
+        if not path or path.lower() in ("fr", "en", "index.html", "index.php", "accueil"):
+            score += 12.0
+        elif "/" not in path:
+            score += 4.0
+        # Préférer un TLD français/corse (.fr / .corsica) devant .com/.org et devant un TLD étranger (.de/.co.uk/.it)
+        if tld in PREFERRED_FR_TLDS:
+            score += 14.0
+        elif tld in COMMON_GLOBAL_TLDS:
+            score += 7.0
+        # Préférer le domaine principal plutôt qu'un sous-domaine secondaire (blog., booking., m.…)
+        if not sub or sub in ("fr",):
+            score += 5.0
+        elif sub.split(".")[0] in NOISY_SUBDOMAINS:
+            score -= 8.0
+        # Léger bonus de compacité quand deux domaines contiennent tous les mots (corsica-ferries vs corsica-sardinia-ferries)
+        if dom_ratio >= 0.75 and compact_q and len(compact_stem) > len(compact_q):
+            score -= min(12.0, (len(compact_stem) - len(compact_q)) * 0.8)
+    elif category == "social":
+        if same_entity(query, f"{url} {title or ''}", threshold=0.6):
+            score += 20.0
+    return (cat_rank, -score)
 
 
 def is_confident_match(query: str, candidate: dict[str, Any], all_candidates: list[dict[str, Any]]) -> bool:
@@ -71,20 +159,30 @@ def is_confident_match(query: str, candidate: dict[str, Any], all_candidates: li
     title = str(candidate.get("title") or "")
     dom_ratio, dom_hits = _domain_match_ratio(query, domain)
     title_ok = same_entity(query, title, threshold=0.6)
+    exact = is_exact_brand_domain(query, domain)
 
-    strong = dom_ratio >= 0.75 or (dom_hits >= 1 and title_ok)
+    strong = exact or dom_ratio >= 0.75 or (dom_hits >= 1 and title_ok)
     if not strong:
         return False
 
-    # Vérifier qu'un 2e site officiel différent (homonyme) n'obtient pas aussi un score élevé
+    # Un domaine exact de marque (ex. corsica-ferries.fr pour « Corsica Ferries », goodbarber.com pour « GoodBarber »)
+    # est sans ambiguïté même si la même marque possède des déclinaisons régionales (corsica-sardinia-ferries.com, .co.uk…).
+    if exact:
+        return True
+
+    # Sinon, vérifier qu'un 2e site officiel vraiment différent (homonyme) n'obtient pas aussi un score élevé
     stem0 = _compact_alnum(_domain_stem(domain))
+    toks0 = tokens(_domain_stem(domain).replace("-", " "))
     for other in all_candidates[1:]:
         if other.get("kind") != "site_officiel":
             continue
         other_dom = str(other.get("domain") or "")
         other_stem = _compact_alnum(_domain_stem(other_dom))
         if other_stem == stem0 or stem0 in other_stem or other_stem in stem0:
-            continue  # même marque sur un autre TLD (.com vs .fr)
+            continue  # même marque sur un autre TLD (.com vs .fr) ou sous-domaine
+        other_toks = tokens(_domain_stem(other_dom).replace("-", " "))
+        if toks0 and other_toks and (toks0 <= other_toks or other_toks <= toks0):
+            continue  # déclinaison régionale / internationale de la même marque
         other_ratio, _ = _domain_match_ratio(query, other_dom)
         if other_ratio >= 0.75:
             return False
