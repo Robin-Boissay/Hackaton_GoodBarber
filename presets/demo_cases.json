@@ -1,0 +1,69 @@
+{
+  "target_personas": [
+    {
+      "segment": "Collectivités locales, mairies & offices de tourisme",
+      "typical_user": "Chargé de communication municipale ou directeur d'office de tourisme",
+      "pain_point": "Informations dispersées entre site web vieillissant, bulletins municipaux, agenda culturel, Wikipedia, OpenStreetMap et Facebook ; manque de temps et de budget pour créer une app citoyenne.",
+      "mobile_value": "Alertes/actualités locales, agenda des événements, carte des services publics, informations pratiques hors-ligne."
+    },
+    {
+      "segment": "PME, artisans, producteurs & commerces locaux",
+      "typical_user": "Dirigeant de PME, restaurateur, brasseur, producteur ou commerçant indépendant",
+      "pain_point": "Présence en ligne éclatée (site vitrine, Instagram, fiche SIRENE/Google, articles locaux) et aucune compétence technique pour maintenir une application mobile.",
+      "mobile_value": "Vitrine mobile à l'image de la marque, actualités/nouveautés, carte/horaires, liens réseaux sociaux et fidélisation."
+    },
+    {
+      "segment": "Associations, clubs sportifs & festivals culturels",
+      "typical_user": "Président d'association, organisateur de festival ou bénévole communication",
+      "pain_point": "Besoin rapide d'une application événementielle ou communautaire avec une équipe bénévole réduite et des infos réparties entre presse, billetterie et réseaux.",
+      "mobile_value": "Programme/agenda mobile, actualités du festival/club, accès rapide aux lieux et réseaux sociaux."
+    },
+    {
+      "segment": "Personnalités publiques, artistes, créateurs & conférenciers",
+      "typical_user": "Artiste, sportif, auteur, créateur de contenu ou manager",
+      "pain_point": "Audience fragmentée sur plusieurs plateformes (YouTube, Instagram, presse, Wikipedia, billetteries) sans hub mobile propriétaire.",
+      "mobile_value": "Application officielle centralisant biographie, actualités, dates de tournée/événements et réseaux sociaux."
+    }
+  ],
+  "demo_cases": [
+    {
+      "id": "ville_de_corte",
+      "label": "Ville de Corte (Collectivité locale — Corse)",
+      "why_good_demo": "Profil institutionnel riche en Open Data (Wikipedia, OSM, SIRENE) + site municipal + actualités/agenda.",
+      "input": {
+        "name": "Ville de Corte",
+        "description": "Commune de Corte (Corti) en Haute-Corse, cité historique et universitaire.",
+        "urls": ["https://www.mairie-corte.fr"],
+        "references": ["Corte Haute-Corse", "20250"],
+        "entity_type_hint": "collectivite",
+        "language": "fr"
+      }
+    },
+    {
+      "id": "brasserie_pietra",
+      "label": "Brasserie Pietra (Entreprise locale emblématique — Corse)",
+      "why_good_demo": "Profil entreprise/marque forte : identité visuelle marquée, SIRENE, presse, produits et réseaux sociaux.",
+      "input": {
+        "name": "Brasserie Pietra",
+        "description": "Brasserie artisanale corse produisant la bière à la farine de châtaigne à Furiani.",
+        "urls": ["https://www.brasseriepietra.com"],
+        "references": ["Furiani Corse"],
+        "entity_type_hint": "entreprise",
+        "language": "fr"
+      }
+    },
+    {
+      "id": "festival_lama",
+      "label": "Festival du Film de Lama (Association / Événement culturel)",
+      "why_good_demo": "Profil association/événementiel : programmation, presse locale, réseaux sociaux, ancrage territorial.",
+      "input": {
+        "name": "Festival du Film de Lama",
+        "description": "Festival de cinéma en plein air organisé chaque été dans le village de Lama en Balagne.",
+        "urls": ["https://www.festilama.org"],
+        "references": ["Lama Balagne Corse"],
+        "entity_type_hint": "association",
+        "language": "fr"
+      }
+    }
+  ]
+}

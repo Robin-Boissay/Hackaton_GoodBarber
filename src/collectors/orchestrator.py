@@ -1,0 +1,325 @@
+"""Orchestrateur asynchrone haute performance : parallélisme, timeouts stricts par source et cache TTL."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any, Coroutine, TypeVar
+from urllib.parse import urlparse
+
+import httpx
+
+from src.collectors.feeds import fetch_google_news_rss, fetch_youtube_rss
+from src.collectors.open_data import (
+    fetch_api_adresse_fr,
+    fetch_osm_location,
+    fetch_service_public_directory,
+    fetch_sirene_company,
+    fetch_wikidata_entity,
+    fetch_wikipedia_summary,
+)
+from src.collectors.search import discover_web_sources
+from src.collectors.web_extractor import crawl_website
+from src.config import Settings
+from src.models.collected import CollectedBundle, CollectedSource
+from src.models.input import InputQuery
+from src.utils.cache import TTLCache
+
+T = TypeVar("T")
+PER_SOURCE_TIMEOUT_SEC = 4.5
+
+
+async def _with_timeout(coro: Coroutine[Any, Any, T], default: T, timeout: float = PER_SOURCE_TIMEOUT_SEC) -> T:
+    try:
+        return await asyncio.wait_for(coro, timeout=timeout)
+    except Exception:
+        return default
+
+
+def _dedup(seq: list[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in seq:
+        if item and item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def _dedup_rss_items(items: list[Any]) -> list[Any]:
+    seen_keys: set[str] = set()
+    out: list[Any] = []
+    for it in items:
+        key = (it.title or "").strip().lower()[:80]
+        if key and key not in seen_keys:
+            seen_keys.add(key)
+            out.append(it)
+    return out
+
+
+async def _validate_image_urls(
+    urls: list[str], client: httpx.AsyncClient, max_valid: int = 10
+) -> list[str]:
+    """Vérifie en parallèle (HEAD 2s) que les images de la galerie répondent en 200 OK avec un content-type image."""
+    candidates = [u for u in urls if u.startswith(("http://", "https://"))][: max_valid + 6]
+    if not candidates:
+        return []
+
+    async def _check(u: str) -> str | None:
+        try:
+            r = await client.head(u, follow_redirects=True, timeout=2.0)
+            if r.status_code == 200 and "image" in r.headers.get("content-type", "").lower():
+                return u
+        except Exception:
+            return None
+        return None
+
+    checked = await asyncio.gather(*[_check(u) for u in candidates])
+    valid = [u for u in checked if u]
+    return valid[:max_valid]
+
+
+def _looks_like_public_body(query: InputQuery) -> bool:
+    if query.entity_type_hint == "collectivite":
+        return True
+    blob = f"{query.name or ''} {query.description or ''}".lower()
+    return any(k in blob for k in ("mairie", "commune", "ville de", "collectivité", "préfecture", "office de tourisme"))
+
+
+def _pick_primary_website(
+    query: InputQuery,
+    discovered: list[CollectedSource],
+    wikidata_site: str | None = None,
+    service_public_site: str | None = None,
+) -> str | None:
+    for u in query.urls:
+        if u.strip().startswith(("http://", "https://")):
+            return u.strip()
+    if service_public_site and service_public_site.startswith(("http://", "https://")):
+        return service_public_site
+    if wikidata_site and wikidata_site.startswith(("http://", "https://")):
+        return wikidata_site
+    for src in discovered:
+        if src.status == "ok" and src.category == "web_search":
+            return src.url
+    return None
+
+
+async def collect_all_sources(
+    query: InputQuery,
+    settings: Settings,
+    *,
+    offline_bundle: CollectedBundle | None = None,
+    cache: TTLCache | None = None,
+) -> CollectedBundle:
+    """Lance toutes les collectes en parallèle avec timeouts stricts et cache TTL."""
+    if offline_bundle is not None:
+        return offline_bundle
+
+    ttl_cache = cache or TTLCache()
+    label = query.display_label()
+    search_terms = " ".join(
+        part.strip()
+        for part in [query.name or "", *query.references[:2]]
+        if part and part.strip()
+    ) or label
+
+    headers = {"User-Agent": settings.user_agent, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
+    timeout = httpx.Timeout(min(settings.http_timeout_seconds, 6.0))
+    is_public = _looks_like_public_body(query)
+
+    async with httpx.AsyncClient(headers=headers, timeout=timeout, follow_redirects=True) as client:
+        # Phase A : Découverte web + Open Data rapides + Google News RSS en parallèle (budget <= 4.5s)
+        empty_od = (None, CollectedSource(url="timeout://open_data", category="open_data_sirene", status="failed", error="timeout"))
+
+        phase_a = await asyncio.gather(
+            _with_timeout(discover_web_sources(search_terms, client, settings, limit=8), []),
+            _with_timeout(fetch_sirene_company(search_terms, client, cache=ttl_cache), empty_od),
+            _with_timeout(fetch_api_adresse_fr(search_terms, client, cache=ttl_cache), empty_od),
+            _with_timeout(fetch_wikipedia_summary(search_terms, client, lang=query.language, cache=ttl_cache), empty_od),
+            _with_timeout(fetch_wikidata_entity(search_terms, client, lang=query.language, cache=ttl_cache), empty_od),
+            _with_timeout(
+                fetch_google_news_rss(label, client, lang=query.language, max_items=5, cache=ttl_cache),
+                ([], CollectedSource(url="timeout://google_news", category="press", status="failed", error="timeout")),
+            ),
+            _with_timeout(
+                fetch_service_public_directory(label, client, cache=ttl_cache),
+                empty_od,
+            )
+            if is_public
+            else asyncio.sleep(0, result=(None, None)),
+        )
+
+        discovered, sirene_res, adresse_res, wiki_res, wikidata_res, gnews_res, sp_res = phase_a
+
+        # Si Wikipedia a trouvé un wikibase_item exact (ex: QID exact de Corte), l'utiliser pour Wikidata !
+        wiki_qid = (wiki_res[0].structured_data.get("wikibase_item") if wiki_res[0] else None)
+        if wiki_qid and (not wikidata_res[0] or wikidata_res[0].structured_data.get("qid") != wiki_qid):
+            exact_wd = await _with_timeout(
+                fetch_wikidata_entity(search_terms, client, entity_id=str(wiki_qid), lang=query.language, cache=ttl_cache),
+                wikidata_res,
+            )
+            if exact_wd[0] is not None:
+                wikidata_res = exact_wd
+
+        wikidata_rec = wikidata_res[0]
+        sp_rec = sp_res[0] if sp_res else None
+        wikidata_site = (wikidata_rec.structured_data.get("official_website") if wikidata_rec else None)
+        sp_site = (sp_rec.structured_data.get("website") if sp_rec else None)
+        primary_site = _pick_primary_website(query, discovered, wikidata_site=wikidata_site, service_public_site=sp_site)
+
+        # Phase B : Crawl site web (+ manifest.json + RSS) + YouTube RSS (si détecté) + fallback OSM si pas de GPS
+        urls_to_crawl: list[str] = []
+        if primary_site:
+            urls_to_crawl.append(primary_site)
+        for extra in query.urls:
+            clean = extra.strip()
+            if clean.startswith(("http://", "https://")) and clean not in urls_to_crawl:
+                urls_to_crawl.append(clean)
+
+        has_coords_already = bool(
+            (sirene_res[0] and sirene_res[0].structured_data.get("latitude"))
+            or (adresse_res[0] and adresse_res[0].structured_data.get("lat"))
+            or (wiki_res[0] and wiki_res[0].structured_data.get("lat"))
+        )
+
+        crawl_tasks = [
+            _with_timeout(
+                crawl_website(u, client, max_pages=settings.max_pages_per_site),
+                ([], [], [], [CollectedSource(url=u, category="website", status="failed", error="timeout")]),
+                timeout=max(settings.http_timeout_seconds, 6.0),
+            )
+            for u in urls_to_crawl[:2]
+        ]
+
+        osm_fallback_task = (
+            _with_timeout(fetch_osm_location(search_terms, client, cache=ttl_cache), empty_od)
+            if not has_coords_already
+            else asyncio.sleep(0, result=(None, None))
+        )
+
+        phase_b = await asyncio.gather(*crawl_tasks, osm_fallback_task)
+        crawl_results = phase_b[: len(crawl_tasks)]
+        osm_res = phase_b[-1]
+
+        # Vérifier si une chaîne YouTube a été détectée (Wikidata ou site web) pour charger son flux RSS gratuit
+        yt_target: str | None = None
+        if wikidata_rec and wikidata_rec.structured_data.get("youtube_channel_id"):
+            yt_target = str(wikidata_rec.structured_data["youtube_channel_id"])
+        if not yt_target:
+            for pages, _, _, _ in crawl_results:
+                for p in pages:
+                    if "youtube" in p.social_links:
+                        yt_target = p.social_links["youtube"]
+                        break
+                if yt_target:
+                    break
+
+        yt_items, yt_src = (
+            await _with_timeout(
+                fetch_youtube_rss(yt_target, client, max_items=5, cache=ttl_cache),
+                ([], CollectedSource(url=yt_target, category="rss", status="failed", error="timeout")),
+            )
+            if yt_target
+            else ([], None)
+        )
+
+    bundle = CollectedBundle(query_label=label, primary_website=primary_site)
+
+    # Agrégation des sources découvertes
+    for src in discovered:
+        bundle.sources.append(src)
+        if src.status == "ok" and src.category == "press":
+            bundle.press_articles.append(src)
+        elif src.status == "ok" and src.category == "social":
+            host = urlparse(src.url).netloc.lower().removeprefix("www.")
+            platform = host.split(".")[0]
+            bundle.social_links.setdefault(platform, src.url)
+
+    # Agrégation Google News RSS
+    gnews_items, gnews_src = gnews_res
+    bundle.sources.append(gnews_src)
+    bundle.rss_items.extend(gnews_items)
+
+    # Agrégation YouTube RSS
+    if yt_src is not None:
+        bundle.sources.append(yt_src)
+        bundle.youtube_videos.extend(yt_items)
+
+    # Agrégation Open Data
+    od_pairs = [sirene_res, adresse_res, wiki_res, wikidata_res]
+    if sp_res and sp_res[1] is not None:
+        od_pairs.append(sp_res)
+    if osm_res and osm_res[1] is not None:
+        od_pairs.append(osm_res)
+
+    for record, src in od_pairs:
+        if src is not None:
+            bundle.sources.append(src)
+        if record is not None:
+            bundle.open_data.append(record)
+            sd = record.structured_data
+            if sd.get("adresse"):
+                bundle.addresses.append(str(sd["adresse"]))
+            elif sd.get("label") and record.category == "open_data_adresse":
+                bundle.addresses.append(str(sd["label"]))
+            elif sd.get("display_name"):
+                bundle.addresses.append(str(sd["display_name"]))
+            if sd.get("email"):
+                bundle.contact_emails.append(str(sd["email"]))
+            if sd.get("phone"):
+                bundle.contact_phones.append(str(sd["phone"]))
+            if isinstance(sd.get("social_links"), dict):
+                for plat, slink in sd["social_links"].items():
+                    bundle.social_links.setdefault(plat, slink)
+            if not bundle.coordinates and sd.get("lat") and sd.get("lng"):
+                bundle.coordinates = {"lat": float(sd["lat"]), "lng": float(sd["lng"])}
+            if not bundle.coordinates and sd.get("latitude") and sd.get("longitude"):
+                bundle.coordinates = {"lat": float(sd["latitude"]), "lng": float(sd["longitude"])}
+            if sd.get("thumbnail_url"):
+                bundle.images.append(str(sd["thumbnail_url"]))
+
+    # Agrégation Crawl Web
+    for pages, rss_items, events, crawl_sources in crawl_results:
+        bundle.pages.extend(pages)
+        bundle.rss_items.extend(rss_items)
+        bundle.events.extend(events)
+        bundle.sources.extend(crawl_sources)
+
+    # Fusion & déduplication des signaux
+    all_emails = list(bundle.contact_emails)
+    all_phones = list(bundle.contact_phones)
+    all_logos: list[str] = []
+    all_colors: list[str] = []
+    all_fonts: list[str] = []
+    all_images = list(bundle.images)
+
+    for page in bundle.pages:
+        all_emails.extend(page.emails)
+        all_phones.extend(page.phones)
+        all_logos.extend(page.logo_candidates)
+        all_colors.extend(page.css_colors)
+        all_fonts.extend(page.fonts)
+        all_images.extend(page.images)
+        for platform, link in page.social_links.items():
+            bundle.social_links.setdefault(platform, link)
+
+    bundle.contact_emails = _dedup(all_emails)
+    bundle.contact_phones = _dedup(all_phones)
+    bundle.addresses = _dedup(bundle.addresses)
+    if query.logo_url and query.logo_url.strip().startswith(("http://", "https://")):
+        all_logos.insert(0, query.logo_url.strip())
+    bundle.logo_candidates = _dedup(all_logos)
+    bundle.css_colors = _dedup(all_colors)
+    bundle.fonts = _dedup(all_fonts)
+    bundle.rss_items = _dedup_rss_items(bundle.rss_items)
+
+    # Validation rapide HEAD des images pour éviter les photos cassées dans GoodBarber
+    deduped_imgs = _dedup(all_images)
+    if deduped_imgs:
+        async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(2.5), follow_redirects=True) as img_client:
+            validated = await _validate_image_urls(deduped_imgs, img_client, max_valid=10)
+            bundle.images = validated or deduped_imgs[:6]
+    else:
+        bundle.images = []
+
+    return bundle

@@ -1,0 +1,260 @@
+"""Adaptateur convertissant notre AppBlueprint + CollectedBundle vers le contrat exact du binôme GoodBarber."""
+
+from __future__ import annotations
+
+import html
+import re
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+
+from src.models.blueprint import AppBlueprint, ContentItem
+from src.models.collected import CollectedBundle
+from src.models.goodbarber_payload import (
+    ContentBlock,
+    GoodBarberArticle,
+    GoodBarberContents,
+    GoodBarberEvent,
+    GoodBarberIdentity,
+    GoodBarberPayload,
+    GoodBarberPhoto,
+    GoodBarberPlace,
+    GoodBarberTelemetry,
+    GoodBarberVisualIdentity,
+    LLMUsageTelemetry,
+    PhotoBlock,
+    ProvenanceTag,
+    SectorType,
+    SourceConsulted,
+    TextBlock,
+)
+
+
+def _slugify(value: str) -> str:
+    slug = re.sub(r"[^a-zA-Z0-9]+", "_", value.lower()).strip("_")
+    return slug[:32] or "projet"
+
+
+def _to_html_paragraphs(text: str) -> str:
+    parts = [p.strip() for p in text.split("\n") if p.strip()]
+    if not parts:
+        return "<p></p>"
+    return "".join(f"<p>{html.escape(p)}</p>" for p in parts)
+
+
+def _map_provenance(origin: str) -> ProvenanceTag:
+    return "collected" if origin == "collected" else "ai_generated"
+
+
+def _normalize_iso_date(raw: str | None) -> str:
+    if raw:
+        raw = raw.strip()
+        # Déjà ISO-like
+        if re.match(r"^\d{4}-\d{2}-\d{2}", raw):
+            return raw
+        # Format RFC 2822 (RSS pubDate)
+        try:
+            dt = parsedate_to_datetime(raw)
+            return dt.isoformat()
+        except Exception:
+            pass
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _infer_goodbarber_sector(blueprint: AppBlueprint, bundle: CollectedBundle) -> SectorType:
+    blob = " ".join(
+        [
+            blueprint.app_name,
+            blueprint.activity_summary,
+            blueprint.tagline,
+            *(r.summary for r in bundle.open_data),
+        ]
+    ).lower()
+
+    if blueprint.entity_type == "collectivite" or any(
+        k in blob for k in ("mairie", "commune", "ville de", "collectivité", "office de tourisme", "tourisme")
+    ):
+        return "collectivite_tourisme"
+    if any(k in blob for k in ("restaurant", "bistrot", "pizzeria", "café", "bar ", "gastronomie", "cuisine", "table")):
+        return "restaurant"
+    if any(k in blob for k in ("boutique", "e-commerce", "ecommerce", "magasin", "shop", "brasserie", "vente en ligne", "produits")):
+        return "ecommerce"
+    if blueprint.entity_type == "association" or any(k in blob for k in ("association", "festival", "club", "fondation")):
+        return "association"
+    if any(k in blob for k in ("journal", "média", "radio", "presse", "magazine", "podcast", "blog")):
+        return "media"
+    return "other_content"
+
+
+def _item_to_blocks(item: ContentItem) -> list[ContentBlock]:
+    blocks: list[ContentBlock] = []
+    if item.image_url:
+        blocks.append(
+            PhotoBlock(
+                image=item.image_url,
+                caption=item.title[:120],
+                is_thumbnail=True,
+            )
+        )
+    blocks.append(TextBlock(text=_to_html_paragraphs(item.body)))
+    return blocks
+
+
+def blueprint_to_goodbarber_payload(
+    blueprint: AppBlueprint,
+    bundle: CollectedBundle,
+) -> GoodBarberPayload:
+    """Transforme AppBlueprint + CollectedBundle en GoodBarberPayload 100% conforme au contrat binôme 2."""
+    date_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
+    execution_id = f"run_{date_tag}_{_slugify(blueprint.app_name)}"
+    app_name_30 = blueprint.app_name.strip()[:30]
+    sector = _infer_goodbarber_sector(blueprint, bundle)
+
+    # 1. About blocks (HTML + provenance)
+    about_blocks: list[TextBlock] = [
+        TextBlock(
+            text=_to_html_paragraphs(blueprint.activity_summary),
+            provenance="ai_generated" if blueprint.metrics.llm_provider != "none" else "collected"
+            if bundle.open_data or bundle.pages
+            else "ai_generated",
+        )
+    ]
+    for sec in blueprint.sections:
+        if sec.section_type == "about":
+            for item in sec.items[:3]:
+                about_blocks.append(
+                    TextBlock(
+                        text=_to_html_paragraphs(item.body),
+                        provenance=_map_provenance(item.provenance.origin),
+                    )
+                )
+
+    # 2. Visual identity
+    vi = GoodBarberVisualIdentity(
+        primary_hex=blueprint.visual_identity.primary_color,
+        secondary_hex=blueprint.visual_identity.secondary_color,
+        logo_url=blueprint.visual_identity.logo_url or blueprint.visual_identity.icon_url,
+    )
+
+    # 3. Contents: articles, events, places, photos
+    articles: list[GoodBarberArticle] = []
+    events: list[GoodBarberEvent] = []
+    places: list[GoodBarberPlace] = []
+    photos: list[GoodBarberPhoto] = []
+
+    for sec in blueprint.sections:
+        if sec.section_type in ("articles", "home", "videos"):
+            for item in sec.items:
+                articles.append(
+                    GoodBarberArticle(
+                        title=item.title[:250],
+                        summary=(item.summary or item.body[:180]).replace("\n", " ").strip(),
+                        date=_normalize_iso_date(item.date_iso),
+                        provenance=_map_provenance(item.provenance.origin),
+                        source_url=item.external_url
+                        or (item.provenance.source_urls[0] if item.provenance.source_urls else None),
+                        blocks=_item_to_blocks(item),
+                    )
+                )
+        elif sec.section_type == "events":
+            for item in sec.items:
+                loc = item.location or {}
+                events.append(
+                    GoodBarberEvent(
+                        title=item.title[:250],
+                        summary=(item.summary or item.body[:180]).replace("\n", " ").strip(),
+                        starts_at=_normalize_iso_date(item.date_iso),
+                        ends_at=None,
+                        all_day=False,
+                        address=str(loc.get("address")) if loc.get("address") else blueprint.contact.get("address"),
+                        latitude=float(loc["lat"]) if isinstance(loc.get("lat"), (int, float)) else (bundle.coordinates["lat"] if bundle.coordinates else None),
+                        longitude=float(loc["lng"]) if isinstance(loc.get("lng"), (int, float)) else (bundle.coordinates["lng"] if bundle.coordinates else None),
+                        provenance=_map_provenance(item.provenance.origin),
+                        source_url=item.external_url
+                        or (item.provenance.source_urls[0] if item.provenance.source_urls else None),
+                        blocks=_item_to_blocks(item),
+                    )
+                )
+        elif sec.section_type in ("map", "contact"):
+            for item in sec.items:
+                loc = item.location or {}
+                places.append(
+                    GoodBarberPlace(
+                        title=item.title[:250],
+                        summary=(item.summary or blueprint.tagline)[:180],
+                        address=str(loc.get("address")) if loc.get("address") else blueprint.contact.get("address"),
+                        latitude=float(loc["lat"]) if isinstance(loc.get("lat"), (int, float)) else (bundle.coordinates["lat"] if bundle.coordinates else None),
+                        longitude=float(loc["lng"]) if isinstance(loc.get("lng"), (int, float)) else (bundle.coordinates["lng"] if bundle.coordinates else None),
+                        phone=blueprint.contact.get("phone"),
+                        website=blueprint.contact.get("website"),
+                        pin_color=vi.primary_hex,
+                        provenance=_map_provenance(item.provenance.origin),
+                        source_url=item.provenance.source_urls[0] if item.provenance.source_urls else "OpenStreetMap / Site officiel",
+                        blocks=[TextBlock(text=_to_html_paragraphs(item.body))],
+                    )
+                )
+
+    # Galerie photos depuis les images collectées (site + Wikipedia)
+    seen_imgs: set[str] = set()
+    for idx, img_url in enumerate(bundle.images[:12], start=1):
+        if img_url and img_url not in seen_imgs and img_url.startswith(("http://", "https://")):
+            seen_imgs.add(img_url)
+            photos.append(
+                GoodBarberPhoto(
+                    image=img_url,
+                    title=f"{app_name_30} — Photo {idx}",
+                    description=f"Visuel collecté pour {app_name_30}.",
+                    provenance="collected",
+                )
+            )
+
+    # 4. Telemetry
+    status_map = {"ok": "success", "failed": "failed", "skipped": "skipped"}
+    sources_consulted: list[SourceConsulted] = []
+    for src in bundle.sources:
+        items_count = 1 if src.status == "ok" else 0
+        if src.category == "rss" and src.status == "ok":
+            items_count = max(1, len(bundle.rss_items))
+        sources_consulted.append(
+            SourceConsulted(
+                type=src.category,
+                target=src.url,
+                status=status_map.get(src.status, "failed"),
+                items_extracted=items_count,
+            )
+        )
+
+    step_durs = blueprint.metrics.duration_by_step_sec
+    timings = {
+        "collection": step_durs.get("1_collect_multi_sources", 0.0),
+        "visual_identity": step_durs.get("2_visual_identity", 0.0),
+        "llm_synthesis": step_durs.get("3_synthesize_blueprint", 0.0),
+    }
+
+    telemetry = GoodBarberTelemetry(
+        sources_consulted=sources_consulted,
+        timings_seconds=timings,
+        llm_usage=LLMUsageTelemetry(
+            model=blueprint.metrics.llm_model,
+            prompt_tokens=blueprint.metrics.llm_input_tokens,
+            completion_tokens=blueprint.metrics.llm_output_tokens,
+            estimated_cost_usd=blueprint.metrics.estimated_cost_usd,
+        ),
+    )
+
+    return GoodBarberPayload(
+        schema_version="1.0.0",
+        execution_id=execution_id,
+        identity=GoodBarberIdentity(
+            app_name=app_name_30,
+            sector=sector,
+            about_blocks=about_blocks,
+        ),
+        visual_identity=vi,
+        contents=GoodBarberContents(
+            articles=articles[:15],
+            events=events[:10],
+            places=places[:10],
+            photos=photos[:12],
+        ),
+        telemetry=telemetry,
+    )
