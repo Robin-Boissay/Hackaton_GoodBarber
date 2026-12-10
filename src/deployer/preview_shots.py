@@ -11,16 +11,20 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
 import sys
 from pathlib import Path
+
+LOAD_WAIT_MS = int(os.getenv("PREVIEW_WAIT_MS", "7000"))  # chargement de l'app dans le téléphone
+DEVICE_TIMEOUT_MS = 30000  # au-delà, la page d'aperçu est considérée comme en échec
 
 
 async def _shoot(page, url: str, out_dir: Path, prefix: str, max_shots: int) -> list[Path]:
     """Ouvre un aperçu et capture le téléphone (#device), en faisant défiler jusqu'en bas."""
     await page.goto(url)
     device = page.locator("#device")
-    await device.wait_for(timeout=30000)
-    await page.wait_for_timeout(7000)  # l'app se charge dans l'iframe du téléphone
+    await device.wait_for(timeout=DEVICE_TIMEOUT_MS)
+    await page.wait_for_timeout(LOAD_WAIT_MS)  # l'app se charge dans l'iframe du téléphone
     box = await device.bounding_box()
     shots: list[Path] = []
     seen: set[str] = set()
@@ -38,7 +42,7 @@ async def _shoot(page, url: str, out_dir: Path, prefix: str, max_shots: int) -> 
             for _ in range(3):
                 await page.mouse.wheel(0, 250)
                 await page.wait_for_timeout(250)
-            await page.wait_for_timeout(1500)
+            await page.wait_for_timeout(min(1500, LOAD_WAIT_MS))
     return shots
 
 
