@@ -35,13 +35,19 @@ DARK, LIGHT = "#111827", "#FFFFFF"
 
 
 def _on(bg: str) -> str:
-    """Couleur de texte et d'icône lisible sur bg : blanc ou gris très foncé, celle qui contraste le plus."""
-    return LIGHT if _contrast(LIGHT, bg) >= _contrast(DARK, bg) else DARK
+    """Couleur de texte et d'icône lisible sur bg : blanc ou gris très foncé, celle qui contraste le plus ;
+    noir pur si aucun des deux n'atteint 4,5:1 (teintes moyennes), ce qui garantit au moins 4,58:1."""
+    best = LIGHT if _contrast(LIGHT, bg) >= _contrast(DARK, bg) else DARK
+    if _contrast(best, bg) < 4.5 and _contrast("#000000", bg) > _contrast(best, bg):
+        best = "#000000"
+    return best
 
 
 def _muted_on(bg: str) -> str:
-    """Texte secondaire (onglets inactifs) : atténué mais lisible (contraste ≥ 3)."""
-    return "#CBD5E1" if _on(bg) == LIGHT else "#4B5563"
+    """Texte secondaire (onglets inactifs) : le plus atténué qui garde un contraste ≥ 3, sinon le texte plein."""
+    fg = _on(bg)
+    shades = ["#CBD5E1", "#E2E8F0", "#F1F5F9"] if fg == LIGHT else ["#4B5563", "#374151", "#1F2937"]
+    return next((c for c in shades if _contrast(c, bg) >= 3), fg)
 
 
 class ScrapingOrchestrator(GoodBarberOrchestrator):

@@ -149,14 +149,16 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     secondary = vi_in.get("secondary_hex") or bvi.get("secondary_color") or primary
     background = bvi.get("background_color") or "#FFFFFF"
     text = bvi.get("text_color") or "#111827"
-    if _contrast(text, background) < 4.5:
-        text = "#111827"
+    if _contrast(text, background) < 4.5:  # texte illisible : foncé sur fond clair, blanc sur fond sombre
+        text = "#111827" if _contrast("#111827", background) >= _contrast("#FFFFFF", background) else "#FFFFFF"
     accent = secondary  # gardé pour l'onglet actif du menu, posé sur la couleur principale
     if _contrast(secondary, background) < 3:
         # GoodBarber colore titres et boutons avec la 2e couleur : un accent pâle y devient illisible.
         notes.append(f"accent {secondary} trop clair sur {background} : titres et boutons en {primary}, "
                      "accent gardé pour le menu")
         secondary = primary
+        if _contrast(primary, background) < 3:  # principale trop claire aussi : couleur du texte
+            secondary = text
 
     logo = vi_in.get("logo_url") or bvi.get("logo_url")
     if _is_local(logo) or (logo and "ui-avatars.com" in logo):
