@@ -248,3 +248,10 @@ def test_analysis_failure_message_is_readable(monkeypatch: pytest.MonkeyPatch) -
     assert r.status_code == 500
     detail = r.json()["detail"]
     assert detail.startswith("L'analyse n'a pas pu aboutir (Client error '403 Forbidden'") and "Traceback" not in detail
+
+
+def test_review_page_data_without_report_file(run) -> None:
+    run_id, d, _ = run
+    (d / "blueprint.json").write_text("{}", encoding="utf-8")
+    r = TestClient(api_mod.app).get(f"/api/jobs/{run_id}")
+    assert r.status_code == 200 and r.json()["report_markdown"] == ""

@@ -539,7 +539,9 @@ def _legacy(run_id: str) -> dict[str, Any]:
             "status": {"queued": "queued", "running": "running"}.get(st.get("enrichment"), st.get("enrichment")),
             "changes": st.get("changes", []), "contract": st.get("contract"), "blueprint": bp,
             "goodbarber_payload": json.loads((d / "goodbarber_payload.json").read_text(encoding="utf-8")),
-            "report_markdown": (d / "SYNTHESE_RUN.md").read_text(encoding="utf-8")}
+            # rapport facultatif : son absence ne doit pas rendre l'analyse illisible dans /revue
+            "report_markdown": (d / "SYNTHESE_RUN.md").read_text(encoding="utf-8")
+            if (d / "SYNTHESE_RUN.md").exists() else ""}
 
 
 @app.post("/api/jobs")
@@ -573,7 +575,9 @@ REVIEW_UI_HTML = """<!doctype html>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; }
     header { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 1.25rem 2rem; }
+    *, *::before, *::after { box-sizing: border-box; }  /* champs à 100 % + marge intérieure : débordaient sur téléphone */
     main { max-width: 1120px; margin: 1.5rem auto; padding: 0 1rem 3rem; display: grid; gap: 1.25rem; }
+    main > * { min-width: 0; }
     .card { background: #fff; border-radius: 12px; padding: 1.25rem 1.5rem; box-shadow: 0 1px 4px rgba(15,23,42,.08); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; }
