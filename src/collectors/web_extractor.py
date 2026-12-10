@@ -116,6 +116,24 @@ def normalize_hex(color: str) -> str:
     return c
 
 
+GENERIC_FONTS = {"inherit", "initial", "unset", "sans-serif", "serif", "monospace", "cursive", "system-ui",
+                 "-apple-system", "blinkmacsystemfont", "segoe ui", "arial", "helvetica", "helvetica neue",
+                 "roboto", "ui-sans-serif", "apple color emoji", "segoe ui emoji", "noto sans", "fontawesome",
+                 "font awesome 5 free", "font awesome 6 free", "dashicons", "icomoon", "glyphicons halflings"}
+
+
+def extract_fonts_from_css(css_text: str, limit: int = 3) -> list[str]:
+    """Polices de marque déclarées (font-family), par fréquence, hors polices système et d'icônes."""
+    fams = []
+    for decl in re.findall(r"font-family\s*:\s*([^;}{]+)", css_text, re.I):
+        first = decl.split(",")[0].strip().strip("'\"").strip()
+        low = first.lower()
+        if (first and low not in GENERIC_FONTS and not first.startswith("var(") and len(first) < 40
+                and not any(k in low for k in ("icon", "awesome", "glyph", "symbol", "emoji"))):
+            fams.append(first)
+    return [f for f, _ in Counter(fams).most_common(limit)]
+
+
 def extract_colors_from_css(css_text: str, *, theme_color: str | None = None, limit: int = 10) -> list[str]:
     """Extrait les couleurs de marque depuis un bloc CSS en filtrant les neutres et les presets WordPress."""
     # Retirer les déclarations WordPress génériques (--wp--preset--color--*)
@@ -604,6 +622,9 @@ async def crawl_website(
     # Enrichir les couleurs avec les feuilles CSS externes du domaine
     external_css_blob = "\n".join(c for c in css_results if isinstance(c, str) and c)
     if external_css_blob:
+        for fam in extract_fonts_from_css(external_css_blob):
+            if fam not in home_page.fonts:
+                home_page.fonts.append(fam)
         ext_colors = extract_colors_from_css(external_css_blob, limit=8)
         for c in ext_colors:
             if c not in home_page.css_colors:

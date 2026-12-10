@@ -11,7 +11,6 @@ Règles :
 from __future__ import annotations
 
 import base64
-import colorsys
 import io
 import re
 import unicodedata
@@ -29,33 +28,8 @@ PHONE = re.compile(r"(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}")
 
 
 # ------------------------------------------------------------------ couleurs
-def _rgb(h: str) -> tuple[float, float, float]:
-    h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))  # type: ignore[return-value]
-
-
-def saturation(h: str) -> float:
-    return colorsys.rgb_to_hls(*_rgb(h))[2]
-
-
-def luminance(h: str) -> float:
-    def ch(c: float) -> float:
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-    r, g, b = (ch(c) for c in _rgb(h))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def contrast(a: str, b: str) -> float:
-    la, lb = sorted([luminance(a), luminance(b)], reverse=True)
-    return (la + 0.05) / (lb + 0.05)
-
-
-def distance(a: str, b: str) -> float:
-    return sum((x - y) ** 2 for x, y in zip(_rgb(a), _rgb(b))) ** 0.5
-
-
-def _vivid(h: str) -> bool:
-    return saturation(h) > 0.18 and 0.01 < luminance(h) < 0.9
+from src.utils.colors import contrast, distance, luminance  # noqa: E402
+from src.utils.colors import vivid as _vivid  # noqa: E402
 
 
 # ------------------------------------------------------------------ texte des publications

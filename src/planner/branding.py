@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import re
+
 import io
 from typing import Optional
 from urllib.parse import quote_plus
 
 import httpx
+
+from src.utils.colors import brand_pair
 from PIL import Image
 
 from src.models.blueprint import Provenance, VisualIdentity
@@ -108,19 +112,45 @@ async def _fetch_valid_logo(
     return None, None
 
 
+ICON_HINTS = ("android-chrome", "apple-touch", "favicon", "mstile", "/icon", "icon-", "-icon", "manifest")
+PARTNER_HINTS = ("partenaire", "partner", "sponsor", "label", "badge", "award", "tripadvisor", "lonely")
+
+
+def rank_logo_candidates(candidates: list[str]) -> tuple[list[str], list[str]]:
+    """(logos, icônes) : le logo de l'en-tête passe avant les icônes d'application et les logos partenaires.
+    Ex. Corsica Ferries : « corsica-logo_fr.png » (logo bleu marine) avant « android-chrome-512x512.png »."""
+    icons = [c for c in candidates if any(h in c.lower() for h in ICON_HINTS)]
+    others = [c for c in candidates if c not in icons]
+
+    def score(url: str) -> int:
+        u = url.lower()
+        return (2 if "logo" in u else 1) - (2 if any(h in u for h in PARTNER_HINTS) else 0)
+    logos = sorted(others, key=score, reverse=True)  # tri stable : l'ordre de la page est conservé à score égal
+    return logos + icons, icons
+
+
 async def build_visual_identity(
     bundle: CollectedBundle,
     entity_type: EntityType,
     client: Optional[httpx.AsyncClient] = None,
 ) -> VisualIdentity:
     """Construit l'identité visuelle (extraite si possible, sinon générée et taggée explicitement)."""
-    logo_url, logo_bytes = await _fetch_valid_logo(bundle.logo_candidates, client)
-    icon_url = logo_url or (bundle.images[0] if bundle.images else None)
+    ranked, icons = rank_logo_candidates(bundle.logo_candidates)
+    logo_url, logo_bytes = await _fetch_valid_logo(ranked, client)
+    icon_url = (icons[0] if icons else None) or logo_url or (bundle.images[0] if bundle.images else None)
 
     extracted_colors: list[str] = []
     color_sources: list[str] = []
 
-    # 1. Priorité au logo officiel (couleurs dominantes extraites via Pillow)
+    # 0. Couleur de thème déclarée par le site (<meta name="theme-color">) : choix explicite de la marque
+    for p in bundle.pages:
+        if p.theme_color and re.fullmatch(r"#[0-9a-fA-F]{6}", p.theme_color.strip()):
+            tc = p.theme_color.strip().upper()
+            if tc not in extracted_colors:
+                extracted_colors.append(tc)
+                color_sources.append(p.url)
+
+    # 1. Puis le logo officiel (couleurs dominantes extraites via Pillow)
     if logo_bytes:
         logo_colors = extract_colors_from_image_bytes(logo_bytes)
         for lc in logo_colors:
@@ -138,11 +168,12 @@ async def build_visual_identity(
         color_sources.append(bundle.primary_website)
 
     fb_primary, fb_secondary, fb_bg, fb_font = SECTOR_FALLBACK_PALETTES[entity_type]
-    font = bundle.fonts[0] if bundle.fonts else fb_font
+    font = bundle.fonts[0] if bundle.fonts else fb_font  # police du site, sinon suggestion par secteur
 
-    if extracted_colors:
-        primary = extracted_colors[0]
-        secondary = extracted_colors[1] if len(extracted_colors) > 1 else fb_secondary
+    best_primary, best_accent = brand_pair(extracted_colors)
+    if best_primary:
+        primary = best_primary
+        secondary = best_accent or fb_secondary  # accent nettement différent (pas #EF7E01 / #EF7F01)
         origin = "collected" if color_sources else "hybrid"
         note = "Palette extraite automatiquement depuis les feuilles CSS et/ou le logo officiel."
     else:

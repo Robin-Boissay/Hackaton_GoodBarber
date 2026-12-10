@@ -27,3 +27,16 @@ def test_legal_ids_and_protected_email() -> None:
     text = "Réalisation CorsicaWeb SIRET : 422 018 424 00012 — N° SIRET : 53458295200014"
     assert sirens_in_text(text) == ["422018424", "534582952"]
     assert decode_cfemail("294a46475d484a5d6948445c5f5b4c454548074a4644") == "contact@amuvrella.com"
+
+
+def test_brand_identity_rules() -> None:
+    from src.collectors.web_extractor import extract_fonts_from_css
+    from src.planner.branding import rank_logo_candidates
+    from src.utils.colors import brand_pair
+    logos, icons = rank_logo_candidates([
+        "https://x/android-chrome-512x512.png", "https://x/img/logo/corsica-logo_fr.png",
+        "https://x/partenaires/logo-tripadvisor.png"])
+    assert logos[0].endswith("corsica-logo_fr.png") and icons == ["https://x/android-chrome-512x512.png"]
+    assert brand_pair(["#EF7E01", "#EF7F01", "#283E4B"]) == ("#EF7E01", "#283E4B")  # accent distinct
+    css = ".i{font-family:iconfont}h1{font-family:'Montserrat',sans-serif}p{font-family:Montserrat}"
+    assert extract_fonts_from_css(css)[0] == "Montserrat"
