@@ -254,8 +254,15 @@ async function deployView(id, start) {
     : d.state === "error" ? `<p class="err">Échec : ${esc(d.error || "")}</p>` : "";
   box.innerHTML = `<h3 class="t">App GoodBarber</h3>
     <button class="go" id="dgo" ${busy ? "disabled" : ""}>${busy ? '<i class="spin"></i>Envoi en cours (≈ 2 min)…' : "Envoyer vers GoodBarber"}</button>
-    <p class="hint">Vide l'app GoodBarber configurée dans le .env puis y installe cette exécution.</p>${res}
+    <button id="dprev" type="button">Nouvel aperçu de l'app</button>
+    <p class="hint">Vide l'app GoodBarber configurée dans le .env puis y installe cette exécution. Les liens d'aperçu expirent au bout d'une heure.</p>${res}
     ${d.log.length ? `<details ${busy ? "open" : ""}><summary>Journal</summary><pre class="scroll" style="max-height:260px;white-space:pre-wrap">${esc(d.log.join("\n"))}</pre></details>` : ""}`;
+  $("#dprev").onclick = async () => {
+    const b = $("#dprev"); b.disabled = true; b.textContent = "Génération…";
+    try { const p = await api("/api/preview", {method: "POST"}); window.open(p.preview, "_blank", "noopener"); }
+    catch (e) { alert(e.message); }
+    b.disabled = false; b.textContent = "Nouvel aperçu de l'app";
+  };
   $("#dgo").onclick = () => { if (confirm("Vider l'app GoodBarber et y installer cette exécution ?")) deployView(id, true); };
   clearTimeout(dtimer);
   if (busy) dtimer = setTimeout(() => deployView(id), 2000);

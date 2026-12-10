@@ -281,7 +281,27 @@ async def deploy(path: Path) -> None:
     print(f"Rapport : {path.parent / 'deployment_report.json'}")
 
 
+async def preview() -> str | None:
+    """Nouveau lien d'aperçu (valable 1 h) de l'app du .env, sans rien modifier."""
+    import os
+
+    from mcp import Client, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    from orchestrator import MCP_SERVER_URL
+
+    npx = "npx.cmd" if os.name == "nt" else "npx"
+    async with Client(stdio_client(StdioServerParameters(command=npx, args=["-y", "mcp-remote", MCP_SERVER_URL]))) as c:
+        res = await c.call_tool("myapp_get_preview", {"device": "phone"})
+    m = re.search(r"https://\S+", res.content[0].text if res.content else "")
+    return m.group(0) if m else None
+
+
 def main() -> None:
+    if sys.argv[1:] == ["--preview"]:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        print(asyncio.run(preview()) or "")
+        return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("payload", type=Path, help="goodbarber_payload.json produit par la collecte")
     ap.add_argument("blueprint", type=Path, help="blueprint.json produit par la collecte (couleurs, polices, réseaux)")

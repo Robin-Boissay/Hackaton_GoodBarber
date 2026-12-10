@@ -215,6 +215,18 @@ async def deploy_run(run_id: str) -> dict[str, Any]:
     return _deploy_state(run_id)
 
 
+@app.post("/api/preview")
+async def new_preview() -> dict[str, Any]:
+    """Nouveau lien d'aperçu de l'app GoodBarber (les liens expirent au bout d'une heure)."""
+    proc = await asyncio.create_subprocess_exec(sys.executable, "src/deployer/from_scraping.py", "--preview",
+                                                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    out, _ = await proc.communicate()
+    url = out.decode().strip().splitlines()[-1] if out.strip() else ""
+    if not url.startswith("https://"):
+        raise HTTPException(status_code=502, detail="aperçu indisponible")
+    return {"preview": url}
+
+
 @app.get("/api/runs/{run_id}/deploy")
 async def deploy_status(run_id: str) -> dict[str, Any]:
     try:
