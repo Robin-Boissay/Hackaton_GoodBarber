@@ -1,0 +1,17 @@
+{
+  "redirect_uris": [
+    "http://127.0.0.1:18390/oauth/callback"
+  ],
+  "token_endpoint_auth_method": "none",
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "application_type": "native",
+  "client_id": "39676fb19b4f47faad4ad277950c3b74",
+  "client_id_issued_at": 0,
+  "issuer": "https://mcp.goodbarber.dev/v2"
+}

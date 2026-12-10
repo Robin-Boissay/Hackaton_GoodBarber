@@ -1,0 +1,3642 @@
+{
+  "serverInfo": {
+    "name": "GoodBarber Public MCP",
+    "version": "2.0.0"
+  },
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://mcp.goodbarber.dev/v2/mcp"
+  },
+  "authentication": {
+    "required": true,
+    "schemes": [
+      "oauth2"
+    ],
+    "resource_metadata": "https://mcp.goodbarber.dev/.well-known/oauth-protected-resource/v2/mcp"
+  },
+  "tools": [
+    {
+      "name": "content_get",
+      "title": "Read content",
+      "description": "Find and read the content of your app: articles, events, map places, gallery photos, videos and sounds (audio tracks, podcast episodes), and the sections that hold them. Use it for posts and news, dates in the agenda, places on the map, albums, videos and podcast episodes: to find one and read what it says. With type alone: one page of the list, filtered by category, status or words of the title. With content_id: that item and its body; with_blocks lists its blocks with their block_id; add block_id to read a single block. With type section: the sections of one content type and their categories, whose ids the list filter and content_add expect. Never guess an id: read it here first. The answer gives ids, titles, statuses and dates; an event that repeats (a series) also gives recurrence, nextDate (its next date not skipped, null once over), upcomingDatesCount and skippedDates, and its sortDate is its first date: sort and filter events on nextDate, else sortDate; a refusal names the argument to fix and the values allowed. Type page: the About and Form pages, or with content_id (page id) the title and blocks of one. Other page settings, menu and design: myapp_get_app.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "article",
+              "event",
+              "map",
+              "photo",
+              "video",
+              "sound",
+              "section",
+              "page"
+            ],
+            "description": "What to read: a content type, or section for the sections and categories of one content type (with section_type). sound is audio: tracks and podcast episodes; photo is a photo of a gallery; map is a place on a map. page is the body of an About or Form page (its title and blocks): without content_id, the list of these pages; with content_id, the page id read with myapp_get_app."
+          },
+          "content_id": {
+            "type": "integer",
+            "description": "Id of one item of that type, as given by a list. Returns the item and its body; with_blocks adds its blocks. Not with type section.",
+            "minimum": 1
+          },
+          "block_id": {
+            "type": "integer",
+            "description": "With content_id: read only this block of the item. Not for photo, which has no blocks.",
+            "minimum": 1
+          },
+          "with_blocks": {
+            "type": "boolean",
+            "description": "With content_id: also list the item's blocks with their block_id, needed to change or delete one block."
+          },
+          "section_type": {
+            "type": "string",
+            "enum": [
+              "article",
+              "event",
+              "map",
+              "photo",
+              "video",
+              "sound",
+              "shop"
+            ],
+            "description": "With type section, required: the content type whose sections to list. shop lists the shop sections of the app (no categories), which a push notification can open."
+          },
+          "any_source": {
+            "type": "boolean",
+            "description": "With type section: true also lists the sections of that type fed by an external source; their items cannot be read or changed here, but a push notification can open them. Default false: only the sections whose content these tools manage, with their categories."
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "List filter for article, event, map, video and sound: keep the items filed in at least one of these categories (ids read with type section). Omit for every category.",
+            "minItems": 1
+          },
+          "section_id": {
+            "type": "integer",
+            "description": "List filter for photo only: the gallery section (id read with type section, section_type photo). Omit for every gallery.",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft",
+              "stock",
+              "scheduled"
+            ],
+            "description": "List filter on the publication status. stock: set aside, not published; scheduled: waiting for its publication date; draft: unfinished. A photo is only published or stock."
+          },
+          "search": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List filter: words or phrases to find in the title; an item must contain every one of them. When the exact title is unsure, search one distinctive word.",
+            "minItems": 1
+          },
+          "content_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "List filter: keep only the items with these ids.",
+            "minItems": 1
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "recent",
+              "alpha"
+            ],
+            "description": "List order: recent (by date) or alpha (by title)."
+          },
+          "sort_order": {
+            "type": "string",
+            "enum": [
+              "ASC",
+              "DESC"
+            ],
+            "description": "Direction of sort: ASC (ascending) or DESC (descending)."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page of the list, starting at 1.",
+            "minimum": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "description": "Items per page, 1 to 100. Default 20, 24 for photos.",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read content",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "content_add",
+      "title": "Add content",
+      "description": "Add content to your app. Use it to post news, add a date to the agenda or a place to the map, upload pictures to an album, or add a paragraph, a quote, a picture or a video to a post. Without content_id: create an article, an event, a map place or a video, with its first body blocks if you pass them, or add 1 to 10 photos to a gallery (type photo). With content_id: add blocks (text, photo, quote, embed) to an existing item or page body (type page). Up to 10 blocks per call, written in order. A new item is published at once unless status says otherwise. To create, title and category_ids are required (read the categories with content_get, type section); an event also needs starts_at and ends_at (with recurrence, an event that repeats: every week, on the first Monday of the month...), a map place address, latitude and longitude, a video player_embed. Not possible: creating a sound. A page of the app (a section, in content_get) or a category is added with myapp_add, not here. The answer gives the new ids; a refusal names the field to fix. Content is visible in the app as soon as it is published, without the Publish of the back office (only design changes made with myapp_change wait for it); to create an item without showing it, pass status draft, or stock to publish it later.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "article",
+              "event",
+              "map",
+              "photo",
+              "video",
+              "sound",
+              "page"
+            ],
+            "description": "The content type. article, event, map and video are created here; photo adds photos to a gallery; sound only receives blocks, with content_id. page adds blocks to the body of an About or Form page, with content_id, the page id."
+          },
+          "content_id": {
+            "type": "integer",
+            "description": "Add the blocks to this existing item instead of creating a new one. Article, event, map place, video and sound. For type page: the page id, read with myapp_get_app.",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the item, 250 characters at most. Required to create an article, an event, a map place or a video; the title of a photo goes in photos."
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Ids of the categories the item is filed in, at least one, all of its own content type (read with content_get, type section). Required to create an article, an event, a map place or a video.",
+            "minItems": 1
+          },
+          "summary": {
+            "type": "string",
+            "description": "Short summary shown with the title, plain text (read back as leadin). Article, event, map place and video."
+          },
+          "author": {
+            "type": "string",
+            "description": "Author name shown on the item. Article, video. Default: the name of the account holder.",
+            "maxLength": 255
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "true pins the item at the top of its category. Article, video."
+          },
+          "date": {
+            "type": "string",
+            "description": "Date shown on the item, RFC 3339 with offset, for example 2026-11-02T10:00:00+01:00. Article, event, video."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Last part of the item's web address; the server may normalise it. Not for photo."
+          },
+          "seo_title": {
+            "type": "string",
+            "description": "Title for search engines. Not for photo.",
+            "maxLength": 250
+          },
+          "seo_description": {
+            "type": "string",
+            "description": "Description for search engines. Not for photo."
+          },
+          "comments_enabled": {
+            "type": "boolean",
+            "description": "Whether app users may comment on the item. Not for photo."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft",
+              "stock"
+            ],
+            "description": "Publication status: published (default), draft (unfinished, not visible) or stock (set aside, not visible, to publish later). A photo is only published or stock. To schedule: stock with publish_at."
+          },
+          "publish_at": {
+            "type": "string",
+            "description": "Future date and time at which a stock item publishes itself, RFC 3339 with offset. Only with status stock. Not for photo."
+          },
+          "unpublish_at": {
+            "type": "string",
+            "description": "Future date and time at which the item stops being shown, RFC 3339 with offset. Not for photo."
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "free",
+              "premium"
+            ],
+            "description": "premium puts the item behind the paid access of the app (apps that sell access); free leaves it open. Not for photo."
+          },
+          "free_blocks": {
+            "type": "integer",
+            "description": "Article only, with access premium: number of blocks readable before the paywall, 0 to 5.",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "show_summary_in_list": {
+            "type": "boolean",
+            "description": "Article only: show the summary in lists. Only when free_blocks is 0."
+          },
+          "address": {
+            "type": "string",
+            "description": "Postal address. Map place (required) and event."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude in decimal degrees. Map place (required) and event. Never make coordinates up: ask the user when they are unknown."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude in decimal degrees. Map place (required) and event."
+          },
+          "email": {
+            "type": "string",
+            "description": "Contact email. Map place and event."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Contact phone number. Map place and event."
+          },
+          "website": {
+            "type": "string",
+            "description": "Map place only: web address of the place."
+          },
+          "pin_icon": {
+            "type": "string",
+            "description": "Map place only: its pin on the map: 1 marker (default), 2 flag, 3 star, 4 pushpin, 5 circle, or a custom image as a public URL, a data URI or base64."
+          },
+          "pin_color": {
+            "type": "string",
+            "description": "Map place only: tint of the pin, #RGB or #RRGGBB. An empty string removes the tint.",
+            "pattern": "^(?:#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)?$"
+          },
+          "starts_at": {
+            "type": "string",
+            "description": "Event only, required: start, RFC 3339 with offset, for example 2026-12-12T20:00:00+01:00 (read back as sortDate)."
+          },
+          "ends_at": {
+            "type": "string",
+            "description": "Event only, required: end, same format, after starts_at (the same day or later when all_day is true)."
+          },
+          "all_day": {
+            "type": "boolean",
+            "description": "Event only: true when the event lasts the whole day."
+          },
+          "tickets_url": {
+            "type": "string",
+            "description": "Event only: web address where tickets are sold."
+          },
+          "event_url": {
+            "type": "string",
+            "description": "Event only: web address of the event's own page."
+          },
+          "recurrence": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "rrule": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "daily",
+                      "weekly",
+                      "monthly"
+                    ],
+                    "description": "Required. No yearly series."
+                  },
+                  "interval": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "description": "Every N days, weeks or months. Default 1."
+                  },
+                  "byday": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 7,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "monday",
+                        "tuesday",
+                        "wednesday",
+                        "thursday",
+                        "friday",
+                        "saturday",
+                        "sunday"
+                      ]
+                    },
+                    "description": "Always a list. weekly: one or more days (default: sortDate's day). monthly: exactly one day, with bysetpos. Not on daily."
+                  },
+                  "bysetpos": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      -1
+                    ],
+                    "description": "monthly with one byday only: the 1st to 4th such day of the month, or -1 for the last."
+                  },
+                  "bymonthday": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 31,
+                    "description": "monthly without byday only: this day of each month; a month without it is skipped."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999,
+                    "description": "Number of dates counted from the first, skipped dates included. Not with until."
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Last local day of the series, included, YYYY-MM-DD. Not with count. Neither count nor until: the series never ends."
+                  }
+                },
+                "required": [
+                  "frequency"
+                ]
+              },
+              "timezone": {
+                "type": "string",
+                "minLength": 1,
+                "description": "IANA time zone of the series, for example America/New_York."
+              },
+              "showOnlyNextDate": {
+                "type": "boolean",
+                "description": "true: the apps list the series once, at its next date. Default false."
+              }
+            },
+            "required": [
+              "rrule"
+            ],
+            "description": "Event only: makes the event a series that repeats on a rule, one item under one id. rrule: the rule as an object, all values lowercase: frequency (daily, weekly, monthly; no yearly series), interval (1-99), byday (a list of days, monday to sunday), bysetpos (1-4, or -1 for the last, monthly with one byday), bymonthday (1-31, monthly), and count (1-999) or until (last local day, YYYY-MM-DD); it must fall on the local day of starts_at. timezone: IANA zone of the series, default Europe/Paris, cannot change later. showOnlyNextDate: true lists the series once, at its next date. starts_at, ends_at and all_day are the first date of the series."
+          },
+          "skipped_dates": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Event only, series only: local days of the series (YYYY-MM-DD) that do not take place, 500 at most."
+          },
+          "player_embed": {
+            "type": "string",
+            "description": "Video only, required: the video player, as iframe HTML or embed code from the video host, with an explicit width and height (for example 100%)."
+          },
+          "thumbnail_as_pin": {
+            "type": "boolean",
+            "description": "Map place only: true shows the thumbnail of the place as its pin (the thumbnail is a photo block with is_thumbnail)."
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "photo",
+                    "quote",
+                    "embed"
+                  ],
+                  "description": "Kind of block. A video item takes no embed block: its player is player_embed."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "Text block: its text, in HTML as the back-office editor writes it: one <p> per paragraph, <strong>, <em>, <a href>, <ul> and <li>, <h2> and <h3>. A line break alone is not shown; a text with no tag at all is cut into paragraphs on its blank lines, and its single line breaks become <br>. Prefer one text block with several paragraphs to several text blocks, which follow each other with no space between them. Quote block: plain text."
+                },
+                "image": {
+                  "type": "string",
+                  "description": "Photo block: the image, as a public URL, a data URI or base64."
+                },
+                "caption": {
+                  "type": "string",
+                  "description": "Photo block: caption shown under the image. An empty string removes it on a change."
+                },
+                "alt_text": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "description": "Photo block: alternative text of the image, read by screen readers and search engines, never shown, 500 characters at most. Omitted, the image keeps the title of the item; an empty string removes it on a change. Replacing the image clears it unless the same call sends a new one. content_get gives it as altText."
+                },
+                "is_thumbnail": {
+                  "type": "boolean",
+                  "description": "Photo block: true makes this image the thumbnail of the item."
+                },
+                "embed": {
+                  "type": "string",
+                  "description": "Embed block: iframe HTML or embed code of the external content (a video, a player, a map). A video shown inside an article is such a block, not an item of type video."
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Body blocks to write, in reading order, 10 at most. Text and quote take text; photo takes image; embed takes embed.",
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "insert_at": {
+            "type": "integer",
+            "description": "With content_id: place of the first added block, 1 being the top; the next ones follow it. Omit to add at the end. Without content_id, refused: the call would create a new item.",
+            "minimum": 1
+          },
+          "section_id": {
+            "type": "integer",
+            "description": "Photo only, required: the gallery section that receives the photos (id read with content_get, type section, section_type photo).",
+            "minimum": 1
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "image": {
+                  "type": "string",
+                  "description": "The image, as a public URL, a data URI or base64.",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Title of the photo."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Description or caption of the photo."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "published",
+                    "stock"
+                  ],
+                  "description": "Status of this photo; default: the status of the call, else published."
+                }
+              },
+              "required": [
+                "image"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Photo only, required: 1 to 10 photos to add to the gallery.",
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Add content",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "content_change",
+      "title": "Change content",
+      "description": "Change one existing item, given by type and content_id: its fields (title, categories, summary, status, dates and the fields of its type), its body blocks or their order. Use it to fix a typo, rewrite a paragraph, swap a picture, unpublish or reschedule a post. Only what you pass changes. To change a block, pass it in blocks with its block_id (read with content_get, with_blocks) and its new text, image, caption, alt_text or embed. To add a block to an existing item, call content_add with its content_id and insert_at. block_order is the complete list of the item's block ids in the new order. For an event that repeats: recurrence (its rule, or an empty string to stop) and skipped_dates. To take an item offline, set status to draft or stock; to schedule it, status stock with publish_at. The body text of an item lives in its blocks, not in summary. Not possible: changing the audio file of a sound, turning an item into another type. Type page: title and blocks of a page body; page settings: myapp_change. The answer gives the item after the change; a refusal names the field to fix. A change of content is visible in the app at once, without the Publish of the back office (only design changes made with myapp_change wait for it); status draft or stock takes an item offline.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "article",
+              "event",
+              "map",
+              "photo",
+              "video",
+              "sound",
+              "page"
+            ],
+            "description": "The content type the item was read under. page is the body of an About or Form page, given by its page id: its title, its blocks and their order."
+          },
+          "content_id": {
+            "type": "integer",
+            "description": "Id of the item to change, read with content_get.",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the item, 250 characters at most."
+          },
+          "category_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Ids of the categories the item is filed in, at least one, all of its own content type (read with content_get, type section). Replaces the whole list. Not for photo.",
+            "minItems": 1
+          },
+          "summary": {
+            "type": "string",
+            "description": "Short summary shown with the title, plain text (read back as leadin). Article, event, map place and video."
+          },
+          "author": {
+            "type": "string",
+            "description": "Author name shown on the item. Article, video and sound. Default: the name of the account holder.",
+            "maxLength": 255
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "true pins the item at the top of its category. Article, video and sound."
+          },
+          "date": {
+            "type": "string",
+            "description": "Date shown on the item, RFC 3339 with offset, for example 2026-11-02T10:00:00+01:00. Article, event, video and sound."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Last part of the item's web address; the server may normalise it. Not for photo."
+          },
+          "seo_title": {
+            "type": "string",
+            "description": "Title for search engines. Not for photo.",
+            "maxLength": 250
+          },
+          "seo_description": {
+            "type": "string",
+            "description": "Description for search engines. Not for photo."
+          },
+          "comments_enabled": {
+            "type": "boolean",
+            "description": "Whether app users may comment on the item. Not for photo."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft",
+              "stock"
+            ],
+            "description": "Publication status: published, draft (unfinished, not visible) or stock (set aside, not visible, to publish later). A photo is only published or stock. To schedule: stock with publish_at."
+          },
+          "publish_at": {
+            "type": "string",
+            "description": "Future date and time at which a stock item publishes itself, RFC 3339 with offset. Only with status stock. Not for photo."
+          },
+          "unpublish_at": {
+            "type": "string",
+            "description": "Future date and time at which the item stops being shown, RFC 3339 with offset. An empty string removes it. Not for photo."
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "free",
+              "premium"
+            ],
+            "description": "premium puts the item behind the paid access of the app (apps that sell access); free leaves it open. Not for photo."
+          },
+          "free_blocks": {
+            "type": "integer",
+            "description": "Article only, with access premium: number of blocks readable before the paywall, 0 to 5.",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "show_summary_in_list": {
+            "type": "boolean",
+            "description": "Article only: show the summary in lists. Only when free_blocks is 0."
+          },
+          "address": {
+            "type": "string",
+            "description": "Postal address. Map place and event."
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude in decimal degrees. Map place and event. Never make coordinates up: ask the user when they are unknown."
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude in decimal degrees. Map place and event."
+          },
+          "email": {
+            "type": "string",
+            "description": "Contact email. Map place and event."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Contact phone number. Map place and event."
+          },
+          "website": {
+            "type": "string",
+            "description": "Map place only: web address of the place."
+          },
+          "pin_icon": {
+            "type": "string",
+            "description": "Map place only: its pin on the map: 1 marker (default), 2 flag, 3 star, 4 pushpin, 5 circle, or a custom image as a public URL, a data URI or base64."
+          },
+          "pin_color": {
+            "type": "string",
+            "description": "Map place only: tint of the pin, #RGB or #RRGGBB. An empty string removes the tint.",
+            "pattern": "^(?:#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)?$"
+          },
+          "starts_at": {
+            "type": "string",
+            "description": "Event only: start, RFC 3339 with offset, for example 2026-12-12T20:00:00+01:00 (read back as sortDate)."
+          },
+          "ends_at": {
+            "type": "string",
+            "description": "Event only: end, same format, after starts_at (the same day or later when all_day is true)."
+          },
+          "all_day": {
+            "type": "boolean",
+            "description": "Event only: true when the event lasts the whole day."
+          },
+          "tickets_url": {
+            "type": "string",
+            "description": "Event only: web address where tickets are sold."
+          },
+          "event_url": {
+            "type": "string",
+            "description": "Event only: web address of the event's own page."
+          },
+          "recurrence": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "rrule": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "frequency": {
+                        "type": "string",
+                        "enum": [
+                          "daily",
+                          "weekly",
+                          "monthly"
+                        ],
+                        "description": "Required. No yearly series."
+                      },
+                      "interval": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 99,
+                        "description": "Every N days, weeks or months. Default 1."
+                      },
+                      "byday": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 7,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday",
+                            "sunday"
+                          ]
+                        },
+                        "description": "Always a list. weekly: one or more days (default: sortDate's day). monthly: exactly one day, with bysetpos. Not on daily."
+                      },
+                      "bysetpos": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4,
+                          -1
+                        ],
+                        "description": "monthly with one byday only: the 1st to 4th such day of the month, or -1 for the last."
+                      },
+                      "bymonthday": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 31,
+                        "description": "monthly without byday only: this day of each month; a month without it is skipped."
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999,
+                        "description": "Number of dates counted from the first, skipped dates included. Not with until."
+                      },
+                      "until": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Last local day of the series, included, YYYY-MM-DD. Not with count. Neither count nor until: the series never ends."
+                      }
+                    },
+                    "required": [
+                      "frequency"
+                    ]
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "IANA time zone of the series, for example America/New_York."
+                  },
+                  "showOnlyNextDate": {
+                    "type": "boolean",
+                    "description": "true: the apps list the series once, at its next date. Default false."
+                  }
+                }
+              },
+              {
+                "type": "string",
+                "enum": [
+                  ""
+                ]
+              }
+            ],
+            "description": "Event only: makes the event a series or changes it. The keys sent replace their own, the others are kept; rrule is replaced whole (send the complete rule, read with content_get). rrule is required to turn a single event into a series, and must fall on the local day of starts_at; timezone cannot change once set. An empty string stops the repetition: the event becomes a single event on its first date. One date of a series cannot be changed alone: skip it with skipped_dates and create a single event for it."
+          },
+          "skipped_dates": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Event only, series only: the whole set of skipped dates (YYYY-MM-DD, local days of the series), 500 at most; dates not listed are restored, [] restores them all. Read the current set with content_get, add or remove a date, send it back."
+          },
+          "player_embed": {
+            "type": "string",
+            "description": "Video only: the video player, as iframe HTML or embed code from the video host, with an explicit width and height (for example 100%)."
+          },
+          "thumbnail_as_pin": {
+            "type": "boolean",
+            "description": "Map place only: true shows the thumbnail of the place as its pin (the thumbnail is a photo block with is_thumbnail)."
+          },
+          "purchase_url": {
+            "type": "string",
+            "description": "Sound only: web address where the track is bought."
+          },
+          "purchase_url_android": {
+            "type": "string",
+            "description": "Sound only: web address where the track is bought on Android."
+          },
+          "description": {
+            "type": "string",
+            "description": "Photo only: description or caption of the photo."
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "block_id": {
+                  "type": "integer",
+                  "description": "Id of the block to change, read with content_get (with_blocks).",
+                  "minimum": 1
+                },
+                "text": {
+                  "type": "string",
+                  "description": "Text block: its text, in HTML as the back-office editor writes it: one <p> per paragraph, <strong>, <em>, <a href>, <ul> and <li>, <h2> and <h3>. A line break alone is not shown; a text with no tag at all is cut into paragraphs on its blank lines, and its single line breaks become <br>. Prefer one text block with several paragraphs to several text blocks, which follow each other with no space between them. Quote block: plain text."
+                },
+                "image": {
+                  "type": "string",
+                  "description": "Photo block: the image, as a public URL, a data URI or base64. On an embed block of a video: its poster image."
+                },
+                "caption": {
+                  "type": "string",
+                  "description": "Photo block: caption shown under the image. An empty string removes it on a change."
+                },
+                "alt_text": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "description": "Photo block: alternative text of the image, read by screen readers and search engines, never shown, 500 characters at most. Omitted, the image keeps the title of the item; an empty string removes it on a change. Replacing the image clears it unless the same call sends a new one. content_get gives it as altText."
+                },
+                "is_thumbnail": {
+                  "type": "boolean",
+                  "description": "Photo block: true makes this image the thumbnail of the item."
+                },
+                "embed": {
+                  "type": "string",
+                  "description": "Embed block: iframe HTML or embed code of the external content (a video, a player, a map). A video shown inside an article is such a block, not an item of type video."
+                }
+              },
+              "required": [
+                "block_id"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Blocks of the item to change, 10 at most, each with its block_id and only the fields to change. Not for photo. To add a block to an existing item, call content_add with its content_id and insert_at.",
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "block_order": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "New order of the blocks: every block id of the item, once each. On a video or a sound the first block (the player) stays first. Not for photo.",
+            "minItems": 1
+          }
+        },
+        "required": [
+          "type",
+          "content_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Change content",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "content_remove",
+      "title": "Remove content",
+      "description": "Delete one item of content (an article, an event, a map place, a photo, a video or a sound) with target item, or one body block of an item with target block and block_id. Use it to delete a post, an event, a place, a picture of an album, a video or an episode, or a single paragraph, quote or picture of a post. One item or one block per call. This cannot be undone: what is deleted disappears from the app at once. Read the item with content_get first and pass the type it was read under: photos and the other types do not share their ids. To take an item offline without deleting it, use content_change with status draft or stock. Not possible: deleting several items in one call, deleting the player block of a video, deleting a page (type page deletes one block of its body). A page of the app (a section, in content_get) or a category is removed with myapp_remove, not here. The answer confirms what was deleted; a refusal says why and nothing is deleted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "article",
+              "event",
+              "map",
+              "photo",
+              "video",
+              "sound",
+              "page"
+            ],
+            "description": "The content type the item was read under. page is the body of an About or Form page: only one of its blocks is deleted here (target block)."
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "item",
+              "block"
+            ],
+            "description": "What to delete: item (the whole item with all its blocks) or block (one block, given by block_id; the item stays)."
+          },
+          "content_id": {
+            "type": "integer",
+            "description": "Id of the item to delete, or of the item that holds the block to delete.",
+            "minimum": 1
+          },
+          "block_id": {
+            "type": "integer",
+            "description": "With target block, required: the block to delete, read with content_get (with_blocks); the item stays. Not for photo.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "target",
+          "content_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Remove content",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "catalog_get",
+      "title": "Read the shop catalog",
+      "description": "Find and read the catalog of your shop: products, their variants, description paragraphs and images, collections, options (size, color), tags and promo codes. Use it for the items you sell: their sizes, colors, prices and stock, their pictures and descriptions, collections and discount codes. With type alone: one page of the list (products by keyword, collection or status; collections; options; tags; promo codes of every scope unless promo_scope is given). With an id: one record. A product read with product_id carries its variants (price, stock, option values), its description paragraphs, slides (images), PDF, tags and collections; variant, paragraph and paragraph_media read one part of it. Never guess an id: read it here first. The answer gives ids, names, statuses, prices and stock; a refusal names the argument to fix. Orders, customers and loyalty points are read with sales_get; articles and other content with content_get. A promo code is created with shop_commit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "product",
+              "variant",
+              "paragraph",
+              "paragraph_media",
+              "collection",
+              "option",
+              "tag",
+              "promo_code"
+            ],
+            "description": "What to read. variant needs product_id and variant_id; paragraph (the description paragraphs of a product) needs product_id; paragraph_media needs product_id, paragraph_id and media_id."
+          },
+          "product_id": {
+            "type": "integer",
+            "description": "Id of a product. With type product: read that product in full.",
+            "minimum": 1
+          },
+          "variant_id": {
+            "type": "integer",
+            "description": "With type variant: the variant to read.",
+            "minimum": 1
+          },
+          "paragraph_id": {
+            "type": "string",
+            "description": "With type paragraph_media: id of the paragraph that holds the media."
+          },
+          "media_id": {
+            "type": "integer",
+            "description": "With type paragraph_media: id of the image or embed of the paragraph.",
+            "minimum": 1
+          },
+          "collection_id": {
+            "type": "integer",
+            "description": "With type collection: read that collection.",
+            "minimum": 1
+          },
+          "collection_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "List filter for products: keep the products of at least one of these collections.",
+            "minItems": 1
+          },
+          "promo_code_id": {
+            "type": "integer",
+            "description": "With type promo_code: read that promo code.",
+            "minimum": 1
+          },
+          "promo_scope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "PRODUCTS",
+              "COLLECTIONS",
+              "TAGS"
+            ],
+            "description": "With type promo_code and no promo_code_id: list only the codes of one scope. ALL: codes on the whole order; PRODUCTS: on one product; COLLECTIONS: on collections; TAGS: on tagged products. Omit for the four lists at once."
+          },
+          "keyword": {
+            "type": "string",
+            "description": "List filter for product, collection and option: words to find. For products it looks in title, summary, description, tags, SKU and slug; words separated by commas find the products that match any of them."
+          },
+          "product_status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "INVISIBLE",
+              "DEMO"
+            ],
+            "description": "List filter for products: DRAFT (being prepared), PUBLISHED (on sale), INVISIBLE (hidden from customers), DEMO (sample products)."
+          },
+          "sort_by": {
+            "type": "string",
+            "enum": [
+              "alpha",
+              "alpha_desc",
+              "first_added",
+              "last_added",
+              "last_created",
+              "most_tagged"
+            ],
+            "description": "List order. Collections: alpha, alpha_desc, first_added or last_added. Tags: alpha, last_created or most_tagged."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page of the list, starting at 1.",
+            "minimum": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "description": "Rows per page.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read the shop catalog",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "catalog_add",
+      "title": "Add to the shop catalog",
+      "description": "Add to the catalog of your shop: a product, a variant of a product, an option, a description paragraph, the image or embed of a paragraph, a slide (product image) or a PDF. Use it to put a new item on sale, add a size or a color, or add a picture, a description or a PDF to an item. A new product has no price and no stock until it has a variant; every variant of a product gives a value for the same options (3 at most), so read the product first. A photo or embed paragraph is created with its image or embed in the same call. A promo code is created with shop_commit. Not possible: creating a collection, a customer or an order. A collection is created with myapp_add. The answer gives the new ids; a refusal names the field to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "product",
+              "variant",
+              "option",
+              "paragraph",
+              "paragraph_media",
+              "slide",
+              "pdf"
+            ],
+            "description": "What to add. Each field below says which type it belongs to; a field of another type is refused."
+          },
+          "product_id": {
+            "type": "integer",
+            "description": "The product that receives the variant, paragraph, paragraph media, slide or PDF.",
+            "minimum": 1
+          },
+          "paragraph_id": {
+            "type": "string",
+            "description": "Type paragraph_media: id of the paragraph that receives the image or embed."
+          },
+          "title": {
+            "type": "string",
+            "description": "Product: its name. Required."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Product: short description shown in lists."
+          },
+          "product_status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "INVISIBLE"
+            ],
+            "description": "Product: DRAFT (being prepared, not visible), PUBLISHED (on sale) or INVISIBLE (hidden from customers, kept in the catalog)."
+          },
+          "visible_from": {
+            "type": "string",
+            "description": "Product: date and time from which it is visible, RFC 3339 with offset, for example 2026-07-15T09:30:00+02:00."
+          },
+          "visible_until": {
+            "type": "string",
+            "description": "Product: date and time until which it stays visible, RFC 3339 with offset."
+          },
+          "highlight": {
+            "type": "boolean",
+            "description": "Product: true showcases it in the product list."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Product: last part of its web address."
+          },
+          "seo_title": {
+            "type": "string",
+            "description": "Product: title for search engines."
+          },
+          "seo_description": {
+            "type": "string",
+            "description": "Product: description for search engines."
+          },
+          "thumbnail_slide_id": {
+            "type": "integer",
+            "description": "Product and variant: id of the slide (slide_id) used as its thumbnail.",
+            "minimum": 1
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Product: its tags."
+          },
+          "collection_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Product: ids of the collections it belongs to."
+          },
+          "show_similar_products": {
+            "type": "boolean",
+            "description": "Product: true shows the Similar products block on its page."
+          },
+          "similar_product_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Product: ids of the products to show as similar, chosen by hand."
+          },
+          "product_ref": {
+            "type": "string",
+            "description": "Product: your own reference for it."
+          },
+          "brand": {
+            "type": "string",
+            "description": "Product: its brand."
+          },
+          "price": {
+            "type": "string",
+            "description": "Variant: unit price as a decimal string, for example 29.90. Required."
+          },
+          "option_values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "option_id": {
+                  "type": "integer",
+                  "description": "Id of the option, read with catalog_get (type option, or on the product).",
+                  "minimum": 1
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Value of that option for this variant, for example Red or XL."
+                }
+              },
+              "required": [
+                "option_id",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Variant, required: one value for each option the variants of this product use, for example [{\"option_id\": 1, \"value\": \"Red\"}, {\"option_id\": 2, \"value\": \"M\"}]. Every variant of a product uses the same options, 3 at most: read the product first.",
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "compare_at_price": {
+            "type": "string",
+            "description": "Variant: reference price shown crossed out, as a decimal string."
+          },
+          "stock_quantity": {
+            "type": "integer",
+            "description": "Variant: units in stock. -1 means unlimited.",
+            "minimum": -1
+          },
+          "weight_kg": {
+            "type": "string",
+            "description": "Variant: weight in kilograms, as a decimal string."
+          },
+          "sku": {
+            "type": "string",
+            "description": "Variant: its stock keeping unit."
+          },
+          "position": {
+            "type": "integer",
+            "description": "Variant, paragraph and slide: place in its list, 0 being the first. Required for a paragraph.",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "Option, required: its name, for example Size (stored in lower case; a name already used is refused)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "quote",
+              "photo",
+              "embed"
+            ],
+            "description": "Paragraph, required: text, quote, photo (with image) or embed (with embed)."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text or quote paragraph: its text; simple HTML tags may format it."
+          },
+          "html": {
+            "type": "boolean",
+            "description": "Text paragraph: true shows it as raw HTML in the back office editor."
+          },
+          "image": {
+            "type": "string",
+            "description": "Photo paragraph, paragraph_media and slide: the image, as a public URL, a data URI or base64. Required for a slide."
+          },
+          "embed": {
+            "type": "string",
+            "description": "Embed paragraph and paragraph_media: the embed code of the external content."
+          },
+          "focal_point": {
+            "type": "string",
+            "description": "Image of a paragraph or slide: the point kept in view when the image is cropped, as XxY in percent, for example 40x50."
+          },
+          "pdf_url": {
+            "type": "string",
+            "description": "PDF, required: public web address of the file."
+          },
+          "pdf_name": {
+            "type": "string",
+            "description": "PDF: name shown to customers; default: the file name."
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Add to the shop catalog",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "catalog_change",
+      "title": "Change the shop catalog",
+      "description": "Change one existing record of the catalog of your shop: a product, a variant, the name of an option, a description paragraph, the image or embed of a paragraph, or a slide. Use it to change a price or a stock level, rename an item, rewrite its description, swap its pictures, hide it from the shop or put it back on sale. Only what you pass changes, with two exceptions that replace a whole list: tags and collection_ids of a product, and option_values of a variant; read the product with catalog_get first and send the complete list. stock_quantity is the new quantity, not a difference. To take a product off sale without deleting it, set product_status to INVISIBLE or DRAFT. Not possible: changing or disabling a promo code, replacing the PDF (remove it, then add the new one), renaming a collection. A collection is renamed with myapp_change. The answer gives the record after the change; a refusal names the field to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "product",
+              "variant",
+              "option",
+              "paragraph",
+              "paragraph_media",
+              "slide"
+            ],
+            "description": "What to change. Each field below says which type it belongs to; a field of another type is refused."
+          },
+          "product_id": {
+            "type": "integer",
+            "description": "The product, or the product that holds the variant, paragraph, paragraph media or slide. Required except for type option.",
+            "minimum": 1
+          },
+          "variant_id": {
+            "type": "integer",
+            "description": "Type variant, required: the variant to change.",
+            "minimum": 1
+          },
+          "option_id": {
+            "type": "integer",
+            "description": "Type option, required: the option to rename.",
+            "minimum": 1
+          },
+          "paragraph_id": {
+            "type": "string",
+            "description": "Type paragraph and paragraph_media, required: the paragraph."
+          },
+          "media_id": {
+            "type": "integer",
+            "description": "Type paragraph_media, required: the image or embed to change. Type paragraph: the media that a photo or embed paragraph shows.",
+            "minimum": 1
+          },
+          "slide_id": {
+            "type": "integer",
+            "description": "Type slide, required: the slide to change.",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "description": "Product: its name."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Product: short description shown in lists."
+          },
+          "product_status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "INVISIBLE"
+            ],
+            "description": "Product: DRAFT (being prepared, not visible), PUBLISHED (on sale) or INVISIBLE (hidden from customers, kept in the catalog)."
+          },
+          "visible_from": {
+            "type": "string",
+            "description": "Product: date and time from which it is visible, RFC 3339 with offset, for example 2026-07-15T09:30:00+02:00."
+          },
+          "visible_until": {
+            "type": "string",
+            "description": "Product: date and time until which it stays visible, RFC 3339 with offset."
+          },
+          "highlight": {
+            "type": "boolean",
+            "description": "Product: true showcases it in the product list."
+          },
+          "slug": {
+            "type": "string",
+            "description": "Product: last part of its web address."
+          },
+          "seo_title": {
+            "type": "string",
+            "description": "Product: title for search engines."
+          },
+          "seo_description": {
+            "type": "string",
+            "description": "Product: description for search engines."
+          },
+          "thumbnail_slide_id": {
+            "type": "integer",
+            "description": "Product and variant: id of the slide (slide_id) used as its thumbnail.",
+            "minimum": 1
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Product: its tags, the complete list: tags left out are removed."
+          },
+          "collection_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Product: ids of the collections it belongs to, the complete list: a collection left out loses the product, so send the current ones plus the new one."
+          },
+          "show_similar_products": {
+            "type": "boolean",
+            "description": "Product: true shows the Similar products block on its page."
+          },
+          "similar_product_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Product: ids of the products to show as similar, chosen by hand."
+          },
+          "product_ref": {
+            "type": "string",
+            "description": "Product: your own reference for it."
+          },
+          "brand": {
+            "type": "string",
+            "description": "Product: its brand."
+          },
+          "price": {
+            "type": "string",
+            "description": "Variant: unit price as a decimal string, for example 29.90."
+          },
+          "option_values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "option_id": {
+                  "type": "integer",
+                  "description": "Id of the option, read with catalog_get (type option, or on the product).",
+                  "minimum": 1
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Value of that option for this variant, for example Red or XL."
+                }
+              },
+              "required": [
+                "option_id",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Variant: the complete set of its option values, which replaces the current one. Every variant of a product uses the same options, 3 at most: read the product first.",
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "compare_at_price": {
+            "type": "string",
+            "description": "Variant: reference price shown crossed out, as a decimal string."
+          },
+          "stock_quantity": {
+            "type": "integer",
+            "description": "Variant: units in stock, as the new quantity, not a difference: to add 25 to a stock of 10, send 35. -1 means unlimited.",
+            "minimum": -1
+          },
+          "weight_kg": {
+            "type": "string",
+            "description": "Variant: weight in kilograms, as a decimal string."
+          },
+          "sku": {
+            "type": "string",
+            "description": "Variant: its stock keeping unit."
+          },
+          "position": {
+            "type": "integer",
+            "description": "Variant, paragraph and slide: new place in its list, 0 being the first.",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "Option, required: its new name."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "quote",
+              "photo",
+              "embed"
+            ],
+            "description": "Paragraph: its kind, when it changes."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text or quote paragraph: its new text; simple HTML tags may format it."
+          },
+          "html": {
+            "type": "boolean",
+            "description": "Text paragraph: true shows it as raw HTML in the back office editor."
+          },
+          "image": {
+            "type": "string",
+            "description": "paragraph_media and slide: the new image, as a public URL, a data URI or base64. A paragraph_media takes image or embed, not both."
+          },
+          "embed": {
+            "type": "string",
+            "description": "paragraph_media: the new embed code."
+          },
+          "focal_point": {
+            "type": "string",
+            "description": "Image of a paragraph or slide: the point kept in view when the image is cropped, as XxY in percent, for example 40x50."
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Change the shop catalog",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "catalog_remove",
+      "title": "Remove from the shop catalog",
+      "description": "Delete one record of the catalog of your shop: a product (with its variants, paragraphs and images), a variant, an option, a description paragraph, the image or embed of a paragraph, a slide or the PDF of a product. Use it to delete an item for sale, a size or a color, a picture, a description paragraph or a PDF. One record per call. This cannot be undone. An option that a product uses or has used cannot be deleted. To take a product off sale without deleting it, use catalog_change with product_status INVISIBLE. Not possible: deleting a promo code, a customer, an order or a collection. A collection is removed with myapp_remove. The answer confirms what was deleted; a refusal says why and nothing is deleted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "product",
+              "variant",
+              "option",
+              "paragraph",
+              "paragraph_media",
+              "slide",
+              "pdf"
+            ],
+            "description": "What to delete."
+          },
+          "product_id": {
+            "type": "integer",
+            "description": "The product to delete, or the product that holds the variant, paragraph, paragraph media, slide or PDF. Required except for type option.",
+            "minimum": 1
+          },
+          "variant_id": {
+            "type": "integer",
+            "description": "Type variant, required: the variant to delete.",
+            "minimum": 1
+          },
+          "option_id": {
+            "type": "integer",
+            "description": "Type option, required: the option to delete.",
+            "minimum": 1
+          },
+          "paragraph_id": {
+            "type": "string",
+            "description": "Type paragraph and paragraph_media, required: the paragraph."
+          },
+          "media_id": {
+            "type": "integer",
+            "description": "Type paragraph_media, required: the image or embed to delete.",
+            "minimum": 1
+          },
+          "slide_id": {
+            "type": "integer",
+            "description": "Type slide, required: the slide to delete.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Remove from the shop catalog",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "sales_get",
+      "title": "Read orders and customers",
+      "description": "Read the orders and the people of your shop: orders, customers (people who have ordered), prospects (people with an account and no order yet) and loyalty points. Use it for orders to prepare or ship, who bought what, a customer, a newsletter subscriber or someone's loyalty points. With type alone: one page of the list; orders can be filtered by status and by creation or delivery date. With order_id: the order with its lines, amounts, customer and shipping tracking. With user_id: one customer or prospect, or, with type loyalty, the loyalty points of that person. People cannot be searched by name or email: read the pages of customers, then of prospects, until the person is found. Never guess an id. The answer gives ids, names, emails, statuses, amounts and dates; a refusal names the argument to fix. Products and promo codes are read with catalog_get; downloads and visits with stats_get. An order is moved forward (shipped, delivered) with shop_commit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "order",
+              "customer",
+              "prospect",
+              "loyalty"
+            ],
+            "description": "What to read. loyalty needs user_id."
+          },
+          "order_id": {
+            "type": "integer",
+            "description": "With type order: read that order and its shipping.",
+            "minimum": 1
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "Id of a person, the same for a customer, a prospect and loyalty points. With type customer or prospect: read that person. Required with type loyalty.",
+            "minimum": 1
+          },
+          "order_status": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "FULFILLED",
+                "DELIVERED",
+                "CANCELLED"
+              ]
+            },
+            "description": "List filter for orders: one or more statuses, PENDING (to prepare), FULFILLED (shipped), DELIVERED or CANCELLED; an order with any of them is kept.",
+            "minItems": 1
+          },
+          "created_from": {
+            "type": "string",
+            "description": "List filter for orders created at or after this time, exactly YYYY-MM-DDTHH:MM in UTC, for example 2026-11-02T00:00.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "created_to": {
+            "type": "string",
+            "description": "List filter for orders created at or before this time, exactly YYYY-MM-DDTHH:MM in UTC, for example 2026-11-02T00:00.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "delivery_from": {
+            "type": "string",
+            "description": "List filter for orders whose delivery slot is at or after this time, exactly YYYY-MM-DDTHH:MM in UTC, for example 2026-11-02T00:00.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "delivery_to": {
+            "type": "string",
+            "description": "List filter for orders whose delivery slot is at or before this time, exactly YYYY-MM-DDTHH:MM in UTC, for example 2026-11-02T00:00.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page of the list, starting at 1.",
+            "minimum": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "description": "Rows per page.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read orders and customers",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "sales_change",
+      "title": "Change loyalty points",
+      "description": "Change the loyalty points of a person of your shop: points_total is the new balance, not a number of points to add; read the balance with sales_get first and send the sum. Use it to change someone's loyalty points. An order is moved forward or given its tracking with shop_commit, not here: an order never goes back. Not possible: cancelling or refunding an order, changing what it contains or its delivery address, creating, changing or deleting a customer or a prospect. The answer gives the record after the change; a refusal names the field to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "loyalty"
+            ],
+            "description": "What to change: the loyalty points of a person."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "The person (customer or prospect), read with sales_get.",
+            "minimum": 1
+          },
+          "points_total": {
+            "type": "integer",
+            "description": "The new balance of points. To add 50 to a balance of 120, send 170.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "user_id",
+          "points_total"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Change loyalty points",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "shop_commit",
+      "title": "Irreversible shop actions",
+      "description": "Actions that cannot be undone: move an order forward (FULFILLED, then DELIVERED; an order never goes back) and create a promo code (it can be neither changed nor deleted afterwards). type order: order_status moves the order one step, from PENDING to FULFILLED (shipped) or from FULFILLED to DELIVERED, never skipping a step, so a pending order to mark as delivered takes two calls; tracking_number and tracking_url set its tracking. type promo_code: promo_scope, name, discount_type, discount_value and valid_from are required. Use it to mark an order as shipped or delivered, or to create a discount code, a coupon or a voucher. The answer gives the order or the promo code after the call; a refusal names the field to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "order",
+              "promo_code"
+            ],
+            "description": "What to do: order moves an order forward or sets its tracking; promo_code creates a promo code."
+          },
+          "order_id": {
+            "type": "integer",
+            "description": "Type order, required: the order, read with sales_get.",
+            "minimum": 1
+          },
+          "order_status": {
+            "type": "string",
+            "enum": [
+              "FULFILLED",
+              "DELIVERED"
+            ],
+            "description": "Type order: new status, FULFILLED (shipped) for a PENDING order, DELIVERED for a FULFILLED one. It never goes back."
+          },
+          "tracking_number": {
+            "type": "string",
+            "description": "Type order: tracking number of the parcel."
+          },
+          "tracking_url": {
+            "type": "string",
+            "description": "Type order: web address where the parcel is tracked."
+          },
+          "name": {
+            "type": "string",
+            "description": "Promo code, required: its name."
+          },
+          "product_id": {
+            "type": "integer",
+            "description": "Promo code of scope PRODUCTS, required: the product the code applies to.",
+            "minimum": 1
+          },
+          "collection_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Promo code of scope COLLECTIONS, required: the collections the code applies to."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Promo code of scope TAGS, required: the tags whose products get the discount."
+          },
+          "promo_scope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "PRODUCTS",
+              "COLLECTIONS",
+              "TAGS"
+            ],
+            "description": "Promo code, required: what the discount applies to. ALL: the whole order; PRODUCTS: one product (product_id); COLLECTIONS: collections (collection_ids); TAGS: tagged products (tags)."
+          },
+          "code": {
+            "type": "string",
+            "description": "Promo code: the code customers type at checkout; generated when omitted."
+          },
+          "discount_type": {
+            "type": "string",
+            "enum": [
+              "PERCENT",
+              "ABSOLUTE"
+            ],
+            "description": "Promo code, required: PERCENT (discount_value is a percentage) or ABSOLUTE (discount_value is an amount of money)."
+          },
+          "discount_value": {
+            "type": "string",
+            "description": "Promo code, required: the discount, as a decimal string: 15 for 15 % or for 15 in the shop currency."
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "Promo code, required: start of validity, exactly YYYY-MM-DDTHH:MM, for example 2027-07-01T00:00.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "valid_until": {
+            "type": "string",
+            "description": "Promo code: end of validity, exactly YYYY-MM-DDTHH:MM, or none for no end. Omit for no end.",
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}|none)$"
+          },
+          "max_uses": {
+            "type": "integer",
+            "description": "Promo code: total number of times it can be used.",
+            "minimum": 1
+          },
+          "one_use_per_user": {
+            "type": "boolean",
+            "description": "Promo code: true lets each person use it once only."
+          },
+          "registered_only": {
+            "type": "boolean",
+            "description": "Promo code: true reserves it to people with an account."
+          },
+          "specific_users_only": {
+            "type": "boolean",
+            "description": "Promo code: true reserves it to the people listed in specific_user_ids. Not with promo_scope PRODUCTS."
+          },
+          "specific_user_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Promo code: user ids (customers or prospects, read with sales_get) allowed to use it, with specific_users_only. Not with promo_scope PRODUCTS."
+          },
+          "conditions": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "PRICE_RANGE",
+              "NUMBER_OF_PRODUCTS"
+            ],
+            "description": "Promo code: condition on the order. NONE (default), PRICE_RANGE (with min_price, max_price) or NUMBER_OF_PRODUCTS (with min_quantity)."
+          },
+          "min_quantity": {
+            "type": "integer",
+            "description": "Promo code, with conditions NUMBER_OF_PRODUCTS: the order must hold more products than this.",
+            "minimum": 0
+          },
+          "min_price": {
+            "type": "string",
+            "description": "Promo code, with conditions PRICE_RANGE: the order total must be above this, as a decimal string."
+          },
+          "max_price": {
+            "type": "string",
+            "description": "Promo code, with conditions PRICE_RANGE: the order total must be below this, as a decimal string."
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Irreversible shop actions",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "stats_get",
+      "title": "Read statistics",
+      "description": "Read the usage statistics of your app. Day by day over a period (start_date to end_date, the last 30 days when omitted): downloads, launches, unique_launches, page_views, session_times. Over the whole life of the app, without dates: downloads_all_time, page_views_per_weekday, devices, os_versions (needs platform) and mobile_os_distribution. On this app the figures of a period count every platform together and cannot be split by platform, and page_views_per_weekday cannot be limited to a period: say so instead of answering with another figure. Not here: revenue, the most read content, the number of people a push notification reaches. The answer gives the figures with their dates; a refusal names the argument that does not apply.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "downloads",
+              "downloads_all_time",
+              "launches",
+              "unique_launches",
+              "page_views",
+              "page_views_per_weekday",
+              "session_times",
+              "devices",
+              "os_versions",
+              "mobile_os_distribution"
+            ],
+            "description": "The figure to read. downloads: installations per day. launches: times the app was opened. unique_launches: people who opened it (visitors, active users). page_views: screens viewed. session_times: how long visits last. page_views_per_weekday: page views by day of the week. downloads_all_time: installations since the app exists."
+          },
+          "start_date": {
+            "type": "string",
+            "description": "First day of the period, as YYYY-MM-DD. Not with downloads_all_time.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "end_date": {
+            "type": "string",
+            "description": "Last day of the period, as YYYY-MM-DD. Not with downloads_all_time.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "all",
+              "android",
+              "html5",
+              "ipad",
+              "iphone"
+            ],
+            "description": "Keep one platform; default all. For downloads, downloads_all_time, launches, unique_launches and page_views; html5 (the web app) not for the two downloads figures."
+          }
+        },
+        "required": [
+          "metric"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read statistics",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "push_send",
+      "title": "Send a push notification",
+      "description": "Send a push notification to the people who installed your app. audience is required and says who receives it: everyone, or one of the narrower audiences this app supports (groups with group_ids, users with user_ids, subscribers by status). Where they are offered, push_platforms and the filter_ arguments narrow the audience further (iOS, Android, web app; language, number of launches, zones). send is required and says when: now sends at once, at schedules the notification for send_at. on_tap chooses what the notification opens: the app, a web link or a section of the app, with item_id for one item of content. A notification that was sent cannot be recalled or changed. The answer confirms the send or the schedule; a refusal names the argument to fix and nothing is sent.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Text of the notification, 255 characters at most.",
+            "maxLength": 255
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "users",
+              "groups",
+              "active_subscribers",
+              "expired_subscribers",
+              "no_active_subscription"
+            ],
+            "description": "Who receives the notification. everyone: every person who installed the app; users: the people in user_ids. Always written out; there is no default."
+          },
+          "user_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "With audience users, required: ids of the people, read with sales_get (customers and prospects).",
+            "minItems": 1
+          },
+          "send": {
+            "type": "string",
+            "enum": [
+              "now",
+              "at"
+            ],
+            "description": "When the notification leaves. now: at once. at: later, at send_at. Always written out; there is no default."
+          },
+          "send_at": {
+            "type": "string",
+            "description": "With send at, required: the time to send, with the user's UTC offset: YYYY-MM-DDTHH:MM+HH:MM, for example 2026-11-03T09:00+01:00.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}[+-]\\d{2}:\\d{2}$"
+          },
+          "on_tap": {
+            "type": "string",
+            "enum": [
+              "open_app",
+              "open_link",
+              "open_section",
+              "open_product"
+            ],
+            "description": "What opens when the notification is tapped: open_app (default), open_link (with link_url), open_section (with section_id, and item_id for one item) or open_product (with product_slug)."
+          },
+          "link_url": {
+            "type": "string",
+            "description": "With on_tap open_link: the web address to open. With on_tap open_section in a shop: the path or https address of the section, needed when the section has no public address (the refusal says so)."
+          },
+          "section_id": {
+            "type": "integer",
+            "description": "With on_tap open_section: id of the section to open, read with content_get (type section; any_source true when the section is not in the first list; section_type shop for a section of the shop).",
+            "minimum": 1
+          },
+          "item_id": {
+            "type": "integer",
+            "description": "With on_tap open_section: the content_id of one item to open in that section. Only for a section listed by content_get without any_source.",
+            "minimum": 1
+          },
+          "product_slug": {
+            "type": "string",
+            "description": "With on_tap open_product: slug of the product to open, read with catalog_get."
+          },
+          "group_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "With audience groups, required: ids of the groups, read with members_get (type group).",
+            "minItems": 1
+          },
+          "push_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ios",
+                "android",
+                "pwa"
+              ]
+            },
+            "description": "Keep only these platforms: ios, android, pwa (the web app). Omit for all of them.",
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "filter_language": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "de",
+              "en",
+              "es",
+              "fr",
+              "hi",
+              "it",
+              "nb",
+              "nl",
+              "pl",
+              "pt",
+              "sv",
+              "zh"
+            ],
+            "description": "Keep only the devices set to this language."
+          },
+          "filter_launches": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Keep only the people who opened the app a number of times within this range over the last 30 days, as [minimum, maximum], for example [1, 5].",
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "filter_never_notified": {
+            "type": "boolean",
+            "description": "true keeps only the people who never received a notification. iOS and Android only: push_platforms must leave pwa out."
+          },
+          "filter_zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "latitude": {
+                  "type": "number",
+                  "description": "Latitude of the center, in decimal degrees."
+                },
+                "longitude": {
+                  "type": "number",
+                  "description": "Longitude of the center, in decimal degrees."
+                },
+                "radius_m": {
+                  "type": "number",
+                  "description": "Radius in meters."
+                }
+              },
+              "required": [
+                "latitude",
+                "longitude",
+                "radius_m"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Keep only the devices located in one of these zones. iOS and Android only: push_platforms must leave pwa out.",
+            "minItems": 1
+          },
+          "use_local_time": {
+            "type": "boolean",
+            "description": "With send at: true delivers at the clock time of send_at in each person's own time zone, instead of at one instant for all. Only when the user asks for it."
+          }
+        },
+        "required": [
+          "message",
+          "audience",
+          "send"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Send a push notification",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "myapp_get_app",
+      "title": "Read the app",
+      "description": "Read an app: data, not a picture (to show the app to the user, call myapp_get_preview rather than drawing a mockup). Without app: the list of the apps this connection covers, with their id and name; call it first when the app is not known. With app: its pages (name, type, folder, menu presence, visibility, header shared or own, layouts), menu, home blocks, screens, trial status and recent changes in plain sentences. A page's in_menu means it is placed in the menu zone of the page tree, not that a menu item opens it: menu_items lists the ids of the menu items that open the page, and on a shop_collection page, shows is the id of the page it displays. With a target: what can change there, as addresses (part, intent, role, item, detail) with a label, the current value and the allowed values, and the parts that follow a setting shared with the whole app. intent keeps one intent. include adds templates, history, status, or icons, fonts, gradients and time zones found by query; with a target, history gives the recent changes that name it (all of them for the app) and status the trial status. The app can also change outside this conversation (back office, other people, other assistants): read it again before acting on what was read earlier.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "description": "Id of the app, as listed by myapp_get_app without app."
+          },
+          "draft": {
+            "type": "string",
+            "pattern": "^dft_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+            "description": "Secret of a draft, returned once by myapp_create without an account: the app as it takes shape, before it is kept in the user's account. Pass it back as draft, instead of app, to read, preview and change it, until myapp_create with this draft keeps the app in the account. It is not an id: do not show it to the user."
+          },
+          "target": {
+            "type": "object",
+            "description": "Where the change applies, with names read with myapp_get_app.",
+            "properties": {
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "app",
+                  "page",
+                  "home_block",
+                  "menu",
+                  "menu_item",
+                  "screen"
+                ],
+                "description": "app: the whole app. page: one page. home_block: one block of the home. menu: the menu. menu_item: one item of the menu. screen: one screen of the app, named by item, such as the cart or the walkthrough."
+              },
+              "page": {
+                "type": "string",
+                "description": "Name or id of the page, as read with myapp_get_app. Required when scope is page, and taken by no other scope: a home block, a menu item or a screen is named by target.item alone (the page that myapp_get_app gives with a home block is the page whose content the block shows)."
+              },
+              "item": {
+                "type": "string",
+                "description": "Name or id of the home block or of the menu item, or name of the screen (walkthrough, cart…, listed under screens by myapp_get_app), as read with myapp_get_app. When no home block has that name, the home block whose header shows it as its title (header_title in myapp_get_app) is the target; several blocks with that title are refused as ambiguous. Required when scope is home_block, menu_item or screen."
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "item_page",
+                  "header",
+                  "category_bar",
+                  "comments",
+                  "search",
+                  "settings",
+                  "block",
+                  "menu",
+                  "menu_header",
+                  "menu_main",
+                  "menu_body",
+                  "menu_footer",
+                  "menu_other",
+                  "menu_button",
+                  "more_button",
+                  "palette",
+                  "typography",
+                  "background",
+                  "buttons",
+                  "fields",
+                  "floating_button",
+                  "haptics",
+                  "icon_set",
+                  "login_screen",
+                  "spacing",
+                  "thumbnails",
+                  "home",
+                  "app_name"
+                ],
+                "description": "Not for a screen: a screen (walkthrough, cart…) is named by target.item, not by part. Part of the target: list (the list of a page), item_page (the page of one item), header, category_bar, comments, search, settings (page settings), block (a home block), menu parts, which depend on the menu type (read target scope menu without part to get them; for example, a floating tab bar has menu, menu_button and more_button; menu is the design of the whole menu, its zones included), the zones of the menu (menu_header, menu_main, menu_body, menu_footer, menu_other), parts of scope menu_item and not of scope menu: the items of a zone are read or changed one at a time with target scope menu_item and item (an id listed under the zones of the menu), app-wide design parts (palette, typography, background, buttons, fields, floating_button, haptics, icon_set, login_screen, spacing, thumbnails), and home, a part of scope app with no setting to read or change: the home page is a page (part settings), and each block of the home is a target of scope home_block (part block)."
+              },
+              "element": {
+                "type": "string",
+                "description": "A sub-element of the part, as kind:name or kind:id read with myapp_get_app; kind is action, link, category, child, step or product."
+              }
+            },
+            "required": [
+              "scope"
+            ],
+            "additionalProperties": false
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "colors",
+              "fonts",
+              "layout",
+              "style",
+              "visibility",
+              "images",
+              "logo",
+              "icons",
+              "texts",
+              "link",
+              "copy_design",
+              "app_style",
+              "order",
+              "menu_type",
+              "page_settings",
+              "name"
+            ],
+            "description": "With a target only: keeps the addresses of one kind of change, as named by myapp_change. app_style is whether the target follows a style shared in the app (the app's header, the common design of its type) or has its own, not the design of the app: the colors, fonts and buttons of the whole app are read with target scope app and its design part (palette, typography, buttons…). It is not the purpose of the read: to see the pages with their visibility, the menu and the home blocks, read the app without target and without intent."
+          },
+          "include": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "structure",
+                "options",
+                "history",
+                "status",
+                "templates",
+                "icons",
+                "fonts",
+                "gradients",
+                "time_zones"
+              ]
+            }
+          },
+          "query": {
+            "type": "string",
+            "description": "Words to find icons, fonts, gradients or time zones by name."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read the app",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "myapp_get_preview",
+      "title": "Preview the app",
+      "description": "Show the app to the user: call it whenever the user asks to see, show, display or preview the app or one of its pages. It shows the draft as the user would see it in the app, on a phone or a tablet, the whole app or one page: in the conversation where the client shows app views, otherwise as a link to a preview page. Use it in place of a drawing or a mockup of the app, which would not show the app. The draft holds the changes not yet published; the live app changes only when the user publishes from the back office. The link works for one hour. page is a page id or a page name read with myapp_get_app. pending gives the confirmation page of a pending removal and what it would remove. With base in place of app (a starter, a theme id from myapp_propose, a menu type and a name): a link showing the starter's demo app in that look with that name, before any app exists. Pass page to show the page a change touched (a write's result names it): without page, the preview shows the page of the last change or of the last preview made through this connection in the last 15 minutes, possibly in another conversation that uses it, or the home when there is none.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "description": "The app id, as listed by myapp_get_app without app."
+          },
+          "draft": {
+            "type": "string",
+            "pattern": "^dft_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+            "description": "Secret of a draft, returned once by myapp_create without an account: the app as it takes shape, before it is kept in the user's account. Pass it back as draft, instead of app, to read, preview and change it, until myapp_create with this draft keeps the app in the account. It is not an id: do not show it to the user."
+          },
+          "base": {
+            "type": "object",
+            "properties": {
+              "starter": {
+                "type": "string"
+              },
+              "theme": {
+                "type": "string"
+              },
+              "menu_type": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "description": "A look for a new app: starter, theme (a theme id from myapp_propose), menu_type (the starter's default without it) and name."
+          },
+          "page": {
+            "type": "string",
+            "description": "A page id or a page name, as read with myapp_get_app or named by a write's result, not a screen (the walkthrough is in no preview); without page, the page of the last change or of the last preview made through this connection in the last 15 minutes, or the app's home."
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "tablet"
+            ],
+            "description": "phone (default) or tablet."
+          },
+          "pending": {
+            "type": "string",
+            "minLength": 22,
+            "maxLength": 22,
+            "description": "The pending id of a confirmation, as given by myapp_remove or myapp_undo."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Preview the app",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://myapp/preview"
+        },
+        "openai/outputTemplate": "ui://myapp/preview"
+      }
+    },
+    {
+      "name": "myapp_change",
+      "title": "Change the app",
+      "description": "Change what exists in the app, as a draft that can be undone: colors, fonts, layout (template), style, visibility, images, logo, icons, texts, links, copying the design of another page, following the app's common style or having an own style, order, menu type and page settings. One call holds 1 to 20 changes on one target and makes one step that myapp_undo reverts; a change of image, a copy of design, a change of common style or of menu type, and the icon or the place of a page (icons or order on a page without part) each go alone in their call. Each change names an address read with myapp_get_app (intent, and role, item and detail when the read gives them) and a value; a role without item changes every element of that role in the part. Colors are #RRGGBB, transparent or a color name of the app palette; gradients {name, angle} for a library gradient found with myapp_get_app (include gradients and query), {from, to, angle} with its two end colors, or {colors, angle} with 2 to 4 colors, each color #RRGGBB or transparent and the angle an integer from 0 to 359: a library gradient at a multiple of 45 stays a library gradient, any other angle, {colors, angle} or two colors that end no library gradient give a custom gradient, and a name that is no library gradient is refused with the closest gradients; a radial gradient is {colors, shape: radial, origin} with 2 to 4 colors and origin its center as x_y in percent from 0 to 100 (50_50 when left out), without angle, where the formats read with myapp_get_app list it; fonts a family name or Family:weight (e.g. Poppins:600); without a weight, the current weight is kept when the new family has it, otherwise 400 or the family's first weight; icons an icon name or {icon_id}, as found with myapp_get_app (include icons and query); a word that names no icon is refused with the closest icons; sizes numbers within the allowed range; choices one of the allowed labels; images a public https URL; links {page}, {url}, {phone}, {sms}, {email} or {stores}; order {position}, {before} or {after}, and for a page {menu, position} to move it into the menu (true) or out of it (false), or {folder, position}; null removes an image, a link or a gradient. On a page without a part, visibility publishes or hides the page, icons changes the icon of the page, shown on its tile in a folder list (the icon of a tab is that of its menu item: scope menu_item, item item.icon), order moves it and page_settings, detail section.name, renames it (the name of a page is not one of its texts, and intent name renames the app). These changes stay in the app's draft: users see them at the next Publish of the back office, unlike content added or changed with content_add and content_change, visible at once. The answer gives each change before and after, the change_id and a preview link; a refusal says why and what is possible instead. The app can also change outside this conversation: before acting on what was read earlier, read it again with myapp_get_app; after a conflict or an unexpected result, read it again before trying again. With draft, some changes come once the app is kept in the user's account (images and other files, content, sources, extensions, user groups, changes that cannot be undone): the refusal says which, and myapp_create with the draft keeps the app. On a draft only, intent look, alone in its call with target scope app, changes what the app starts from: value {theme, menu_type, name}, at least one, theme a look id from myapp_propose; the changes made are applied again on it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "string",
+            "pattern": "^dft_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+            "description": "Secret of a draft, returned once by myapp_create without an account: the app as it takes shape, before it is kept in the user's account. Pass it back as draft, instead of app, to read, preview and change it, until myapp_create with this draft keeps the app in the account. It is not an id: do not show it to the user."
+          },
+          "target": {
+            "type": "object",
+            "description": "Where the change applies, with names read with myapp_get_app.",
+            "properties": {
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "app",
+                  "page",
+                  "home_block",
+                  "menu",
+                  "menu_item",
+                  "screen"
+                ],
+                "description": "app: the whole app. page: one page. home_block: one block of the home. menu: the menu. menu_item: one item of the menu. screen: one screen of the app, named by item, such as the cart or the walkthrough."
+              },
+              "page": {
+                "type": "string",
+                "description": "Name or id of the page, as read with myapp_get_app. Required when scope is page, and taken by no other scope: a home block, a menu item or a screen is named by target.item alone (the page that myapp_get_app gives with a home block is the page whose content the block shows)."
+              },
+              "item": {
+                "type": "string",
+                "description": "Name or id of the home block or of the menu item, or name of the screen (walkthrough, cart…, listed under screens by myapp_get_app), as read with myapp_get_app. When no home block has that name, the home block whose header shows it as its title (header_title in myapp_get_app) is the target; several blocks with that title are refused as ambiguous. Required when scope is home_block, menu_item or screen."
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "item_page",
+                  "header",
+                  "category_bar",
+                  "comments",
+                  "search",
+                  "settings",
+                  "block",
+                  "menu",
+                  "menu_header",
+                  "menu_main",
+                  "menu_body",
+                  "menu_footer",
+                  "menu_other",
+                  "menu_button",
+                  "more_button",
+                  "palette",
+                  "typography",
+                  "background",
+                  "buttons",
+                  "fields",
+                  "floating_button",
+                  "haptics",
+                  "icon_set",
+                  "login_screen",
+                  "spacing",
+                  "thumbnails",
+                  "home",
+                  "app_name"
+                ],
+                "description": "Not for a screen: a screen (walkthrough, cart…) is named by target.item, not by part. Part of the target: list (the list of a page), item_page (the page of one item), header, category_bar, comments, search, settings (page settings), block (a home block), menu parts, which depend on the menu type (read target scope menu without part to get them; for example, a floating tab bar has menu, menu_button and more_button; menu is the design of the whole menu, its zones included), the zones of the menu (menu_header, menu_main, menu_body, menu_footer, menu_other), parts of scope menu_item and not of scope menu: the items of a zone are read or changed one at a time with target scope menu_item and item (an id listed under the zones of the menu), app-wide design parts (palette, typography, background, buttons, fields, floating_button, haptics, icon_set, login_screen, spacing, thumbnails), and home, a part of scope app with no setting to read or change: the home page is a page (part settings), and each block of the home is a target of scope home_block (part block)."
+              },
+              "element": {
+                "type": "string",
+                "description": "A sub-element of the part, as kind:name or kind:id read with myapp_get_app; kind is action, link, category, child, step or product."
+              }
+            },
+            "required": [
+              "scope"
+            ],
+            "additionalProperties": false
+          },
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "intent": {
+                  "type": "string",
+                  "enum": [
+                    "colors",
+                    "fonts",
+                    "layout",
+                    "style",
+                    "visibility",
+                    "images",
+                    "logo",
+                    "icons",
+                    "texts",
+                    "link",
+                    "copy_design",
+                    "app_style",
+                    "order",
+                    "menu_type",
+                    "page_settings",
+                    "name",
+                    "look"
+                  ],
+                  "description": "The kind of change, as read with myapp_get_app; look on a draft only: value {theme, menu_type, name}."
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "image_effects",
+                    "active_state",
+                    "buttons",
+                    "icons",
+                    "borders",
+                    "pagination",
+                    "titles",
+                    "texts",
+                    "backgrounds",
+                    "info",
+                    "buttons_links",
+                    "alignment",
+                    "image_shape",
+                    "shadow_blur",
+                    "effects",
+                    "spacing",
+                    "fullscreen",
+                    "element_style"
+                  ]
+                },
+                "item": {
+                  "type": "string",
+                  "description": "Named element of the target, as read with myapp_get_app. A change has no element: a setting read with element belongs to a sub-element, named by target.element, one sub-element per call."
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "colors: color, opacity or gradient; fonts: family, size, tablet_size, desktop_size, line_height, letter_spacing or uppercase; images: image, crop or focal_point; page_settings: a setting key read with myapp_get_app."
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "object",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "intent",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "target",
+          "changes"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Change the app",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "myapp_add",
+      "title": "Add to the app",
+      "description": "Add a page, a block of the home, an item of the menu, an action of a header, a link of a home block, a category of a page, a step of the walkthrough or a collection of the shop, or copy a page or a home block. A new page starts empty. One call makes one step; undoing it removes what was added. The app can also change outside this conversation: before acting on what was read earlier, read it again with myapp_get_app; after a conflict or an unexpected result, read it again before trying again. With draft, some changes come once the app is kept in the user's account (images and other files, content, sources, extensions, user groups, changes that cannot be undone): the refusal says which, and myapp_create with the draft keeps the app.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "string",
+            "pattern": "^dft_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+            "description": "Secret of a draft, returned once by myapp_create without an account: the app as it takes shape, before it is kept in the user's account. Pass it back as draft, instead of app, to read, preview and change it, until myapp_create with this draft keeps the app in the account. It is not an id: do not show it to the user."
+          },
+          "add": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "page",
+                  "home_block",
+                  "menu_item",
+                  "header_action",
+                  "block_link",
+                  "category",
+                  "walkthrough_step",
+                  "collection",
+                  "page_copy",
+                  "block_copy"
+                ],
+                "description": "What to add; page, home_block and menu_item need a type."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "articles",
+                  "videos",
+                  "events",
+                  "podcasts",
+                  "photo_galleries",
+                  "map",
+                  "about_page",
+                  "form",
+                  "folder",
+                  "settings",
+                  "qr_code",
+                  "contact",
+                  "bookmarks",
+                  "web_page",
+                  "link",
+                  "submission_form",
+                  "search",
+                  "facebook_link",
+                  "instagram_link",
+                  "x_link",
+                  "tiktok_link",
+                  "threads_link",
+                  "reddit_link",
+                  "whatsapp_link",
+                  "snapchat_link",
+                  "discord_link",
+                  "live_radio",
+                  "live_video",
+                  "live_plus",
+                  "members",
+                  "chat",
+                  "loyalty_card",
+                  "coupons",
+                  "shopify_store",
+                  "amazon_store",
+                  "etsy_store",
+                  "custom_code",
+                  "ai_section",
+                  "rag_chatbot",
+                  "chatgpt_chatbot",
+                  "booking",
+                  "bmi_calculator",
+                  "currency_converter",
+                  "ai_todo_list",
+                  "ai_breathing_coach",
+                  "ai_calculator",
+                  "ai_color_palette_generator",
+                  "ai_countdown_timer",
+                  "ai_crypto_watchlist",
+                  "ai_currency_converter",
+                  "ai_faq_accordion",
+                  "ai_gratitude_journal",
+                  "ai_habit_tracker",
+                  "ai_historical_travel_time",
+                  "ai_image_carousel",
+                  "ai_mood_tracker",
+                  "ai_parking_memory",
+                  "ai_personal_notes",
+                  "ai_pomodoro_timer",
+                  "ai_recipe_card",
+                  "ai_testimonial_carousel",
+                  "ai_weather_widget",
+                  "shop_collections",
+                  "shop_search",
+                  "customer_account",
+                  "shopping_bag",
+                  "content",
+                  "navigation",
+                  "ads",
+                  "newsletter",
+                  "separator",
+                  "social",
+                  "shop_promo",
+                  "shop_legal",
+                  "legal",
+                  "subscription_promo",
+                  "about",
+                  "countdown",
+                  "quotes",
+                  "login_button",
+                  "logo",
+                  "shortcuts",
+                  "title_break",
+                  "copyright"
+                ],
+                "description": "Type of the new page, home block or menu item."
+              },
+              "name": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string",
+                "description": "The page that receives a header action or a category, or the home block that receives a link; no value for an action of the app header."
+              },
+              "copy_of": {
+                "type": "string",
+                "description": "The page or the home block to copy, for page_copy and block_copy."
+              },
+              "where": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string"
+                  },
+                  "in_menu": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source": {
+                "type": "string",
+                "description": "A name or an id read with myapp_get_app: the page a content block shows; the page a menu item, a header action or a link of a home block opens (a search button opens a page of type search, added first when the app has none); for collection, the shop collection to add."
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "add"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Add to the app",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "myapp_remove",
+      "title": "Remove from the app",
+      "description": "Remove a page, a block of the home or an item of the menu. When the removal cannot be undone, nothing is removed yet: the answer lists what would go, and the user confirms it in the preview card or on a confirmation page. The app can also change outside this conversation: before acting on what was read earlier, read it again with myapp_get_app; after a conflict or an unexpected result, read it again before trying again. With draft, some changes come once the app is kept in the user's account (images and other files, content, sources, extensions, user groups, changes that cannot be undone): the refusal says which, and myapp_create with the draft keeps the app.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "string",
+            "pattern": "^dft_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+            "description": "Secret of a draft, returned once by myapp_create without an account: the app as it takes shape, before it is kept in the user's account. Pass it back as draft, instead of app, to read, preview and change it, until myapp_create with this draft keeps the app in the account. It is not an id: do not show it to the user."
+          },
+          "target": {
+            "type": "object",
+            "description": "Where the change applies, with names read with myapp_get_app.",
+            "properties": {
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "app",
+                  "page",
+                  "home_block",
+                  "menu",
+                  "menu_item",
+                  "screen"
+                ],
+                "description": "app: the whole app. page: one page. home_block: one block of the home. menu: the menu. menu_item: one item of the menu. screen: one screen of the app, named by item, such as the cart or the walkthrough."
+              },
+              "page": {
+                "type": "string",
+                "description": "Name or id of the page, as read with myapp_get_app. Required when scope is page, and taken by no other scope: a home block, a menu item or a screen is named by target.item alone (the page that myapp_get_app gives with a home block is the page whose content the block shows)."
+              },
+              "item": {
+                "type": "string",
+                "description": "Name or id of the home block or of the menu item, or name of the screen (walkthrough, cart…, listed under screens by myapp_get_app), as read with myapp_get_app. When no home block has that name, the home block whose header shows it as its title (header_title in myapp_get_app) is the target; several blocks with that title are refused as ambiguous. Required when scope is home_block, menu_item or screen."
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "item_page",
+                  "header",
+                  "category_bar",
+                  "comments",
+                  "search",
+                  "settings",
+                  "block",
+                  "menu",
+                  "menu_header",
+                  "menu_main",
+                  "menu_body",
+                  "menu_footer",
+                  "menu_other",
+                  "menu_button",
+                  "more_button",
+                  "palette",
+                  "typography",
+                  "background",
+                  "buttons",
+                  "fields",
+                  "floating_button",
+                  "haptics",
+                  "icon_set",
+                  "login_screen",
+                  "spacing",
+                  "thumbnails",
+                  "home",
+                  "app_name"
+                ],
+                "description": "Not for a screen: a screen (walkthrough, cart…) is named by target.item, not by part. Part of the target: list (the list of a page), item_page (the page of one item), header, category_bar, comments, search, settings (page settings), block (a home block), menu parts, which depend on the menu type (read target scope menu without part to get them; for example, a floating tab bar has menu, menu_button and more_button; menu is the design of the whole menu, its zones included), the zones of the menu (menu_header, menu_main, menu_body, menu_footer, menu_other), parts of scope menu_item and not of scope menu: the items of a zone are read or changed one at a time with target scope menu_item and item (an id listed under the zones of the menu), app-wide design parts (palette, typography, background, buttons, fields, floating_button, haptics, icon_set, login_screen, spacing, thumbnails), and home, a part of scope app with no setting to read or change: the home page is a page (part settings), and each block of the home is a target of scope home_block (part block)."
+              },
+              "element": {
+                "type": "string",
+                "description": "A sub-element of the part, as kind:name or kind:id read with myapp_get_app; kind is action, link, category, child, step or product."
+              }
+            },
+            "required": [
+              "scope"
+            ],
+            "additionalProperties": false
+          },
+          "with_children": {
+            "type": "boolean",
+            "description": "Also remove the pages of a folder."
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Remove from the app",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "myapp_undo",
+      "title": "Undo or redo a change",
+      "description": "Undo a change, or redo it with redo set to true. Without change_id, the last change. The app can also change outside this conversation: before acting on what was read earlier, read it again with myapp_get_app; after a conflict or an unexpected result, read it again before trying again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "string",
+            "pattern": "^dft_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+            "description": "Secret of a draft, returned once by myapp_create without an account: the app as it takes shape, before it is kept in the user's account. Pass it back as draft, instead of app, to read, preview and change it, until myapp_create with this draft keeps the app in the account. It is not an id: do not show it to the user."
+          },
+          "change_id": {
+            "type": "string",
+            "description": "Id of the change, as the answer of the change or myapp_get_app gives it: digits for an app, s_ and 12 hexadecimal digits for a draft."
+          },
+          "redo": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Undo or redo a change",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "myapp_propose",
+      "title": "Propose app looks",
+      "description": "Call it as soon as someone wants an app for their business, organization or activity, before drawing or designing anything: these tools build a real mobile app, native on iOS and Android and as a web app (PWA), that can be published to the stores, not a mockup, a prototype or a design. Propose looks for a new app, before any account exists. A look is one of the six themes made for the starter, named by its style register; it comes with the starter's default menu type. Without register, returns the starter's recommended look and the next two of its grid; with register, the looks of that register first. Also returns the starter's pages, those that can be left out at creation, and the menu types a new app can start with. Each look has a preview link showing the starter's demo app in that look with the given name. With request, the user's words, it also gives advice: 2 or 3 kinds of app that fit, each with the base it starts from and its design guidelines, and questions to ask the user; pass their answers back in answers. When the user picks a proposal whose base has a theme, create the draft with myapp_create, base.starter and base.theme; when its base has a register only, call myapp_propose with that starter and register and let the user choose one of its looks. With request and without starter, it gives the advice and the starters to choose from, before any look. Creates nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "starter": {
+            "type": "string",
+            "enum": [
+              "ecommerce",
+              "restaurant",
+              "local_delivery",
+              "grocery",
+              "other_shop",
+              "content_creator",
+              "newspaper",
+              "radio_station",
+              "online_courses",
+              "rag_chatbot",
+              "other_content",
+              "bookings",
+              "tourism",
+              "services",
+              "school",
+              "faith",
+              "internal_communication",
+              "non_profit",
+              "events"
+            ],
+            "description": "The kind of app to start from; optional with request, to get advice before choosing it: ecommerce (E-commerce); restaurant (Restaurant); local_delivery (Local delivery); grocery (Grocery); other_shop (Other shop); content_creator (Content creator); newspaper (Newspaper); radio_station (Radio station); online_courses (Online courses); rag_chatbot (Chatbot); other_content (Other content); bookings (Bookings); tourism (Tourism); services (Services); school (School); faith (Faith); internal_communication (Internal communication); non_profit (Non-profit); events (Events)."
+          },
+          "register": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "editorial",
+              "elegant",
+              "warm",
+              "handcrafted",
+              "playful",
+              "tech",
+              "natural",
+              "institutional",
+              "expressive"
+            ],
+            "description": "A style register, optional: neutral (Black, white and grey, a plain sans-serif, very little color); editorial (A serif for titles over a sans-serif for text, a light background, restrained color); elegant (A high-end serif or a fine script, gold, burgundy and black, sharp corners); warm (Soft and reassuring, a gentle palette, rounded shapes); handcrafted (Handwritten type and earthy tones, a handmade feel); playful (A thick display font, bright pink or yellow, very rounded); tech (Geometric, a dark background or saturated blues and purples); natural (Greens, sage and beige); institutional (Navy blue, serious, sharp corners); expressive (A condensed or display font, bold color, strong contrast)."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "The name of the future app, shown in the previews."
+          },
+          "request": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "What the user wants, in their words (for example \"an app for my Italian restaurant, mostly takeaway\"). With it, the answer adds advice: 2 or 3 kinds of app that fit (pages, home, features, style, the base it starts from: starter, register and theme when known, and design guidelines), and at most 2 questions to ask the user."
+          },
+          "answers": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The user's answers to the questions of an earlier call, each {question, answer}; send them with the same request."
+          },
+          "locale": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,3}$",
+            "description": "The user's language (for example fr or en-US), when known; without it, the advice follows the language of the request."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Propose app looks",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "myapp_create",
+      "title": "Create an app",
+      "description": "Create a new real mobile app (native iOS and Android, and a web app) from a base: a starter, one of its looks (theme id from myapp_propose) and a menu type, with the app's name, leaving out the pages listed in drop_pages (home and shop bag, account and terms pages cannot be left out). Without an account, it creates the app as a draft: the user sees it take shape and keeps changing it with the same tools and draft; the draft is kept for 72 hours after its last change. With draft alone, it keeps the app in the user's account, with the changes made in the draft: the user is asked to sign in or to create their account; ask them to say \"done\" once signed in, then call myapp_create with the draft again, without waiting for them to ask. Images and other files, content, sources, extensions, user groups and changes that cannot be undone come once the app is kept in the account. The new app starts as a copy of the starter's demo app in that look; the look cannot be switched to another theme afterwards, its colors, fonts and shapes can be changed with myapp_change. Nothing is published.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "base": {
+            "type": "object",
+            "properties": {
+              "starter": {
+                "type": "string",
+                "enum": [
+                  "ecommerce",
+                  "restaurant",
+                  "local_delivery",
+                  "grocery",
+                  "other_shop",
+                  "content_creator",
+                  "newspaper",
+                  "radio_station",
+                  "online_courses",
+                  "rag_chatbot",
+                  "other_content",
+                  "bookings",
+                  "tourism",
+                  "services",
+                  "school",
+                  "faith",
+                  "internal_communication",
+                  "non_profit",
+                  "events"
+                ]
+              },
+              "theme": {
+                "type": "string",
+                "pattern": "^[0-9]+$",
+                "description": "Theme id of a look returned by myapp_propose."
+              },
+              "menu_type": {
+                "type": "string",
+                "enum": [
+                  "tab_bar",
+                  "floating_tab_bar",
+                  "clean_tab_bar",
+                  "minimal_tab_bar",
+                  "bold_tab_bar",
+                  "side_menu"
+                ],
+                "description": "Menu type of the new app; the starter's default without it."
+              }
+            },
+            "required": [
+              "starter",
+              "theme"
+            ],
+            "additionalProperties": false
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "The name of the new app."
+          },
+          "drop_pages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "description": "Names or ids of the starter's pages to leave out, as myapp_propose lists them."
+          },
+          "locale": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,3}$",
+            "description": "The language of the conversation, e.g. fr-FR (a BCP 47 tag): the new app's texts follow it."
+          },
+          "draft": {
+            "type": "string",
+            "pattern": "^dft_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$",
+            "description": "Secret of a draft, returned once by myapp_create without an account: the app as it takes shape, before it is kept in the user's account. Pass it back as draft, instead of app, to read, preview and change it, until myapp_create with this draft keeps the app in the account. It is not an id: do not show it to the user."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Create an app",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "studio_get",
+      "description": "Every read of the page studio, chosen by what. editable_pages lists the pages of your app the studio can edit (id, name, kind, last update), without session_id; open one with studio_open_page. A section created with myapp_add is one of them: open it and write its first code with studio_edit_file. The others read in the open page's session: its files (file: without path, the four files and their sizes; with path, the file with line numbers, the first 400 lines without a range, a line longer than 8000 characters cut, version \"start\" the file as it was when the session opened), where a text appears (search, at most 50 matches), a manual (doc), the app's context (app: palette and fonts, logo, API key names, uploaded files, backend status and tables), the app's pages with their link and the rules to link to them (app_pages), the shop's products with the rules to show them (products). An argument that does not apply to what is refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "editable_pages",
+              "file",
+              "search",
+              "doc",
+              "app",
+              "app_pages",
+              "products"
+            ],
+            "description": "editable_pages: the pages the studio can edit, without session_id. file: without path, the page's four files and their sizes; with path, that file (start_line, end_line, version). search: where a text appears (text, path). doc: a manual (topic, doc_section). app: the app's context. app_pages: the app's pages to link to (kind, name). products: the shop's products (on_sale, keyword, shop_section, sort, limit)."
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The session_id studio_open_page returned: every what but editable_pages needs it."
+          },
+          "path": {
+            "type": "string",
+            "enum": [
+              "index.html",
+              "style.css",
+              "app.js",
+              "manifest.json"
+            ],
+            "description": "One of the page's four files, with what file or search."
+          },
+          "start_line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "With what file and a path: the first line to read."
+          },
+          "end_line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "With what file and a path: the last line to read."
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "current",
+              "start"
+            ],
+            "description": "With what file and a path. current (the default): the file as it is now; start: as it was when the session opened."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "With what search: the text to find, exactly as written (case-sensitive; not a regular expression)."
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "gb_api",
+              "services",
+              "supabase",
+              "proxy",
+              "manifest",
+              "gbcontent"
+            ],
+            "description": "With what doc: gb_api (the gb object of the app runtime), services (external APIs, libraries, keys), supabase (shared backend tables), proxy (secret keys), manifest (the fields of manifest.json), gbcontent (the app's sections whose content a page can display, and how to read it)."
+          },
+          "doc_section": {
+            "type": "string",
+            "enum": [
+              "page_url",
+              "geolocation",
+              "native_bridge",
+              "audio"
+            ],
+            "description": "With what doc and topic gb_api, which is long: only that part of it. page_url (reading or sharing the address of the page), geolocation (the user's position), native_bridge (the camera, the photo and video library, the app's timezone, gb.request), audio (long-form audio and live streams, gb.audio.*)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "section",
+              "widget",
+              "web_plugin"
+            ],
+            "description": "With what app_pages: only the pages of this kind."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "With what app_pages: only the pages with this in their name."
+          },
+          "on_sale": {
+            "type": "boolean",
+            "description": "With what products: only the products on sale."
+          },
+          "keyword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Words to search for in the products (title, text, tags, brand): those matching any of them, the best matches first."
+          },
+          "shop_section": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Only the products of this shop section of the app, by its name."
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "price_asc",
+              "price_desc",
+              "alpha_asc",
+              "alpha_desc",
+              "position"
+            ],
+            "description": "By price or by name, or position: the order of the shop section. Without it, the newest first; with a keyword, the best matches first unless sorted by price or name."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "How many products, 8 when not given."
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Studio: read",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "studio_open_page",
+      "description": "Open a page for editing and get the session_id every other studio tool needs. The page has four files: index.html, style.css, app.js and manifest.json. One session per page at a time, the studio's own assistant included. A session ends after 30 minutes without a call, and keeps nothing. End it with studio_save, or with studio_close to drop the changes. On a navigation or section_list page, index.html holds the whole HTML document, and the answer adds instructions: that page's rules, which replace a section's. Read them before changing anything. When the app does not use Custom code on that page (another navigation mode, another list template), opening it is refused with the reason, and nothing is opened; so is opening it while the user publishes it from the studio: try again in a moment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The page_id studio_get (what editable_pages) returned: a section's id, navigation for the app's navigation, list-<section id> for a multilevel section's list."
+          }
+        },
+        "required": [
+          "page_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Studio: open page",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "studio_edit_file",
+      "description": "Change a file of the open page, in one of two ways. With old_text and new_text: replace one exact piece of text, which must appear exactly once in the file (copy it from studio_get, what file, without the line numbers, with enough surrounding lines to make it unique). With content: write the whole file, or add content at its end with append=true; replacing an existing large file is refused: change it with old_text and new_text. manifest.json must stay one valid JSON object (studio_get, what doc, topic manifest). Nothing is saved before studio_save.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The session_id studio_open_page returned."
+          },
+          "path": {
+            "type": "string",
+            "enum": [
+              "index.html",
+              "style.css",
+              "app.js",
+              "manifest.json"
+            ],
+            "description": "One of the page's four files."
+          },
+          "old_text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "With new_text: the exact text to replace, which must appear exactly once in the file. Copy it from studio_get (what file), without the line numbers."
+          },
+          "new_text": {
+            "type": "string",
+            "description": "With old_text: the text that replaces it."
+          },
+          "content": {
+            "type": "string",
+            "description": "Instead of old_text and new_text: the whole file, or what append adds at its end."
+          },
+          "append": {
+            "type": "boolean",
+            "description": "With content: add it at the end of the file."
+          }
+        },
+        "required": [
+          "session_id",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Studio: edit file",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "studio_run_checks",
+      "description": "Run every check studio_save will run on the open page (structure, manifest, security rules, links, API declarations, JavaScript syntax), without saving anything. Warnings do not block studio_save. On a page that had code, it also lists what changed since the version you started from, and the other pages of the app that read a table or a gb.storage key you changed. Can take up to 90 seconds.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The session_id studio_open_page returned."
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Studio: run checks",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "studio_save",
+      "description": "Save the open page as a new version and close the session. Runs the same checks as studio_run_checks; when they fail, nothing is saved and the errors come back to you. On a change, the first save that loses functions or element ids the request does not remove is refused once, with their names; so is the first save that changes a table or a gb.storage key other pages read, with those pages. Saving publishes the version, as a change made in the studio is published: a navigation's or a list's code is written in the back office, and the app shows the page after its next publication. The answer says whether the version was published (published) and, when it was not, why and what to do (publication): tell the user. Each API host the page calls is approved for the page by the save itself. A key never passes through here: when the page needs one the studio does not have, the save is refused and says where the user gives it. Shared tables the page declares and does not have yet, and columns it adds to them, are made by the save, without asking the user: for an app with no database yet it creates the app's database first, for a new page of an app on its own Supabase project it attaches the page to that project first (studio_get (what doc) topic supabase says which). A change to entries the user already has, or to who may read or add them, in the app's own Supabase project (a field's type changed, an access rule added or changed, a table rebuilt) is never made without the user: the save answers confirmation_needed with each change and its id; show the user each one, then call studio_save again with accepted_changes. A save can take a minute: a save_pending error means the save goes on; call studio_save again with the same session_id for its outcome.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The session_id studio_open_page returned."
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "For the user, in the user's language: one sentence saying what the page does or what changed."
+          },
+          "not_done": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "For the user, in the language of the request: what the request asked that the page does not do as asked. For example: sample data instead of the user's, data kept on each device instead of shared between users, a change made on this page instead of another, a version rebuilt instead of restored. Never what you did. Exactly \"\" when the page does all of it."
+          },
+          "accepted_changes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "maxItems": 20,
+            "uniqueItems": true,
+            "description": "The ids of the changes to the user's saved entries that the user accepted, from studio_save's confirmation_needed answer. Never an id the user did not accept."
+          },
+          "auto_accept": {
+            "type": "boolean",
+            "description": "true only when the user asked you to apply changes to their saved entries without asking each time: every such change of this save is made without being listed."
+          }
+        },
+        "required": [
+          "session_id",
+          "summary",
+          "not_done"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Studio: save page",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "studio_close",
+      "description": "Close the session without saving: its changes are dropped. studio_save closes the session itself.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The session_id studio_open_page returned."
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Studio: close session",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "members_get",
+      "title": "Read members",
+      "description": "Read the people who have an account in your app. The values of type are the kinds of records this app holds: prospects and subscriptions (active, expired, internal) on an app that sells subscriptions, users and groups on an app with a community. With type alone: one page of the list. With user_id (prospect) or subscription_id: one record. There is no search by name or email: read the pages until the person is found. Never guess an id. The answer gives ids, names, emails and dates; a refusal names the argument to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "group",
+              "prospect",
+              "active_subscription",
+              "expired_subscription",
+              "internal_subscription"
+            ],
+            "description": "What to read: the registered users, or the groups."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Type user: page of the list, starting at 1.",
+            "minimum": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "description": "Type user: users per page, 100 at most (default 100).",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "With type prospect: read that person.",
+            "minimum": 1
+          },
+          "subscription_id": {
+            "type": "integer",
+            "description": "With a subscription type: read that subscription. Required with type internal_subscription.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read members",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "bookings_get",
+      "title": "Read bookings",
+      "description": "Read the bookings of your app. type calendar: the booking calendars (what people book) with their ids and seats per slot. type session, with calendar_id: the booked sessions of a calendar from start_date to end_date, each with its date, times, seats left and attendees; the id of an attendee is the booking_id. type booking, with booking_id: one booking. type closing_day, with calendar_id: the days the calendar is closed, with their ids. To find the booking of a person, read the sessions of the day and look for the name among the attendees. A cancelled booking no longer exists. The answer gives ids, names, emails, dates and times; a refusal names the argument to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "calendar",
+              "session",
+              "booking",
+              "closing_day"
+            ],
+            "description": "What to read. session and closing_day need calendar_id; booking needs booking_id."
+          },
+          "calendar_id": {
+            "type": "integer",
+            "description": "Id of a calendar, read with type calendar. Required with type session and closing_day.",
+            "minimum": 1
+          },
+          "booking_id": {
+            "type": "integer",
+            "description": "With type booking: the booking to read (the id of an attendee in a session).",
+            "minimum": 1
+          },
+          "start_date": {
+            "type": "string",
+            "description": "With type session: first day to list, as YYYY-MM-DD. Default: today.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "end_date": {
+            "type": "string",
+            "description": "With type session: last day to list, as YYYY-MM-DD. Default: no limit.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "page": {
+            "type": "integer",
+            "description": "With type session and closing_day: page of the list, starting at 1.",
+            "minimum": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "description": "With type session and closing_day: rows per page, 100 at most (default 50).",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read bookings",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "bookings_add",
+      "title": "Close a day",
+      "description": "Close a day on a booking calendar by adding a closing day: nobody can book that day any more. This tool never cancels a booking. When people have already booked that day, the day is not closed and the answer gives their number (bookings_to_cancel, status confirmation_required) and the calendars concerned; cancelling them and closing the day is done by bookings_remove with type bookings_of_day and that number. On the calendar of the app's default owner, a closing day may apply to every calendar of the app. Not possible: creating or moving a booking, changing opening hours or slots. The answer gives the closing_day_id; a refusal names the field to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "closing_day"
+            ],
+            "description": "What to add: a closing day, the only thing that can be added to a calendar."
+          },
+          "calendar_id": {
+            "type": "integer",
+            "description": "The calendar to close, read with bookings_get (type calendar).",
+            "minimum": 1
+          },
+          "day": {
+            "type": "string",
+            "description": "The day to close, as YYYY-MM-DD; today or later.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "type",
+          "calendar_id",
+          "day"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Close a day",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "bookings_remove",
+      "title": "Cancel bookings or reopen a day",
+      "description": "Cancel bookings or reopen a day. type booking: cancel one booking by its booking_id; the seat is free again and the person is notified. type bookings_of_day: cancel every booking of one day on a calendar and close that day, each person being notified; bookings_to_cancel is required, the number of bookings bookings_add reported for that day, and nothing is cancelled when the day holds another number. type closing_day: remove a closing day by its closing_day_id, so the day can be booked again; the bookings cancelled when it was closed do not come back. On the calendar of the app's default owner, a closing day may apply to every calendar of the app. A cancellation cannot be undone. One gesture per call. The answer confirms what was cancelled or reopened; a refusal says why and nothing changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "booking",
+              "bookings_of_day",
+              "closing_day"
+            ],
+            "description": "What to remove: one booking, every booking of a day (the day is then closed), or a closing day."
+          },
+          "booking_id": {
+            "type": "integer",
+            "description": "Type booking, required: the booking to cancel (the id of an attendee in a session read with bookings_get).",
+            "minimum": 1
+          },
+          "calendar_id": {
+            "type": "integer",
+            "description": "Type bookings_of_day and closing_day, required: the calendar.",
+            "minimum": 1
+          },
+          "day": {
+            "type": "string",
+            "description": "Type bookings_of_day, required: the day whose bookings are cancelled, as YYYY-MM-DD.",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "bookings_to_cancel": {
+            "type": "integer",
+            "description": "Type bookings_of_day, required: how many bookings that day holds, as bookings_add (type closing_day) reported it in bookings_to_cancel. It proves the list was read: when the day holds another number, nothing is cancelled and the answer gives the current list.",
+            "minimum": 0
+          },
+          "closing_day_id": {
+            "type": "integer",
+            "description": "Type closing_day, required: the closing day to remove, read with bookings_get (type closing_day).",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Cancel bookings or reopen a day",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "members_add",
+      "title": "Give free access to a member",
+      "description": "Give a member an internal subscription: free access to the paid content of your app, until expiration_date. Pass the user_id of the person, read with members_get, and either expiration_date or unlimited true for access without end; nothing is given when neither is passed. The answer gives the subscription_id, needed later to change the date with members_change or to take the access back with members_remove. Not possible: creating a member account, a prospect or a paid subscription (people sign up and subscribe in the app). A refusal names the field to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "internal_subscription"
+            ],
+            "description": "What to add: an internal subscription, the only thing that can be added to a member."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "The person who receives the access, read with members_get.",
+            "minimum": 1
+          },
+          "expiration_date": {
+            "type": "string",
+            "description": "Last moment of the access, as YYYY-MM-DD, or YYYY-MM-DD HH:MM for a precise time, in the future. Required unless unlimited is true."
+          },
+          "unlimited": {
+            "type": "boolean",
+            "description": "true gives access without end, instead of expiration_date. Only when the user asked for it in so many words."
+          }
+        },
+        "required": [
+          "type",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Give free access to a member",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "members_change",
+      "title": "Change a member note or free access",
+      "description": "Change a member record of your app: the internal note of a prospect or of a subscription (active or expired), or the expiration date of an internal subscription (free access given by the app owner). The internal note is a private memo about the person, never shown in the app, and the same note whichever record of that person it is written through; internal_note replaces the whole note, so to add a line, read the current note with members_get and send the old text followed by the new. A prospect is given by user_id, a subscription by subscription_id. Not possible: changing a paid subscription (its dates belong to the store), a name or an email. The answer gives the record after the change; a refusal names the field to fix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "prospect",
+              "active_subscription",
+              "expired_subscription",
+              "internal_subscription"
+            ],
+            "description": "The kind of record to change, as it was read with members_get. prospect, active_subscription and expired_subscription take internal_note; internal_subscription takes expiration_date."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "Type prospect, required: the person.",
+            "minimum": 1
+          },
+          "subscription_id": {
+            "type": "integer",
+            "description": "The three subscription types, required: the subscription.",
+            "minimum": 1
+          },
+          "internal_note": {
+            "type": "string",
+            "description": "Types prospect, active_subscription and expired_subscription, required: the new note about the person, replacing the current one. An empty string clears it."
+          },
+          "expiration_date": {
+            "type": "string",
+            "description": "Type internal_subscription, required: its new expiration, as YYYY-MM-DD, or YYYY-MM-DD HH:MM for a precise time, in the future."
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Change a member note or free access",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "members_remove",
+      "title": "Take back free access",
+      "description": "Take back an internal subscription (free access given by the app owner): the member loses the access at once. Pass its subscription_id, kept from members_add or read with members_get in the active or expired list (platform internal). This cannot be undone: giving the access again takes a new members_add. Not possible: cancelling a paid subscription (the member does it in the store), deleting a member, a prospect or a note. The answer confirms what was taken back; a refusal says why and nothing changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "internal_subscription"
+            ],
+            "description": "What to remove: an internal subscription, the only thing that can be removed from a member."
+          },
+          "subscription_id": {
+            "type": "integer",
+            "description": "The internal subscription to take back.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "subscription_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Take back free access",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    }
+  ],
+  "resources": [],
+  "prompts": []
+}
