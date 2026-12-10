@@ -535,6 +535,13 @@ a{color:var(--gb-slate-2);text-decoration:underline;text-underline-offset:3px}
 .brand-txt{border-left:1px solid var(--line);padding-left:10px}
 
 /* Page de résultat simplifiée */
+.shot-screen{width:100%;max-width:360px;aspect-ratio:402/874;overflow-y:auto;border-radius:44px;box-shadow:var(--shadow-lg);background:#fff;scrollbar-width:none}
+.shot-screen::-webkit-scrollbar{display:none}
+.shot-screen img{display:block;width:100%}
+.shot-tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px;max-width:360px}
+.shot-tabs button{border:1px solid #B9D0E7;background:#fff;color:var(--ink);border-radius:600px;padding:6px 12px;font:600 12.5px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.shot-tabs button.on{background:var(--gb-slate-2);border-color:var(--gb-slate-2);color:#fff}
+
 .hint{color:var(--muted);margin:0}
 .err{color:var(--ko)}
 .client-grid{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:28px;align-items:start;margin-top:18px}
@@ -1422,9 +1429,18 @@ async function renderDeploy(start) {
       ${done ? `<button class="btn coral big" id="previewBtn" type="button">Ouvrir l'aperçu interactif</button>` : ""}
       <button class="btn ${done ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : "Créer mon app GoodBarber"}</button>
     </div>`;
-  shots.innerHTML = (done || replaced) && (d.shots || []).length
-    ? `${d.shots.length > 1 ? `<p class="hint" style="text-align:center;margin-bottom:8px">Faites défiler pour voir la suite de l'accueil →</p>` : ""}<div class="shots">${d.shots.map(f => `<img src="/api/runs/${encodeURIComponent(id)}/files/${esc(f)}?v=${Date.now()}" alt="Aperçu de l'app GoodBarber">`).join("")}</div>`
-    : `<div class="shot-empty">${busy ? '<span class="spin"></span><p>Création de votre app…</p>' : "<p>L'aperçu de votre app GoodBarber apparaîtra ici.</p>"}</div>`;
+  // captures du vrai rendu GoodBarber : un onglet par rubrique (ancien format : liste de fichiers = accueil)
+  const groups = (d.shots || []).map(g => typeof g === "string" ? {label: "Accueil", files: [g]} : g)
+    .reduce((acc, g) => { const last = acc[acc.length - 1]; if (last && last.label === g.label) last.files.push(...g.files); else acc.push({...g}); return acc; }, []);
+  if ((done || replaced) && groups.length) {
+    state.shotTab = Math.min(state.shotTab || 0, groups.length - 1);
+    const g = groups[state.shotTab], v = Date.now();
+    shots.innerHTML = `<div class="shot-screen">${g.files.map(f => `<img src="/api/runs/${encodeURIComponent(id)}/files/${esc(f)}?v=${v}" alt="${esc(g.label)} — app GoodBarber">`).join("")}</div>
+      <div class="shot-tabs">${groups.map((x, i) => `<button type="button" class="${i === state.shotTab ? "on" : ""}" data-shot="${i}">${esc(x.label)}</button>`).join("")}</div>`;
+    $$("[data-shot]").forEach(btn => btn.onclick = () => { state.shotTab = +btn.dataset.shot; renderDeploy(); });
+  } else {
+    shots.innerHTML = `<div class="shot-empty">${busy ? '<span class="spin"></span><p>Création de votre app…</p>' : "<p>L'aperçu de votre app GoodBarber apparaîtra ici.</p>"}</div>`;
+  }
   $("#deployBtn").onclick = () => { if (!done || confirm("Recréer l'app à partir de cette analyse ?")) renderDeploy(true); };
   const pb = $("#previewBtn");
   if (pb) pb.onclick = async () => {

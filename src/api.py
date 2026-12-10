@@ -379,14 +379,27 @@ async def _deploy(run_id: str) -> None:
                 m = re.search(r"https://\S+", info.get("raw", "") if isinstance(info, dict) else str(info))
                 preview = m.group(0) if m else None
             if code == 0 and report.exists():
-                shots: list[str] = []
-                if preview:  # captures du vrai rendu GoodBarber (l'aperçu ne peut pas être intégré : X-Frame DENY)
+                shots: list[dict[str, Any]] = []
+                if preview:  # captures du vrai rendu GoodBarber, accueil puis chaque rubrique (X-Frame DENY)
                     _write_deploy(run_id, state="running", step="Captures de l'aperçu GoodBarber…")
-                    cap = await asyncio.create_subprocess_exec(
-                        sys.executable, "src/deployer/preview_shots.py", preview, str(d / "preview"),
+                    links = await asyncio.create_subprocess_exec(
+                        sys.executable, "src/deployer/from_scraping.py", "--preview-pages",
                         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+                    out, _ = await links.communicate()
+                    try:
+                        pages = json.loads(out.decode().strip().splitlines()[-1])
+                    except (ValueError, IndexError):
+                        pages = [{"label": "Accueil", "url": preview}]
+                    (d / "preview_pages.json").write_text(json.dumps(pages, ensure_ascii=False), encoding="utf-8")
+                    cap = await asyncio.create_subprocess_exec(
+                        sys.executable, "src/deployer/preview_shots.py", "--pages", str(d / "preview_pages.json"),
+                        str(d / "preview"), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
                     out, _ = await cap.communicate()
-                    shots = [f"preview/{Path(x).name}" for x in out.decode().split() if x.endswith(".png")]
+                    try:
+                        shots = [{"label": x["label"], "files": [f"preview/{f}" for f in x["files"]]}
+                                 for x in json.loads(out.decode().strip().splitlines()[-1])]
+                    except (ValueError, IndexError, KeyError):
+                        shots = []
                 _write_deploy(run_id, state="done", preview=preview, shots=shots)
                 _CURRENT_APP.write_text(run_id, encoding="utf-8")
             else:

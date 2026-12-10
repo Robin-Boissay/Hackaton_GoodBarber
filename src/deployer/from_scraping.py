@@ -312,7 +312,50 @@ async def preview() -> str | None:
     return m.group(0) if m else None
 
 
+async def preview_pages() -> list[dict[str, str]]:
+    """Liens d'aperçu de l'accueil puis de chaque rubrique du menu : [{"label", "url"}]."""
+    import json as _json
+    import os
+
+    from mcp import Client, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    from orchestrator import MCP_SERVER_URL
+
+    def url_of(res) -> str | None:
+        m = re.search(r"https://\S+", res.content[0].text if res.content else "")
+        return m.group(0) if m else None
+
+    npx = "npx.cmd" if os.name == "nt" else "npx"
+    out: list[dict[str, str]] = []
+    async with Client(stdio_client(StdioServerParameters(command=npx, args=["-y", "mcp-remote", MCP_SERVER_URL]))) as c:
+        app = await c.call_tool("myapp_get_app", {})
+        try:
+            state = _json.loads(app.content[0].text)
+        except (ValueError, IndexError, AttributeError):
+            state = {}
+        pages = {str(p.get("id")): p for p in state.get("pages", [])}
+        # sans page, GoodBarber montre la dernière page consultée : on nomme l'accueil explicitement
+        home = next((pid for pid, p in pages.items() if p.get("type") == "home"), None)
+        targets = [("Accueil", home)]
+        for zone in ((state.get("menu") or {}).get("zones") or {}).values():
+            for it in zone if isinstance(zone, list) else []:
+                page = pages.get(str(it.get("page")))
+                if it.get("type") == "link" and page and page.get("type") != "home":
+                    targets.append((it.get("label") or page.get("name"), str(it["page"])))
+        for label, page_id in targets:
+            args = {"device": "phone", **({"page": page_id} if page_id else {})}
+            if url := url_of(await c.call_tool("myapp_get_preview", args)):
+                out.append({"label": label, "url": url})
+    return out
+
+
 def main() -> None:
+    if sys.argv[1:] == ["--preview-pages"]:
+        import json as _json
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        print(_json.dumps(asyncio.run(preview_pages()), ensure_ascii=False))
+        return
     if sys.argv[1:] == ["--preview"]:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         print(asyncio.run(preview()) or "")
