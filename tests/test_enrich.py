@@ -132,3 +132,22 @@ def test_former_brand_colour_becomes_accent(tmp_path: Path) -> None:
         url="https://u", colors=[ColorSample(hex="#ff5722", role="button", weight=18.6)]))
     apply_enrichment(bp, CollectedBundle(query_label="U"), res)
     assert (bp.visual_identity.primary_color, bp.visual_identity.secondary_color) == ("#FF5722", "#4E61A0")
+
+
+def test_goodbarber_like_site(tmp_path: Path) -> None:
+    """goodbarber.com : boutons saumon peints en ::before, titres bleu-gris, liens bleus, lien par défaut #0000EE."""
+    from src.enrich.visual import summarize
+    from src.models.blueprint import AppBlueprint
+    raw = {"header_bg": "rgb(255, 255, 255)", "heading_color": "rgb(28, 42, 57)", "body_bg": "rgb(255, 255, 255)",
+           "text_color": "rgb(63, 73, 96)", "heading_font": "Jakarta", "body_font": "Jakarta", "accents": [],
+           "buttons": [{"bg": "rgb(254, 108, 117)", "color": "#fff", "border": "", "borderw": 0, "radius": "999px"}] * 2,
+           "links": ["rgb(0, 0, 238)"] * 24 + ["rgb(0, 103, 146)"] * 8}
+    d = summarize(raw, "https://www.goodbarber.com")
+    assert "#0000ee" not in [c.hex for c in d.colors]  # couleur par défaut du navigateur
+    bp = AppBlueprint.model_validate({
+        "app_name": "GoodBarber", "entity_type": "entreprise", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#FFB421", "secondary_color": "#8C83F0", "background_color": "#FFFFFF",
+                            "text_color": "#111111", "provenance": {"origin": "collected", "source_urls": ["https://x"]}}})
+    apply_enrichment(bp, CollectedBundle(query_label="GoodBarber"), EnrichmentResult(out_dir=str(tmp_path), design=d))
+    assert (bp.visual_identity.primary_color, bp.visual_identity.secondary_color) == ("#FE6C75", "#1C2A39")

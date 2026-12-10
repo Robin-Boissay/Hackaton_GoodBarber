@@ -112,8 +112,16 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
                            None) if real_logo else None
         promoted = before.upper() if vi.primary_color != before.upper() and _vivid(before) \
             and distance(before, vi.primary_color) > 0.3 else None
+        # 2e couleur mesurée assez présente (titres, liens…) : vue sur la page, donc avant le CSS ou le logo
+        # les titres portent davantage la marque que les liens (souvent ceux du pied de page)
+        role_rank = {"header": 0, "button": 1, "heading": 2, "accent": 3, "link": 4}
+        ranked = sorted((c for c in vivid if c.weight >= 2), key=lambda c: (role_rank.get(c.role, 5), -c.weight))
+        measured_accent = next((c.hex.upper() for c in ranked
+                                if distance(c.hex, vi.primary_color) > 0.3), None) if strong else None
         if strong_accent:
             vi.secondary_color = strong_accent
+        elif measured_accent:
+            vi.secondary_color = measured_accent
         elif promoted:  # la couleur de marque de la passe rapide (logo, thème) devient l'accent
             vi.secondary_color = promoted
         elif logo_accent:  # couleurs du vrai logo (ex. olive des montagnes du bandeau) plutôt que du CSS

@@ -38,6 +38,24 @@ MEASURE_JS = r"""
      bg: cs(b).backgroundColor, color: cs(b).color, border: cs(b).borderTopColor,
      borderw: parseFloat(cs(b).borderTopWidth) || 0, radius: cs(b).borderTopLeftRadius,
      text: (b.innerText || '').trim().slice(0, 30) }));
+  // Liens stylés en boutons (ex. « Create an app ») : le fond peut être sur l'élément, sur un pseudo-élément
+  // ::before / ::after (boutons animés) ou sur un enfant qui le remplit.
+  const paint = e => {
+    for (const s of [cs(e), getComputedStyle(e, '::before'), getComputedStyle(e, '::after')]) {
+      if (solid(s.backgroundColor)) return [s.backgroundColor, s.borderTopLeftRadius];
+    }
+    const r = e.getBoundingClientRect();
+    for (const c of e.querySelectorAll('*')) {
+      const cr = c.getBoundingClientRect(), s = cs(c);
+      if (solid(s.backgroundColor) && cr.width * cr.height > 0.6 * r.width * r.height) return [s.backgroundColor, s.borderTopLeftRadius];
+    }
+    return null;
+  };
+  const filled = [...document.querySelectorAll('a, button, [class*=cta], [class*=btn]')].filter(visible)
+                   .filter(e => { const r = e.getBoundingClientRect(); return r.width < 500 && r.height < 120 && r.height > 20; })
+                   .map(e => [e, paint(e)]).filter(([, p]) => p).slice(0, 40)
+                   .map(([b, p]) => ({ bg: p[0], color: cs(b).color, border: cs(b).borderTopColor, borderw: 0,
+                     radius: p[1], text: (b.innerText || '').trim().slice(0, 30) }));
   const links = [...document.querySelectorAll('main a, article a, section a, p a')].filter(visible)
                    .slice(0, 60).map(a => cs(a).color);
   const accents = [...document.querySelectorAll('section, footer, .hero, [class*=banner], [class*=highlight]')]
@@ -58,7 +76,7 @@ MEASURE_JS = r"""
     body_bg: effBg(document.body), text_color: cs(p || document.body).color,
     heading_font: h ? cs(h).fontFamily : null, heading_color: h ? cs(h).color : null,
     body_font: cs(p || document.body).fontFamily,
-    buttons, links, accents, images: imgs.concat(bgs),
+    buttons: buttons.concat(filled), links, accents, images: imgs.concat(bgs),
   };
 }
 """
@@ -97,12 +115,16 @@ def _radius(values: list[str]) -> int | None:
     return int(min(px[len(px) // 2], 999))  # médiane ; 999 = « pilule »
 
 
+# couleurs par défaut des navigateurs (liens sans style, liens visités) : jamais une couleur de marque
+UA_DEFAULT_COLORS = {"#0000ee", "#551a8b", "#0000ff", "#ee0000", "#800080", "#0066cc", "#1a0dab", "#660099"}
+
+
 def summarize(raw: dict, url: str) -> DesignSample:
     weights: dict[tuple[str, str], float] = defaultdict(float)
 
     def add(color: str | None, role: str, w: float = 1.0):
         h = rgb_to_hex(color)
-        if h and not is_neutral(h):
+        if h and not is_neutral(h) and h not in UA_DEFAULT_COLORS:
             weights[(h, role)] += ROLE_WEIGHT[role] * w
 
     add(raw.get("header_bg"), "header", 2)
