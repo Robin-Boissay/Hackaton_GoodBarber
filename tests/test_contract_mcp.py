@@ -196,3 +196,34 @@ def test_v110_reference_payload_and_from_scraping_convert() -> None:
     assert converted["identity"]["app_name"] == "Chez Papa Corte"
     assert converted["visual_identity"]["primary_hex"] == "#0F4C5C"
     assert converted["visual_identity"]["secondary_hex"] == "#E36414"
+
+
+@pytest.mark.asyncio
+async def test_export_keeps_every_social_network() -> None:
+    """YouTube, TikTok, X… arrivent jusqu'au constructeur (bloc « Suivez-nous »), un lien par réseau."""
+    bundle = _bundle()
+    bundle.social_links = {"instagram": "https://www.instagram.com/ucaffe", "youtube": "https://www.youtube.com/@ucaffe",
+                           "tiktok": "https://www.tiktok.com/@ucaffe", "x": "https://x.com/ucaffe",
+                           "twitter": "https://twitter.com/ucaffe", "facebook": ""}
+    bp, bundle, _ = await run_data_pipeline(InputQuery(name="U Caffè"), offline_bundle=bundle)
+    payload = blueprint_to_goodbarber_payload(bp, bundle)
+    assert validate_against_contract(payload)["ok"]
+    links = payload.to_mcp_dict()["identity"]["social_links"]
+    names = [s["name"] for s in links]
+    assert {"Instagram", "YouTube", "TikTok", "X"} <= set(names)
+    assert len(names) == len(set(names))  # x + twitter : un seul « X »
+    assert all(s["url"].startswith("https://") for s in links)
+
+
+def test_legacy_chain_keeps_tiktok_and_youtube() -> None:
+    from src.deployer.from_scraping import convert
+
+    data = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    data["identity"].update(app_name="U Caffè", sector="restaurant")
+    out, notes = convert(data, {"visual_identity": {}, "sections": [], "social_links": {
+        "tiktok": "https://www.tiktok.com/@ucaffe", "youtube": "https://www.youtube.com/@ucaffe"}})
+    links = out["social_and_links"]
+    assert {"type": "tiktok_link", "name": "TikTok", "url": "https://www.tiktok.com/@ucaffe"} in links["socials"]
+    yt = [l for l in links["external_links"] if l["url"] == "https://www.youtube.com/@ucaffe"]
+    assert yt and yt[0]["name"] == "Chaîne YouTube" and yt[0]["description"] == "Voir sur YouTube"
+    assert not any("non repris" in n for n in notes)

@@ -71,6 +71,13 @@ class Contact(Strict):
     opening_hours: str | None = None
 
 
+class SocialLink(Strict):
+    """Réseau du client (extension optionnelle du contrat : bloc « Suivez-nous » du constructeur)."""
+
+    name: str = Field(min_length=1)
+    url: str = Field(pattern=r"^https?://")
+
+
 class Identity(Strict):
     app_name: str = Field(min_length=1, max_length=30)
     sector: Sector
@@ -78,6 +85,7 @@ class Identity(Strict):
     website: str | None = None
     contact: Contact = Field(default_factory=Contact)
     about_blocks: list[AboutBlock] = Field(min_length=1)
+    social_links: list[SocialLink] = Field(default_factory=list)
 
 
 class VisualHeader(Strict):

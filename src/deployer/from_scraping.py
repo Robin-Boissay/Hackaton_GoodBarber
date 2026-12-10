@@ -21,7 +21,11 @@ import sys
 from pathlib import Path
 
 SOCIAL_TYPES = {"instagram": ("instagram_link", "Instagram"), "facebook": ("facebook_link", "Facebook"),
-                "x": ("x_link", "X (Twitter)"), "twitter": ("x_link", "X (Twitter)")}
+                "x": ("x_link", "X (Twitter)"), "twitter": ("x_link", "X (Twitter)"),
+                "tiktok": ("tiktok_link", "TikTok"), "threads": ("threads_link", "Threads"),
+                "whatsapp": ("whatsapp_link", "WhatsApp")}
+# réseaux sans type de lien social GoodBarber : repris en tuile « lien externe »
+EXTERNAL_SOCIALS = {"youtube": "Chaîne YouTube", "linkedin": "LinkedIn", "pinterest": "Pinterest"}
 DEFAULT_TITLES = {"articles": "Actualités", "events": "Agenda", "places": "Nous trouver", "photos": "Galerie"}
 OUR_SECTION_TYPE = {"articles": "articles", "events": "events", "places": "map", "photos": "gallery"}
 
@@ -182,17 +186,21 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     if logo:
         identity["logo_url"] = logo  # orchestrator.py lit identity.logo_url
 
-    socials = []
+    socials, external_socials = [], []
     for platform, url in (blueprint.get("social_links") or {}).items():
         if platform in SOCIAL_TYPES and url:
             typ, name = SOCIAL_TYPES[platform]
             socials.append({"type": typ, "name": name, "url": url})
-        else:
+        elif platform in EXTERNAL_SOCIALS and url:
+            external_socials.append({"name": EXTERNAL_SOCIALS[platform], "url": url,
+                                     "description": f"Voir sur {EXTERNAL_SOCIALS[platform].split()[-1]}"})
+        elif url:
             notes.append(f"réseau « {platform} » non repris (type de page GoodBarber inconnu ici)")
     external = []
     site = id_in.get("website") or (blueprint.get("contact") or {}).get("website")
     if site:
         external.append({"name": "Site officiel", "url": site})
+    external += external_socials
 
     # Contenus : même forme que la nôtre ; on retire ce que GoodBarber refuserait
     contents_in = payload.get("contents", {})

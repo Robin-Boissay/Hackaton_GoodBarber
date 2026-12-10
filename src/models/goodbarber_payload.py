@@ -58,6 +58,13 @@ class GoodBarberContact(BaseModel):
     opening_hours: Optional[str] = None
 
 
+class SocialLink(BaseModel):
+    """Lien vers un réseau (bloc « Suivez-nous » de la page de présentation)."""
+
+    name: str
+    url: str
+
+
 class GoodBarberIdentity(BaseModel):
     app_name: str = Field(max_length=30)
     sector: SectorType
@@ -65,6 +72,7 @@ class GoodBarberIdentity(BaseModel):
     website: Optional[str] = None
     contact: GoodBarberContact = Field(default_factory=GoodBarberContact)
     about_blocks: list[AboutBlock] = Field(default_factory=list)
+    social_links: list[SocialLink] = Field(default_factory=list)
 
 
 class VisualHeader(BaseModel):
@@ -242,13 +250,19 @@ class GoodBarberPayload(BaseModel):
     contents: GoodBarberContents
     telemetry: GoodBarberTelemetry
 
+    def _identity_dict(self) -> dict[str, Any]:
+        out = self.identity.model_dump(by_alias=True, exclude_none=False)
+        if not out.get("social_links"):
+            out.pop("social_links", None)  # champ optionnel : absent plutôt que liste vide
+        return out
+
     def to_mcp_dict(self) -> dict[str, Any]:
         """Sérialise au format MCP v1.1.0 exact : clés null conservées dans identity/visual_identity/design_overrides,
         champs optionnels absents omis dans contents (ex. website/caption non renseignés)."""
         return {
             "schema_version": self.schema_version,
             "execution_id": self.execution_id,
-            "identity": self.identity.model_dump(by_alias=True, exclude_none=False),
+            "identity": self._identity_dict(),
             "visual_identity": self.visual_identity.model_dump(by_alias=True, exclude_none=False),
             "design_brief": self.design_brief,
             "design_overrides": self.design_overrides.model_dump(by_alias=True, exclude_none=False),

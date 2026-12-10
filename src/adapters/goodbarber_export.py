@@ -35,6 +35,7 @@ from src.models.goodbarber_payload import (
     SectionDesignOverride,
     SectionOverrideKey,
     SectorType,
+    SocialLink,
     SourceConsulted,
     TextBlock,
     VisualButtons,
@@ -210,6 +211,26 @@ def _visual_source_label(blueprint: AppBlueprint, bundle: CollectedBundle, logo_
     else:
         color_part = "couleurs : proposées (thème)"
     return f"{logo_part} ; {color_part}"
+
+
+_SOCIAL_NAMES = {
+    "instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube", "tiktok": "TikTok",
+    "linkedin": "LinkedIn", "x": "X", "twitter": "X", "threads": "Threads", "pinterest": "Pinterest",
+    "whatsapp": "WhatsApp",
+}
+
+
+def _social_links(blueprint: AppBlueprint, bundle: CollectedBundle) -> list[SocialLink]:
+    """Réseaux du client (YouTube, TikTok, X… compris), un lien par réseau, adresses http(s) seulement."""
+    merged = {**dict(bundle.social_links or {}), **dict(blueprint.social_links or {})}
+    out: dict[str, SocialLink] = {}
+    for key, url in merged.items():
+        url = (url or "").strip()
+        if not url.startswith(("http://", "https://")):
+            continue
+        name = _SOCIAL_NAMES.get(str(key).lower().strip(), str(key).strip().capitalize() or "Lien")
+        out.setdefault(name, SocialLink(name=name, url=url))
+    return list(out.values())
 
 
 def blueprint_to_goodbarber_payload(
@@ -498,6 +519,7 @@ def blueprint_to_goodbarber_payload(
             website=website,
             contact=contact,
             about_blocks=about_blocks,
+            social_links=_social_links(blueprint, bundle),
         ),
         visual_identity=vi,
         design_brief=None,

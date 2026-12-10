@@ -205,7 +205,7 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
         links: list[tuple[str, str, str, dict[str, str]]] = []  # titre, description, icône, cible
         for lnk in cfg.get("external_links", []):
             if lnk.get("url"):
-                links.append((lnk.get("name", "Site officiel")[:30], "Voir le site", "globe", {"url": lnk["url"]}))
+                links.append((lnk.get("name", "Site officiel")[:30], lnk.get("description") or "Voir le site", "globe", {"url": lnk["url"]}))
         if contact.get("phone"):
             links.append(("Appeler", _pretty_phone(contact["phone"]), "phone", {"phone": contact["phone"]}))
         if contact.get("email"):

@@ -186,6 +186,27 @@
               }
             ]
           }
+        },
+        "social_links": {
+          "type": "array",
+          "description": "réseaux du client : bloc « Suivez-nous »",
+          "items": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
