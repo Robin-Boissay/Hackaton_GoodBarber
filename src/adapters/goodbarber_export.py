@@ -217,14 +217,14 @@ def _readable_titles(articles: list[GoodBarberArticle], places: list[GoodBarberP
                      app_name: str, warnings: list[str] | None) -> list[GoodBarberArticle]:
     """Mêmes règles que le constructeur (deployer/titles.py), dès l'export : l'interface, le JSON et les
     deux chaînes d'envoi montrent les mêmes titres. Pages utilitaires et doublons d'articles écartés."""
-    from src.deployer.titles import UTILITY_PAGE, tidy_title
+    from src.deployer.titles import is_utility_page, tidy_title
 
     kept: list[GoodBarberArticle] = []
     seen: set[str] = set()
     dropped = 0
     for a in articles:
         t = tidy_title(a.title, app_name, a.summary)
-        if UTILITY_PAGE.search(a.title) or not t or t.lower() in seen:
+        if is_utility_page(a.title) or not t or t.lower() in seen:
             dropped += 1
             continue
         seen.add(t.lower())

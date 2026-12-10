@@ -42,3 +42,13 @@ def test_tidy_contents_drops_utility_pages_and_duplicates_keeps_photos() -> None
     assert [a["title"] for a in out["articles"]] == ["Boutique", "Escale à Bastia"]
     assert len(out["photos"]) == 3  # une photo sans titre ou en double reste une photo
     assert any("écarté" in n for n in notes)
+
+
+def test_utility_pages_vs_ordinary_articles() -> None:
+    from src.deployer.titles import is_utility_page
+
+    for t in ("Mentions légales - Corsica Ferries", "Politique de confidentialité", "Panier", "Connexion",
+              "Cookies - U Caffè", "CGV", "Erreur 404"):
+        assert is_utility_page(t), t
+    for t in ("Nos cookies maison", "Connexion wifi à bord", "Le panier du marché", "Mon compte rendu de rando"):
+        assert not is_utility_page(t), t

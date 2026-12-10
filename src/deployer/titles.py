@@ -16,12 +16,22 @@ from typing import Any
 
 GENERIC_TITLES = {"page du site", "accueil", "home", "blog", "actualités", "actualites", "news", "page",
                   "sans titre", "untitled", "article", "publication", "post"}
-# Pages utilitaires d'un site : sans intérêt comme contenu d'une app vitrine
-UTILITY_PAGE = re.compile(
-    r"\b(mentions l[ée]gales|politique de confidentialit[ée]|confidentialit[ée]|cookies?|cgv|cgu|"
-    r"conditions g[ée]n[ée]rales|plan du site|sitemap|connexion|se connecter|mon compte|panier|"
-    r"legal notice|privacy policy|terms of (use|service)|page (introuvable|non trouv[ée]e)|erreur 404|404)\b",
-    re.I)
+# Pages utilitaires d'un site : sans intérêt comme contenu d'une app vitrine.
+# Termes sans ambiguïté : reconnus n'importe où dans le titre (« Mentions légales - Corsica Ferries »).
+_UTILITY_ANYWHERE = re.compile(
+    r"\b(mentions l[ée]gales|politique de confidentialit[ée]|politique (des|de) cookies|gestion des cookies|"
+    r"conditions g[ée]n[ée]rales|cgv|cgu|plan du site|sitemap|legal notice|privacy policy|"
+    r"terms of (use|service)|page (introuvable|non trouv[ée]e)|erreur 404)\b", re.I)
+# Mots courants (« Nos cookies maison », « Connexion wifi à bord ») : seulement s'ils sont tout le titre.
+_UTILITY_ALONE = re.compile(
+    r"^(cookies?|confidentialit[ée]|connexion|se connecter|mon compte|panier|404|login|cart|my account)$", re.I)
+
+
+def is_utility_page(title: str | None) -> bool:
+    """Mentions légales, panier, connexion… : page technique du site, pas un contenu pour l'app."""
+    raw = re.sub(r"\s+", " ", str(title or "")).strip()
+    head = _SEP.split(raw)[0].strip(" :;,.!") if raw else ""
+    return bool(_UTILITY_ANYWHERE.search(raw) or _UTILITY_ALONE.match(head))
 _SEP = re.compile(r"\s+[-|–—•·]\s+")
 # U+FE0F (sélecteur de présentation emoji) resté seul quand l'emoji a été retiré par la collecte
 _ORPHAN_VS16 = re.compile(r"(?<![←-⯿　-〿\U0001F000-\U0001FAFF©®‼-㊙])️")
@@ -96,7 +106,7 @@ def tidy_contents(contents: dict[str, list[dict[str, Any]]], app_name: str) -> t
             if not isinstance(it, dict):
                 continue
             raw = str(it.get("title") or "")
-            if key != "photos" and UTILITY_PAGE.search(raw):
+            if key != "photos" and is_utility_page(raw):
                 dropped.append(raw)
                 continue
             t = tidy_title(raw, app_name, it.get("summary") or it.get("description"))
