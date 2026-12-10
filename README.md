@@ -4,6 +4,52 @@ Système réutilisable de **collecte multi-sources, analyse IA, extraction d'ide
 
 ---
 
+## 0. Démarrage rapide (de l'analyse à l'app GoodBarber)
+
+**Prérequis** : Python 3.11+ (testé en 3.14), **Node.js** (la connexion MCP passe par `npx mcp-remote`),
+Chromium de Playwright (captures et enrichissement).
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/playwright install chromium
+cp .env.example .env          # puis renseigner au moins MCP_SERVER_URL et GEMINI_API_KEY
+```
+
+`.env` (jamais versionné) — l'essentiel :
+
+| Variable | Rôle |
+|---|---|
+| `MCP_SERVER_URL` | serveur MCP de **l'app GoodBarber cible** : `https://mcp.goodbarber.dev/v2/<APP_ID>/mcp`. Chaque envoi **écrase** cette app. |
+| `GEMINI_API_KEY` | collecte + plan de conception. Sans clé : mode heuristique local (`LLM_PROVIDER=none`). |
+| `DEPLOYER` | `builder` (défaut : `src/deployer/ai_app_builder.py`) ou `legacy` (ancienne chaîne `from_scraping.py` + `scraping_orchestrator.py`). |
+| `PUBLIC_BASE_URL` | adresse publique du serveur si les images locales doivent être téléchargées par GoodBarber (sinon elles sont intégrées en data URI à l'envoi). |
+
+Au premier envoi, `mcp-remote` ouvre une fenêtre de connexion au compte GoodBarber (jeton gardé ensuite
+dans `~/.mcp-auth`).
+
+**Lancer l'interface** :
+
+```bash
+.venv/bin/uvicorn src.api:app --port 8000      # http://localhost:8000
+DEPLOYER=legacy .venv/bin/uvicorn src.api:app --port 8000   # avec l'ancienne chaîne d'envoi
+```
+
+Parcours : saisir le client → **Créer mon app →** (analyse : collecte rapide, puis enrichissement en arrière-plan) →
+sur la page de résultat, **Créer mon app GoodBarber** (≈ 3 min : identité, rubriques, contenus, accueil, vérification des
+contrastes, puis une capture par rubrique) → **Tester l'app (fenêtre téléphone)** ouvre l'aperçu GoodBarber dans une fenêtre
+au format téléphone (l'aperçu refuse d'être affiché dans un cadre). Les analyses sont dans
+`output/runs/<id>/` ; l'app installée est notée dans `output/runs/current_app.txt`.
+
+Réglages du constructeur (facultatifs, `1` par défaut) : `TIDY_TITLES=0` garde les titres collectés tels
+quels ; `ILLUSTRATE=0` n'ajoute pas de photo du client aux contenus qui n'en ont pas ; `AI_LABEL=0` retire
+la mention « rédigé avec l'aide de l'IA » ; `HEADER_USE_LOGO=1` met le logo dans l'en-tête.
+Détails du constructeur : [`src/deployer/README.md`](src/deployer/README.md).
+
+**Tests** (aucun appel réseau, indépendants du `.env`) : `.venv/bin/python -m pytest -q`
+
+---
+
 ## 1. Publics cibles (Personas)
 
 Cet outil s'adresse à toute organisation ou personnalité dont la présence en ligne est dispersée sur plusieurs supports mais qui manque de temps ou de compétences techniques pour créer une application mobile :
@@ -141,5 +187,9 @@ Tout le contrat de sortie est centralisé dans [`src/models/blueprint.py`](src/m
 ## 6. Tests
 
 ```bash
-.venv/bin/pytest -v
+.venv/bin/python -m pytest -q
 ```
+
+`tests/conftest.py` force `LLM_PROVIDER=none` et vide les clés d'API : les tests n'appellent ni Gemini
+ni la recherche web, quel que soit le `.env`. L'envoi vers GoodBarber est testé avec des sous-processus
+simulés (`tests/test_deploy.py`) ; `preview_shots.py` est testé dans Chromium sur une page locale.
