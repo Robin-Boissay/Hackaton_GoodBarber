@@ -213,6 +213,31 @@ def _visual_source_label(blueprint: AppBlueprint, bundle: CollectedBundle, logo_
     return f"{logo_part} ; {color_part}"
 
 
+def _readable_titles(articles: list[GoodBarberArticle], places: list[GoodBarberPlace], photos: list[GoodBarberPhoto],
+                     app_name: str, warnings: list[str] | None) -> list[GoodBarberArticle]:
+    """Mêmes règles que le constructeur (deployer/titles.py), dès l'export : l'interface, le JSON et les
+    deux chaînes d'envoi montrent les mêmes titres. Pages utilitaires et doublons d'articles écartés."""
+    from src.deployer.titles import UTILITY_PAGE, tidy_title
+
+    kept: list[GoodBarberArticle] = []
+    seen: set[str] = set()
+    dropped = 0
+    for a in articles:
+        t = tidy_title(a.title, app_name, a.summary)
+        if UTILITY_PAGE.search(a.title) or not t or t.lower() in seen:
+            dropped += 1
+            continue
+        seen.add(t.lower())
+        kept.append(a.model_copy(update={"title": t[:250]}))
+    for p in places:
+        p.title = tidy_title(p.title, app_name, getattr(p, "summary", None)) or p.title
+    for ph in photos:
+        ph.title = tidy_title(ph.title, app_name) or ph.title
+    if dropped and warnings is not None:
+        warnings.append(f"{dropped} article(s) écarté(s) : page utilitaire (mentions légales…) ou doublon")
+    return kept
+
+
 _SOCIAL_NAMES = {
     "instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube", "tiktok": "TikTok",
     "linkedin": "LinkedIn", "x": "X", "twitter": "X", "threads": "Threads", "pinterest": "Pinterest",
@@ -478,6 +503,7 @@ def blueprint_to_goodbarber_payload(
         ),
     )
 
+    articles = _readable_titles(articles, places, photos, app_name_30, warnings)
     contents = GoodBarberContents(
         articles=articles[:15],
         events=events[:10],

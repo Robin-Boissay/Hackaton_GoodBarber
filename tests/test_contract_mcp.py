@@ -227,3 +227,19 @@ def test_legacy_chain_keeps_tiktok_and_youtube() -> None:
     yt = [l for l in links["external_links"] if l["url"] == "https://www.youtube.com/@ucaffe"]
     assert yt and yt[0]["name"] == "Chaîne YouTube" and yt[0]["description"] == "Voir sur YouTube"
     assert not any("non repris" in n for n in notes)
+
+
+def test_export_titles_match_the_app() -> None:
+    """Le JSON exporté (et donc l'interface) porte déjà les titres que l'app affichera."""
+    from src.adapters.goodbarber_export import _readable_titles
+    from src.models.goodbarber_payload import GoodBarberArticle, GoodBarberPlace
+
+    arts = [GoodBarberArticle(title=t, provenance="collected") for t in
+            ("Mentions légales - U Caffè", "Carte d'hiver - U Caffè", "CARTE D'HIVER", "Soirée jazz")]
+    place = GoodBarberPlace(title="Nous trouver — U Caffè", address="Cours Paoli, Corte", latitude=42.3, longitude=9.15,
+                            provenance="collected")
+    warnings: list[str] = []
+    out = _readable_titles(arts, [place], [], "U Caffè", warnings)
+    assert [a.title for a in out] == ["Carte d'hiver", "Soirée jazz"]
+    assert place.title == "Nous trouver"
+    assert warnings and "écarté" in warnings[0]
