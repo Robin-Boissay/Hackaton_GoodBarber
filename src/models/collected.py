@@ -31,6 +31,8 @@ class CollectedSource(BaseModel):
     status: Literal["ok", "failed", "skipped"] = "ok"
     error: Optional[str] = None
     snippet: Optional[str] = None
+    label: Optional[str] = None  # type affiché dans la télémétrie (ex. « instagram », « page_affichee »)
+    items: Optional[int] = None  # nombre d'éléments extraits, quand il est connu
 
 
 class RSSItem(BaseModel):
@@ -71,6 +73,7 @@ class ExtractedPage(BaseModel):
     headings: list[str] = Field(default_factory=list)
     paragraphs: list[str] = Field(default_factory=list)
     images: list[str] = Field(default_factory=list)
+    image_titles: dict[str, str] = Field(default_factory=dict)  # visuel → titre (légende, texte alternatif)
     emails: list[str] = Field(default_factory=list)
     phones: list[str] = Field(default_factory=list)
     social_links: dict[str, str] = Field(default_factory=dict)
@@ -108,3 +111,4 @@ class CollectedBundle(BaseModel):
     css_colors: list[str] = Field(default_factory=list)
     fonts: list[str] = Field(default_factory=list)
     images: list[str] = Field(default_factory=list)
+    image_titles: dict[str, str] = Field(default_factory=dict)  # visuel → titre (légende, texte alternatif)

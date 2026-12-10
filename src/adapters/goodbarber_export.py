@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import html
 import re
+import unicodedata
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlparse
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
@@ -32,6 +35,8 @@ from src.models.goodbarber_payload import (
 
 
 def _slugify(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value)
+    value = "".join(c for c in value if not unicodedata.combining(c))  # « Randonnées » → « randonnees »
     slug = re.sub(r"[^a-zA-Z0-9]+", "_", value.lower()).strip("_")
     return slug[:32] or "projet"
 
@@ -78,6 +83,19 @@ NAF_SECTOR: list[tuple[tuple[str, ...], SectorType]] = [
 ]
 TOURISM_WORDS = ("randonn", "excursion", "visite guid", "séjour", "hôtel", "hotel", "camping", "gîte", "ferry",
                  "croisière", "plongée", "canyoning", "kayak", "musée", "patrimoine")
+
+
+def _title_from_url(url: str) -> str | None:
+    """Titre lisible depuis le nom de fichier (« batiment-guelfucci.jpg » → « Batiment guelfucci »)."""
+    if url.startswith("data:"):
+        return None
+    stem = PurePosixPath(unquote(urlparse(url).path)).stem
+    stem = re.sub(r"[-_]+", " ", re.sub(r"[-_]?\d+x\d+$", "", stem)).strip()
+    words = [w for w in stem.split() if not re.fullmatch(r"[0-9a-f]{6,}|\d+|img|image|photo|dsc|img\d+", w.lower())]
+    if len(" ".join(words)) < 4:
+        return None
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
 
 
 def _infer_goodbarber_sector(blueprint: AppBlueprint, bundle: CollectedBundle) -> SectorType:
@@ -145,24 +163,38 @@ def blueprint_to_goodbarber_payload(
     app_name_30 = blueprint.app_name.strip()[:30]
     sector = _infer_goodbarber_sector(blueprint, bundle)
 
-    # 1. About blocks (HTML + provenance)
-    about_blocks: list[AboutBlock] = [
-        AboutBlock(
-            text=_to_html_paragraphs(blueprint.activity_summary),
-            provenance="ai_generated" if blueprint.metrics.llm_provider != "none" else "collected"
-            if bundle.open_data or bundle.pages
-            else "ai_generated",
-        )
-    ]
+    # 1. About blocks : textes de présentation pour l'app. Les fiches techniques des données ouvertes
+    #    (SIRENE, Wikidata…) restent dans la télémétrie : nom du dirigeant, code NAF ou SIREN n'ont rien à
+    #    faire dans la page « À propos » d'une app vitrine.
+    technical = [r.summary.strip() for r in bundle.open_data if r.summary]
+
+    def _is_technical(text: str) -> bool:
+        t = text.strip()
+        return not t or any(t == x or t in x or x in t for x in technical) or bool(re.search(r"\bSIREN\b|code NAF", t))
+
+    candidates: list[tuple[str, ProvenanceTag]] = []
+    summary_tag: ProvenanceTag = ("ai_generated" if blueprint.metrics.llm_provider != "none"
+                                  else "collected" if (bundle.open_data or bundle.pages) else "ai_generated")
+    candidates.append((blueprint.activity_summary, summary_tag))
     for sec in blueprint.sections:
         if sec.section_type == "about":
-            for item in sec.items[:3]:
-                about_blocks.append(
-                    AboutBlock(
-                        text=_to_html_paragraphs(item.body),
-                        provenance=_map_provenance(item.provenance.origin),
-                    )
-                )
+            for item in sec.items:
+                if item.title.startswith("Données publiques") or "open_data" in " ".join(item.provenance.source_types):
+                    continue
+                candidates.append((item.body, _map_provenance(item.provenance.origin)))
+    about_blocks: list[AboutBlock] = []
+    seen_texts: set[str] = set()
+    for text, tag in candidates:
+        key = re.sub(r"\W+", " ", text.lower()).strip()[:120]
+        if _is_technical(text) or key in seen_texts:
+            continue
+        seen_texts.add(key)
+        about_blocks.append(AboutBlock(text=_to_html_paragraphs(text), provenance=tag))
+        if len(about_blocks) >= 4:
+            break
+    if not about_blocks:  # le contrat exige au moins un bloc
+        about_blocks.append(AboutBlock(text=_to_html_paragraphs(blueprint.tagline or blueprint.app_name),
+                                       provenance="ai_generated"))
 
     # 2. Visual identity
     vi = GoodBarberVisualIdentity(
@@ -248,10 +280,11 @@ def blueprint_to_goodbarber_payload(
     for idx, img_url in enumerate(bundle.images[:12], start=1):
         if img_url and img_url not in seen_imgs and img_url.startswith(("http://", "https://", "data:image/")):
             seen_imgs.add(img_url)
+            title = bundle.image_titles.get(img_url) or _title_from_url(img_url) or f"{app_name_30} — Photo {idx}"
             photos.append(
                 GoodBarberPhoto(
                     image=img_url,
-                    title=f"{app_name_30} — Photo {idx}",
+                    title=title[:120],
                     description=f"Visuel collecté pour {app_name_30}.",
                     provenance="collected",
                 )
@@ -268,9 +301,11 @@ def blueprint_to_goodbarber_payload(
         items_count = 1 if src.status == "ok" else 0
         if src.category == "rss" and src.status == "ok":
             items_count = max(1, len(bundle.rss_items))
+        if src.items is not None:
+            items_count = src.items
         sources_consulted.append(
             SourceConsulted(
-                type=src.category,
+                type=src.label or src.category,
                 target=src.url,
                 status=status_map.get(src.status, "failed"),
                 items_extracted=items_count,

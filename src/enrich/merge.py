@@ -19,7 +19,7 @@ from pathlib import Path
 from PIL import Image
 
 from src.models.blueprint import AppBlueprint, AppSection, ContentItem, Provenance
-from src.models.collected import CollectedBundle
+from src.models.collected import CollectedBundle, CollectedSource
 from src.models.enriched import EnrichmentResult, ImageCandidate, SocialPost
 from src.utils.matching import tokens
 
@@ -162,7 +162,15 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
     if photos:
         cover = next((im for im in photos if im.width >= 600 and 0.95 <= im.width / max(im.height, 1) <= 2.4), photos[0])
         vi.cover_image_url = image_ref(cover, out_dir)
-        bundle.images = [image_ref(im, out_dir) for im in photos]
+        bundle.images = []
+        for im in photos:
+            ref = image_ref(im, out_dir)
+            bundle.images.append(ref)
+            if im.alt and len(im.alt.strip()) > 3:
+                alt = im.alt
+                if im.source == "og":  # texte = titre SEO de la page : « Contact randonnée Corse - A Muvrella »
+                    alt = re.split(r"\s+[-|–]\s+", alt)[0]
+                bundle.image_titles[ref] = title_of(alt, 80)
         changes.append(f"{len(photos)} visuels sélectionnés (logos, icônes et doublons écartés)")
 
     # 3. Réseaux sociaux : publications → actualités ; profils → À propos
@@ -209,7 +217,20 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
                 blueprint.contact["phone"] = phone
                 changes.append(f"téléphone repris de l'encadré Facebook : {phone}")
 
-    # 4. Traçabilité
+    # 4. Traçabilité (aussi dans la télémétrie du payload MCP)
+    if result.website:
+        blocked = any("anti-robot" in e for e in result.errors)
+        bundle.sources.append(CollectedSource(
+            url=result.website, category="website", label="page_affichee",
+            title="Page d'accueil affichée dans un navigateur (DA mesurée)",
+            status="ok" if d is not None else "failed",
+            error="vérification anti-robot" if blocked else (None if d else "page non affichée"),
+            items=len(d.colors) + (1 if d.screenshot else 0) if d else 0))
+    for prof in result.social:
+        bundle.sources.append(CollectedSource(
+            url=prof.url, category="social", label=prof.network, title=prof.name,
+            status="ok" if (prof.posts or prof.bio) else "failed", error=prof.error,
+            items=len(prof.posts) + (1 if prof.bio else 0)))
     m = blueprint.metrics
     for k, v in result.timings.items():
         m.duration_by_step_sec[f"4_enrich_{k}"] = v

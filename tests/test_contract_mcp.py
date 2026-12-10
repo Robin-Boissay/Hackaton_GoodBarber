@@ -68,3 +68,23 @@ async def test_place_without_address_is_skipped_not_invented() -> None:
     has_map = any(s.section_type in ("map", "contact") and s.items for s in bp.sections)
     assert not has_map or any("on n'en invente pas" in w for w in warnings)
     assert validate_against_contract(payload)["ok"]
+
+
+@pytest.mark.asyncio
+async def test_payload_is_clean_for_an_app() -> None:
+    from src.adapters.goodbarber_export import _slugify, _title_from_url
+    bundle = _bundle()
+    bundle.open_data[0].summary = "CHRISTOPHE MELCHERS — entreprise individuelle, code NAF 93.19Z, 20240 Solaro."
+    bundle.sources.append(CollectedSource(url="https://instagram.com/x", category="social", label="instagram",
+                                          status="ok", items=7))
+    bundle.images = ["https://ucaffe.example/img/batiment-guelfucci-300x400.jpg"]
+    bp, bundle, _ = await run_data_pipeline(InputQuery(name="U Caffè"), offline_bundle=bundle)
+    bp.activity_summary = bundle.open_data[0].summary  # cas réel : résumé = fiche SIRENE
+    data = blueprint_to_goodbarber_payload(bp, bundle).model_dump(exclude_none=True)
+    about = " ".join(b["text"] for b in data["identity"]["about_blocks"])
+    assert "MELCHERS" not in about and "NAF" not in about  # fiche technique hors de la page « À propos »
+    assert {"type": "instagram", "target": "https://instagram.com/x", "status": "success",
+            "items_extracted": 7} in data["telemetry"]["sources_consulted"]
+    assert data["contents"]["photos"][0]["title"] == "Batiment guelfucci"
+    assert _slugify("A Muvrella Randonnées") == "a_muvrella_randonnees"
+    assert _title_from_url("https://x/a3f9c2d1e8.jpg") is None

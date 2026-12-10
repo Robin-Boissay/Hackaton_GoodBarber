@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,8 @@ RUN_ID = re.compile(r"^[a-z0-9-]{3,80}$")
 
 
 def new_run_id(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower().encode("ascii", "ignore").decode()).strip("-")[:40] or "app"
+    name = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "app"
     return f"{slug}-{time.strftime('%m%d-%H%M%S')}"
 
 
