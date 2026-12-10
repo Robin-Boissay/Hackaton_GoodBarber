@@ -10,3 +10,5 @@ pytest-asyncio>=0.25.0
 # Enrichissement (navigateur) : facultatif, la version rapide fonctionne sans
 curl_cffi>=0.7
 playwright>=1.45
+# Envoi vers GoodBarber (src/deployer) : client MCP ; demande aussi Node.js (npx mcp-remote)
+mcp>=2.3
