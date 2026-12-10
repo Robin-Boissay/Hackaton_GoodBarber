@@ -25,15 +25,12 @@ def test_health_and_ui() -> None:
     assert "Est-ce bien vous" in ui.text
     assert "view-extras" in ui.text
     assert "advPanel" not in ui.text
-    # L'onglet Export MCP a été retiré de studio-tabs (3 onglets restants)
+    # Page de résultat simplifiée GoodBarber (sans Export MCP) + palette 5 couleurs
     assert 'data-tab="json"' not in ui.text
     assert "Export MCP" not in ui.text
-    assert 'data-tab="design"' in ui.text
-    assert 'data-tab="contents"' in ui.text
-    assert 'data-tab="audit"' in ui.text
-    # Contrôles de la palette de 5 couleurs dans le Studio
-    assert "completePalBtn" in ui.text
-    assert "themePalBtn" in ui.text
+    assert 'id="gbShots"' in ui.text
+    assert 'id="deployBox"' in ui.text
+    assert 'id="foundBox"' in ui.text
     # Parcours fluide : détection confiance, URL directe et pré-remplissage auto
     assert "confidentBox" in ui.text
     assert "/api/prefill" in ui.text

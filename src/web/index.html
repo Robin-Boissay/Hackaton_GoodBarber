@@ -1,1881 +1,574 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>GoodBarber Turnkey · Studio de création d'app IA</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet">
-  <style>
-    :root {
-      --gb-slate: #17202E;
-      --gb-slate-2: #233044;
-      --gb-coral: #F25C54;
-      --gb-coral-hover: #DE4840;
-      --gb-coral-soft: #FFF1F0;
-      --gb-amber: #FFB421;
-      --gb-iris: #6C63FF;
-      --gb-iris-soft: #F1F0FF;
-      --bg: #F5F7FB;
-      --surface: #FFFFFF;
-      --ink: #17202E;
-      --muted: #5E6B7D;
-      --line: #E4E8F1;
-      --ok: #15803D;
-      --ok-soft: #ECFDF3;
-      --warn: #B45309;
-      --warn-soft: #FEF3C7;
-      --ko: #C0271D;
-      --ko-soft: #FEF2F2;
-      --radius: 14px;
-      --shadow: 0 4px 20px rgba(23, 32, 46, .06);
-      --shadow-lg: 0 16px 44px rgba(23, 32, 46, .12);
-    }
-
-    * {
-      box-sizing: border-box;
-      min-width: 0
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font: 15px/1.55 "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    img {
-      max-width: 100%;
-      display: block
-    }
-
-    button,
-    input,
-    select,
-    textarea {
-      font-family: inherit
-    }
-
-    a {
-      color: var(--gb-coral);
-      text-decoration: none
-    }
-
-    a:hover {
-      text-decoration: underline
-    }
-
-    /* TOP BAR — GoodBarber Studio */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--gb-slate);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px max(3vw, 20px);
-      border-bottom: 1px solid rgba(255, 255, 255, .08);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      text-decoration: none;
-      color: #fff
-    }
-
-    .brand:hover {
-      text-decoration: none
-    }
-
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      flex: none;
-      background: linear-gradient(135deg, var(--gb-coral), var(--gb-amber));
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 15px;
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(242, 92, 84, .35);
-    }
-
-    .brand-txt strong {
-      display: block;
-      font-size: 15px;
-      letter-spacing: -.01em;
-      line-height: 1.1
-    }
-
-    .brand-txt small {
-      display: block;
-      font-size: 11.5px;
-      color: #9BA8BC;
-      font-weight: 500
-    }
-
-    .top-spacer {
-      flex: 1
-    }
-
-    .status-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 11px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, .08);
-      color: #D6DEEA;
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #34D399
-    }
-
-    .top-btn {
-      border: 1px solid rgba(255, 255, 255, .16);
-      background: rgba(255, 255, 255, .06);
-      color: #fff;
-      padding: 7px 13px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: .15s;
-    }
-
-    .top-btn:hover {
-      background: rgba(255, 255, 255, .14)
-    }
-
-    .top-btn.primary {
-      background: var(--gb-coral);
-      border-color: var(--gb-coral)
-    }
-
-    .top-btn.primary:hover {
-      background: var(--gb-coral-hover)
-    }
-
-    /* CONTAINERS & VIEWS */
-    .wrap {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 24px max(3vw, 18px) 60px
-    }
-
-    .view {
-      display: none
-    }
-
-    .view.active {
-      display: block
-    }
-
-    /* VIEW 1 : WELCOME MAGIC PROMPT */
-    .hero {
-      max-width: 820px;
-      margin: 34px auto 0;
-      text-align: center;
-      position: relative;
-    }
-
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: -60px -40px auto;
-      height: 280px;
-      z-index: -1;
-      background: radial-gradient(ellipse at 50% 35%, rgba(242, 92, 84, .14), rgba(255, 180, 33, .08) 45%, transparent 72%);
-      pointer-events: none;
-    }
-
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 13px;
-      border-radius: 99px;
-      background: #fff;
-      border: 1px solid var(--line);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--gb-slate);
-      box-shadow: 0 2px 8px rgba(23, 32, 46, .04);
-    }
-
-    .hero-badge i {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--gb-coral), var(--gb-amber));
-      display: inline-block
-    }
-
-    .hero h1 {
-      margin: 18px 0 12px;
-      font-size: clamp(30px, 4.2vw, 46px);
-      line-height: 1.12;
-      letter-spacing: -.03em;
-      font-weight: 800;
-      color: var(--gb-slate);
-    }
-
-    .hero h1 span {
-      background: linear-gradient(90deg, var(--gb-coral), #FF8C42);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero p.lead {
-      margin: 0 auto 28px;
-      max-width: 610px;
-      font-size: 16px;
-      color: var(--muted);
-    }
-
-    .magic-box {
-      background: var(--surface);
-      border: 1.5px solid var(--line);
-      border-radius: 18px;
-      padding: 8px 8px 8px 18px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: var(--shadow-lg);
-      transition: .2s;
-    }
-
-    .magic-box:focus-within {
-      border-color: var(--gb-coral);
-      box-shadow: 0 12px 36px rgba(242, 92, 84, .16)
-    }
-
-    .magic-box input {
-      flex: 1;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      font-size: 16.5px;
-      font-weight: 500;
-      color: var(--ink);
-      padding: 10px 4px;
-    }
-
-    .magic-box input::placeholder {
-      color: #94A0B2;
-      font-weight: 400
-    }
-
-    .magic-btn {
-      border: 0;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--gb-coral), #FF784F);
-      color: #fff;
-      font-weight: 700;
-      font-size: 15px;
-      padding: 13px 22px;
-      cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(242, 92, 84, .3);
-      transition: .15s;
-    }
-
-    .magic-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 8px 22px rgba(242, 92, 84, .38)
-    }
-
-    .magic-btn:disabled {
-      opacity: .6;
-      cursor: wait;
-      transform: none
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px
-    }
-
-    .field label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--gb-slate);
-      margin-bottom: 5px
-    }
-
-    .field label span {
-      font-weight: 400;
-      color: var(--muted)
-    }
-
-    .field input,
-    .field select,
-    .field textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #FAFBFD;
-      color: var(--ink);
-      font-size: 14px;
-    }
-
-    .field input:focus,
-    .field select:focus,
-    .field textarea:focus {
-      outline: 2px solid var(--gb-coral);
-      border-color: transparent;
-      background: #fff
-    }
-
-    /* WIZARD STEPPER */
-    .stepper {
-      max-width: 860px;
-      margin: 8px auto 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .step-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 13px;
-      border-radius: 99px;
-      font-size: 12.5px;
-      font-weight: 600;
-      background: #fff;
-      border: 1px solid var(--line);
-      color: var(--muted);
-    }
-
-    .step-item.active {
-      border-color: var(--gb-coral);
-      background: var(--gb-coral-soft);
-      color: var(--gb-coral);
-      font-weight: 700
-    }
-
-    .step-item.done {
-      border-color: #BBF7D0;
-      background: var(--ok-soft);
-      color: var(--ok)
-    }
-
-    .step-sep {
-      color: #C5CDDC;
-      font-size: 12px
-    }
-
-    .chosen-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 11px 14px;
-      border-radius: 11px;
-      margin-bottom: 18px;
-      background: var(--ok-soft);
-      border: 1px solid #BBF7D0;
-      color: var(--ok);
-      font-size: 13.5px;
-    }
-
-    .chosen-bar strong {
-      color: var(--gb-slate)
-    }
-
-    .logo-input-row {
-      display: flex;
-      align-items: center;
-      gap: 10px
-    }
-
-    .logo-mini {
-      width: 40px;
-      height: 40px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: #fff;
-      object-fit: contain;
-      padding: 3px;
-      flex: none;
-      display: none;
-    }
-
-    .logo-mini.show {
-      display: block
-    }
-
-    /* DEMO PRESETS */
-    .demos-wrap {
-      margin-top: 34px;
-      text-align: left
-    }
-
-    .demos-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--muted);
-      margin: 0 0 12px;
-      text-align: center
-    }
-
-    .demos-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px
-    }
-
-    .demo-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      padding: 14px 15px;
-      cursor: pointer;
-      text-align: left;
-      transition: .16s;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .demo-card:hover {
-      border-color: var(--gb-coral);
-      transform: translateY(-2px);
-      box-shadow: var(--shadow)
-    }
-
-    .demo-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--gb-coral);
-      text-transform: uppercase;
-      letter-spacing: .04em
-    }
-
-    .demo-card strong {
-      font-size: 14.5px;
-      color: var(--ink)
-    }
-
-    .demo-card small {
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.35
-    }
-
-    /* VIEW 2 : DISAMBIGUATION "EST-CE BIEN CELLE-CI ?" */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: var(--shadow);
-    }
-
-    .disamb-wrap {
-      max-width: 860px;
-      margin: 20px auto 0
-    }
-
-    .disamb-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 18px;
-      flex-wrap: wrap
-    }
-
-    .disamb-head h2 {
-      margin: 0 0 4px;
-      font-size: 24px;
-      letter-spacing: -.02em
-    }
-
-    .disamb-head p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14.5px
-    }
-
-    .sirene-tip {
-      margin-bottom: 16px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: #EEF5FF;
-      border: 1px solid #D3E4FF;
-      color: #1D4ED8;
-      font-size: 13.5px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .cand-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 12px
-    }
-
-    .cand {
-      border: 1.5px solid var(--line);
-      border-radius: 13px;
-      padding: 15px 16px;
-      background: #fff;
-      cursor: pointer;
-      text-align: left;
-      transition: .15s;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      position: relative;
-    }
-
-    .cand:hover {
-      border-color: var(--gb-coral);
-      box-shadow: 0 8px 24px rgba(242, 92, 84, .12);
-      transform: translateY(-1px)
-    }
-
-    .cand-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px
-    }
-
-    .cand-domain {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--gb-slate)
-    }
-
-    .cand-domain img {
-      width: 16px;
-      height: 16px;
-      border-radius: 4px
-    }
-
-    .cand-title {
-      font-size: 15.5px;
-      font-weight: 700;
-      color: var(--ink);
-      line-height: 1.25
-    }
-
-    .cand-snip {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.45;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden
-    }
-
-    .cand-cta {
-      margin-top: auto;
-      padding-top: 6px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--gb-coral)
-    }
-
-    .confirm-hero {
-      border: 2px solid var(--gb-coral);
-      border-radius: 16px;
-      padding: 22px;
-      background: linear-gradient(180deg, #FFFFFF 0%, #FFF8F7 100%);
-      box-shadow: 0 12px 32px rgba(242, 92, 84, .10);
-    }
-
-    .confirm-hero-top {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 14px
-    }
-
-    .confirm-logo {
-      width: 64px;
-      height: 64px;
-      border-radius: 14px;
-      border: 1px solid var(--line);
-      background: #fff;
-      object-fit: contain;
-      padding: 6px;
-      flex: none;
-    }
-
-    .confirm-hero h3 {
-      margin: 0 0 4px;
-      font-size: 21px;
-      letter-spacing: -.02em;
-      color: var(--gb-slate)
-    }
-
-    .confirm-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 13px;
-      color: var(--muted)
-    }
-
-    .confirm-snip {
-      margin: 0 0 14px;
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.5
-    }
-
-    .prefill-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 18px
-    }
-
-    .confirm-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center
-    }
-
-    .confirm-actions .btn.coral {
-      padding: 11px 20px;
-      font-size: 14.5px
-    }
-
-    .confirm-actions .btn.dark {
-      padding: 11px 18px;
-      font-size: 14px
-    }
-
-    .prefill-inline {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 6px
-    }
-
-    .disamb-foot {
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .manual-url-row {
-      display: flex;
-      gap: 8px;
-      flex: 1;
-      min-width: 260px
-    }
-
-    .manual-url-row input {
-      flex: 1;
-      padding: 9px 12px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      font-size: 14px
-    }
-
-    /* BUTTONS & PILLS */
-    .btn {
-      border: 1px solid var(--line);
-      background: #fff;
-      color: var(--ink);
-      padding: 9px 15px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      transition: .15s;
-    }
-
-    .btn:hover {
-      border-color: #C5CDDC;
-      background: #FAFBFD
-    }
-
-    .btn.coral {
-      background: var(--gb-coral);
-      border-color: var(--gb-coral);
-      color: #fff
-    }
-
-    .btn.coral:hover {
-      background: var(--gb-coral-hover)
-    }
-
-    .btn.dark {
-      background: var(--gb-slate);
-      border-color: var(--gb-slate);
-      color: #fff
-    }
-
-    .btn.dark:hover {
-      background: var(--gb-slate-2)
-    }
-
-    .btn.sm {
-      padding: 6px 10px;
-      font-size: 12.5px;
-      border-radius: 8px
-    }
-
-    .btn.danger {
-      background: var(--ko-soft);
-      border-color: #FECACA;
-      color: var(--ko)
-    }
-
-    .btn.danger:hover {
-      background: #FEE2E2
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 99px;
-      white-space: nowrap;
-    }
-
-    .p-ok {
-      background: var(--ok-soft);
-      color: var(--ok)
-    }
-
-    .p-ai {
-      background: var(--gb-iris-soft);
-      color: var(--gb-iris)
-    }
-
-    .p-warn {
-      background: var(--warn-soft);
-      color: var(--warn)
-    }
-
-    .p-ko {
-      background: var(--ko-soft);
-      color: var(--ko)
-    }
-
-    .p-coral {
-      background: var(--gb-coral-soft);
-      color: var(--gb-coral)
-    }
-
-    .p-slate {
-      background: #EEF1F7;
-      color: var(--gb-slate)
-    }
-
-    /* VIEW 3 : LIVE DISCOVERY */
-    .prog-wrap {
-      max-width: 860px;
-      margin: 24px auto 0;
-      display: grid;
-      grid-template-columns: 1fr 250px;
-      gap: 24px;
-      align-items: center
-    }
-
-    .prog-steps {
-      display: grid;
-      gap: 10px;
-      margin-top: 18px
-    }
-
-    .pstep {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      border-radius: 11px;
-      border: 1px solid var(--line);
-      background: #FAFBFD;
-      color: var(--muted);
-      font-size: 14px;
-      font-weight: 500;
-      transition: .2s;
-    }
-
-    .pstep.active {
-      background: #fff;
-      border-color: var(--gb-coral);
-      color: var(--ink);
-      font-weight: 700;
-      box-shadow: 0 4px 14px rgba(242, 92, 84, .1)
-    }
-
-    .pstep.done {
-      background: var(--ok-soft);
-      border-color: #BBF7D0;
-      color: var(--ok);
-      font-weight: 600
-    }
-
-    .spin {
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      flex: none;
-      border: 2px solid var(--line);
-      border-top-color: var(--gb-coral);
-      animation: spin .85s linear infinite;
-      display: inline-block;
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg)
-      }
-    }
-
-    .skel-phone {
-      width: 236px;
-      aspect-ratio: 9/18.5;
-      border: 9px solid var(--gb-slate);
-      border-radius: 34px;
-      background: #fff;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: var(--shadow-lg);
-      margin: 0 auto;
-    }
-
-    .skel {
-      background: linear-gradient(90deg, #EDF0F6 25%, #F6F8FC 50%, #EDF0F6 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.4s infinite;
-      border-radius: 8px
-    }
-
-    @keyframes shimmer {
-      0% {
-        background-position: 200% 0
-      }
-
-      100% {
-        background-position: -200% 0
-      }
-    }
-
-    /* VIEW 4 : GOODBARBER STUDIO */
-    .studio-banner {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 16px 20px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    .studio-id {
-      display: flex;
-      align-items: center;
-      gap: 14px
-    }
-
-    .studio-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
-      object-fit: contain;
-      background: #fff;
-      border: 1px solid var(--line);
-      padding: 4px;
-      flex: none;
-    }
-
-    .studio-id h2 {
-      margin: 0;
-      font-size: 22px;
-      letter-spacing: -.02em
-    }
-
-    .studio-sub {
-      font-size: 13px;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-top: 2px
-    }
-
-    .studio-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center
-    }
-
-    .enrich-strip {
-      margin-bottom: 18px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      font-size: 13.5px;
-    }
-
-    .enrich-strip.running {
-      background: #FFF9F0;
-      border-color: #FDE2B8
-    }
-
-    .enrich-strip.ready {
-      background: var(--ok-soft);
-      border-color: #BBF7D0
-    }
-
-    .studio-grid {
-      display: grid;
-      grid-template-columns: 320px minmax(0, 1fr);
-      gap: 22px;
-      align-items: start
-    }
-
-    .phone-col {
-      position: sticky;
-      top: 76px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px
-    }
-
-    /* INTERACTIVE PHONE SIMULATOR */
-    .phone-shell {
-      width: 300px;
-      height: 610px;
-      border: 11px solid #141B26;
-      border-radius: 42px;
-      background: #fff;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(23, 32, 46, .22), 0 0 0 2px #2B394F;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .phone-status {
-      height: 24px;
-      padding: 0 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-      flex: none;
-    }
-
-    .phone-header {
-      padding: 8px 14px 10px;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-weight: 800;
-      font-size: 14.5px;
-      flex: none;
-      box-shadow: 0 1px 0 rgba(0, 0, 0, .06);
-    }
-
-    .phone-header img {
-      height: 26px;
-      max-width: 74px;
-      object-fit: contain;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, .92);
-      padding: 2px
-    }
-
-    .phone-screen {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0;
-      scroll-behavior: smooth;
-      background: #F8F9FC;
-      color: #17202E;
-    }
-
-    .phone-screen::-webkit-scrollbar {
-      width: 4px
-    }
-
-    .phone-screen::-webkit-scrollbar-thumb {
-      background: rgba(0, 0, 0, .15);
-      border-radius: 4px
-    }
-
-    .p-hero {
-      height: 146px;
-      background-size: cover;
-      background-position: center;
-      position: relative;
-      display: flex;
-      align-items: flex-end;
-      padding: 12px;
-    }
-
-    .p-hero::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, transparent 20%, rgba(0, 0, 0, .72))
-    }
-
-    .p-hero-txt {
-      position: relative;
-      z-index: 1;
-      color: #fff
-    }
-
-    .p-hero-txt strong {
-      display: block;
-      font-size: 15px;
-      line-height: 1.2
-    }
-
-    .p-hero-txt small {
-      display: block;
-      font-size: 11.5px;
-      opacity: .9;
-      margin-top: 3px;
-      line-height: 1.25
-    }
-
-    .p-pad {
-      padding: 12px
-    }
-
-    .p-ctas {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px
-    }
-
-    .p-cta {
-      flex: 1;
-      text-align: center;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 8px 6px;
-      border: 0;
-      cursor: pointer
-    }
-
-    .p-card {
-      background: #fff;
-      border-radius: 11px;
-      padding: 10px 11px;
-      margin-bottom: 9px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
-      font-size: 12px;
-      line-height: 1.45;
-    }
-
-    .p-card img {
-      width: 100%;
-      height: 96px;
-      object-fit: cover;
-      border-radius: 7px;
-      margin-bottom: 7px
-    }
-
-    .p-card strong {
-      display: block;
-      font-size: 12.5px;
-      margin-bottom: 3px;
-      color: #17202E
-    }
-
-    .p-card small {
-      color: #64748B;
-      font-size: 11px;
-      display: block
-    }
-
-    .p-gal {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px
-    }
-
-    .p-gal img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: cover;
-      border-radius: 8px
-    }
-
-    .phone-tabbar {
-      display: flex;
-      align-items: stretch;
-      background: #fff;
-      border-top: 1px solid #E6E9F2;
-      flex: none;
-      height: 54px;
-    }
-
-    .ptab {
-      flex: 1;
-      border: 0;
-      background: transparent;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      font-size: 10px;
-      font-weight: 600;
-      color: #7B8798;
-      padding: 4px 2px;
-      transition: .12s;
-    }
-
-    .ptab span.ico {
-      font-size: 15px;
-      line-height: 1
-    }
-
-    .ptab.on {
-      font-weight: 800
-    }
-
-    .phone-actions {
-      width: 300px;
-      display: grid;
-      gap: 8px
-    }
-
-    .phone-actions-sub {
-      display: flex;
-      gap: 8px
-    }
-
-    .phone-actions-sub .btn {
-      flex: 1;
-      font-size: 12px;
-      padding: 7px 8px
-    }
-
-    /* RIGHT STUDIO TABS */
-    .studio-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 6px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow);
-    }
-
-    .stab {
-      flex: 1;
-      min-width: 120px;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: .15s;
-    }
-
-    .stab:hover {
-      color: var(--ink);
-      background: #F5F7FB
-    }
-
-    .stab.active {
-      background: var(--gb-slate);
-      color: #fff
-    }
-
-    .panel-sec {
-      margin-bottom: 16px
-    }
-
-    .panel-sec h3 {
-      margin: 0 0 12px;
-      font-size: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px
-    }
-
-    .color-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap
-    }
-
-    .color-pick {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 10px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #FAFBFD;
-    }
-
-    .color-pick input[type=color] {
-      width: 32px;
-      height: 28px;
-      border: 0;
-      background: none;
-      cursor: pointer;
-      padding: 0
-    }
-
-    .color-pick code {
-      font-size: 12px;
-      font-weight: 700
-    }
-
-    .palette-strip {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      margin-bottom: 12px;
-      height: 52px;
-    }
-
-    .palette-swatch {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 10.5px;
-      font-weight: 700;
-      line-height: 1.2;
-      padding: 4px 2px;
-      cursor: pointer;
-      transition: .12s;
-    }
-
-    .palette-swatch:hover {
-      filter: brightness(1.05)
-    }
-
-    .palette-swatch small {
-      font-size: 9.5px;
-      opacity: .85;
-      font-weight: 600
-    }
-
-    .palette-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-top: 12px
-    }
-
-    .subtabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 14px
-    }
-
-    .subtab {
-      border: 1px solid var(--line);
-      background: #FAFBFD;
-      color: var(--muted);
-      padding: 6px 12px;
-      border-radius: 99px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .subtab.active {
-      background: var(--gb-coral-soft);
-      border-color: var(--gb-coral);
-      color: var(--gb-coral)
-    }
-
-    .item-list {
-      display: grid;
-      gap: 10px
-    }
-
-    .item-card {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 13px 14px;
-      background: #fff;
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      justify-content: space-between;
-    }
-
-    .item-thumb {
-      width: 64px;
-      height: 64px;
-      border-radius: 8px;
-      object-fit: cover;
-      flex: none;
-      border: 1px solid var(--line)
-    }
-
-    .item-body {
-      flex: 1
-    }
-
-    .item-body strong {
-      font-size: 14.5px;
-      color: var(--ink)
-    }
-
-    .item-body p {
-      margin: 4px 0 6px;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.45
-    }
-
-    .item-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      font-size: 12px;
-      color: var(--muted)
-    }
-
-    .photo-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 10px
-    }
-
-    .photo-tile {
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      overflow: hidden;
-      background: #fff
-    }
-
-    .photo-tile img {
-      width: 100%;
-      height: 110px;
-      object-fit: cover
-    }
-
-    .photo-tile .pfoot {
-      padding: 7px 9px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 11.5px
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px
-    }
-
-    .kpi {
-      background: #FAFBFD;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px 14px
-    }
-
-    .kpi b {
-      display: block;
-      font-size: 22px;
-      line-height: 1.15;
-      color: var(--gb-slate)
-    }
-
-    .kpi span {
-      font-size: 12px;
-      color: var(--muted)
-    }
-
-    .ratio-bar {
-      height: 10px;
-      border-radius: 99px;
-      background: var(--gb-iris-soft);
-      overflow: hidden;
-      margin: 8px 0 6px
-    }
-
-    .ratio-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #16A34A, #22C55E);
-      border-radius: 99px
-    }
-
-    table.src-tbl {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px
-    }
-
-    table.src-tbl th,
-    table.src-tbl td {
-      padding: 8px 9px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-      vertical-align: top
-    }
-
-    table.src-tbl th {
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 700
-    }
-
-    pre.json-box {
-      background: var(--gb-slate);
-      color: #E2E8F0;
-      padding: 16px;
-      border-radius: 12px;
-      overflow: auto;
-      max-height: 520px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      margin: 0;
-    }
-
-    /* HISTORY SLIDE-OVER DRAWER */
-    .drawer-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, .45);
-      z-index: 80;
-      display: none;
-      justify-content: flex-end;
-    }
-
-    .drawer-bg.open {
-      display: flex
-    }
-
-    .drawer {
-      width: min(380px, 92vw);
-      background: #fff;
-      height: 100%;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      box-shadow: -12px 0 36px rgba(0, 0, 0, .2);
-    }
-
-    .drawer-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line)
-    }
-
-    .drawer-list {
-      flex: 1;
-      overflow-y: auto;
-      display: grid;
-      gap: 6px;
-      align-content: start
-    }
-
-    .hist-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: #FAFBFD;
-      cursor: pointer;
-      text-align: left;
-      width: 100%;
-      transition: .12s;
-    }
-
-    .hist-item:hover,
-    .hist-item.on {
-      border-color: var(--gb-coral);
-      background: var(--gb-coral-soft)
-    }
-
-    .hist-item strong {
-      display: block;
-      font-size: 13.5px;
-      color: var(--ink)
-    }
-
-    .hist-item small {
-      font-size: 11.5px;
-      color: var(--muted)
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 22px;
-      right: 22px;
-      z-index: 90;
-      background: var(--gb-slate);
-      color: #fff;
-      padding: 11px 16px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 600;
-      box-shadow: var(--shadow-lg);
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: .2s;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0)
-    }
-
-    @media(max-width:960px) {
-      .studio-grid {
-        grid-template-columns: 1fr
-      }
-
-      .phone-col {
-        position: static
-      }
-
-      .prog-wrap {
-        grid-template-columns: 1fr
-      }
-
-      .grid-2 {
-        grid-template-columns: 1fr
-      }
-    }
-
-    @media(max-width:600px) {
-      .magic-box {
-        flex-direction: column;
-        padding: 10px;
-        align-items: stretch
-      }
-
-      .magic-btn {
-        width: 100%
-      }
-
-      .status-chip {
-        display: none
-      }
-    }
-
-    /* ================= Charte GoodBarber (goodbarber.com) =================
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GoodBarber Turnkey · Studio de création d'app IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gb-slate:#17202E;
+  --gb-slate-2:#233044;
+  --gb-coral:#F25C54;
+  --gb-coral-hover:#DE4840;
+  --gb-coral-soft:#FFF1F0;
+  --gb-amber:#FFB421;
+  --gb-iris:#6C63FF;
+  --gb-iris-soft:#F1F0FF;
+  --bg:#F5F7FB;
+  --surface:#FFFFFF;
+  --ink:#17202E;
+  --muted:#5E6B7D;
+  --line:#E4E8F1;
+  --ok:#15803D;
+  --ok-soft:#ECFDF3;
+  --warn:#B45309;
+  --warn-soft:#FEF3C7;
+  --ko:#C0271D;
+  --ko-soft:#FEF2F2;
+  --radius:14px;
+  --shadow:0 4px 20px rgba(23,32,46,.06);
+  --shadow-lg:0 16px 44px rgba(23,32,46,.12);
+}
+*{box-sizing:border-box;min-width:0}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block}
+button,input,select,textarea{font-family:inherit}
+a{color:var(--gb-coral);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* TOP BAR — GoodBarber Studio */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:var(--gb-slate);color:#fff;
+  display:flex;align-items:center;gap:12px;
+  padding:12px max(3vw,20px);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none;color:#fff}
+.brand:hover{text-decoration:none}
+.brand-mark{
+  width:34px;height:34px;border-radius:10px;flex:none;
+  background:linear-gradient(135deg,var(--gb-coral),var(--gb-amber));
+  display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;
+  box-shadow:0 4px 12px rgba(242,92,84,.35);
+}
+.brand-txt strong{display:block;font-size:15px;letter-spacing:-.01em;line-height:1.1}
+.brand-txt small{display:block;font-size:11.5px;color:#9BA8BC;font-weight:500}
+.top-spacer{flex:1}
+.status-chip[hidden]{display:none}
+.status-chip{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:5px 11px;border-radius:99px;
+  background:rgba(255,255,255,.08);color:#D6DEEA;font-size:12px;font-weight:500;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#34D399}
+.top-btn{
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);color:#fff;
+  padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s;
+}
+.top-btn:hover{background:rgba(255,255,255,.14)}
+.top-btn.primary{background:var(--gb-coral);border-color:var(--gb-coral)}
+.top-btn.primary:hover{background:var(--gb-coral-hover)}
+
+/* CONTAINERS & VIEWS */
+.wrap{max-width:1360px;margin:0 auto;padding:24px max(3vw,18px) 60px}
+.view{display:none}
+.view.active{display:block}
+
+/* VIEW 1 : WELCOME MAGIC PROMPT */
+.hero{
+  max-width:820px;margin:34px auto 0;text-align:center;
+  position:relative;
+}
+.hero::before{
+  content:"";position:absolute;inset:-60px -40px auto;height:280px;z-index:-1;
+  background:radial-gradient(ellipse at 50% 35%,rgba(242,92,84,.14),rgba(255,180,33,.08) 45%,transparent 72%);
+  pointer-events:none;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:5px 13px;border-radius:99px;
+  background:#fff;border:1px solid var(--line);
+  font-size:12.5px;font-weight:600;color:var(--gb-slate);
+  box-shadow:0 2px 8px rgba(23,32,46,.04);
+}
+.hero-badge i{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--gb-coral),var(--gb-amber));display:inline-block}
+.hero h1{
+  margin:18px 0 12px;
+  font-size:clamp(30px,4.2vw,46px);
+  line-height:1.12;letter-spacing:-.03em;font-weight:800;color:var(--gb-slate);
+}
+.hero h1 span{
+  background:linear-gradient(90deg,var(--gb-coral),#FF8C42);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero p.lead{
+  margin:0 auto 28px;max-width:610px;
+  font-size:16px;color:var(--muted);
+}
+
+.magic-box{
+  background:var(--surface);border:1.5px solid var(--line);
+  border-radius:18px;padding:8px 8px 8px 18px;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow-lg);transition:.2s;
+}
+.magic-box:focus-within{border-color:var(--gb-coral);box-shadow:0 12px 36px rgba(242,92,84,.16)}
+.magic-box input{
+  flex:1;border:0;outline:0;background:transparent;
+  font-size:16.5px;font-weight:500;color:var(--ink);padding:10px 4px;
+}
+.magic-box input::placeholder{color:#94A0B2;font-weight:400}
+.magic-btn{
+  border:0;border-radius:12px;
+  background:linear-gradient(135deg,var(--gb-coral),#FF784F);
+  color:#fff;font-weight:700;font-size:15px;
+  padding:13px 22px;cursor:pointer;white-space:nowrap;
+  box-shadow:0 6px 18px rgba(242,92,84,.3);transition:.15s;
+}
+.magic-btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(242,92,84,.38)}
+.magic-btn:disabled{opacity:.6;cursor:wait;transform:none}
+
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--gb-slate);margin-bottom:5px}
+.field label span{font-weight:400;color:var(--muted)}
+.field input,.field select,.field textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:#FAFBFD;color:var(--ink);font-size:14px;
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--gb-coral);border-color:transparent;background:#fff}
+
+/* WIZARD STEPPER */
+.stepper{
+  max-width:860px;margin:8px auto 18px;
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+}
+.step-item{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:6px 13px;border-radius:99px;font-size:12.5px;font-weight:600;
+  background:#fff;border:1px solid var(--line);color:var(--muted);
+}
+.step-item.active{border-color:var(--gb-coral);background:var(--gb-coral-soft);color:var(--gb-coral);font-weight:700}
+.step-item.done{border-color:#BBF7D0;background:var(--ok-soft);color:var(--ok)}
+.step-sep{color:#C5CDDC;font-size:12px}
+
+.chosen-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:11px 14px;border-radius:11px;margin-bottom:18px;
+  background:var(--ok-soft);border:1px solid #BBF7D0;color:var(--ok);font-size:13.5px;
+}
+.chosen-bar strong{color:var(--gb-slate)}
+.logo-input-row{display:flex;align-items:center;gap:10px}
+.logo-mini{
+  width:40px;height:40px;border-radius:9px;border:1px solid var(--line);
+  background:#fff;object-fit:contain;padding:3px;flex:none;display:none;
+}
+.logo-mini.show{display:block}
+
+/* DEMO PRESETS */
+.demos-wrap{margin-top:34px;text-align:left}
+.demos-title{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px;text-align:center}
+.demos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.demo-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:13px;
+  padding:14px 15px;cursor:pointer;text-align:left;transition:.16s;
+  display:flex;flex-direction:column;gap:4px;
+}
+.demo-card:hover{border-color:var(--gb-coral);transform:translateY(-2px);box-shadow:var(--shadow)}
+.demo-tag{font-size:11px;font-weight:700;color:var(--gb-coral);text-transform:uppercase;letter-spacing:.04em}
+.demo-card strong{font-size:14.5px;color:var(--ink)}
+.demo-card small{font-size:12.5px;color:var(--muted);line-height:1.35}
+
+/* VIEW 2 : DISAMBIGUATION "EST-CE BIEN CELLE-CI ?" */
+.card{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);
+}
+.disamb-wrap{max-width:860px;margin:20px auto 0}
+.disamb-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.disamb-head h2{margin:0 0 4px;font-size:24px;letter-spacing:-.02em}
+.disamb-head p{margin:0;color:var(--muted);font-size:14.5px}
+.sirene-tip{
+  margin-bottom:16px;padding:10px 14px;border-radius:10px;
+  background:#EEF5FF;border:1px solid #D3E4FF;color:#1D4ED8;font-size:13.5px;
+  display:flex;align-items:center;gap:8px;
+}
+.cand-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.cand{
+  border:1.5px solid var(--line);border-radius:13px;padding:15px 16px;
+  background:#fff;cursor:pointer;text-align:left;transition:.15s;
+  display:flex;flex-direction:column;gap:6px;position:relative;
+}
+.cand:hover{border-color:var(--gb-coral);box-shadow:0 8px 24px rgba(242,92,84,.12);transform:translateY(-1px)}
+.cand-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cand-domain{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--gb-slate)}
+.cand-domain img{width:16px;height:16px;border-radius:4px}
+.cand-title{font-size:15.5px;font-weight:700;color:var(--ink);line-height:1.25}
+.cand-snip{font-size:13px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cand-cta{margin-top:auto;padding-top:6px;font-size:12.5px;font-weight:700;color:var(--gb-coral)}
+.confirm-hero{
+  border:2px solid var(--gb-coral);border-radius:20px;padding:22px;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FFF8F8 100%);
+  box-shadow:0 12px 32px rgba(254,108,117,.12);
+}
+.confirm-hero-top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.confirm-logo{width:64px;height:64px;border-radius:14px;border:1px solid var(--line);background:#fff;object-fit:contain;padding:6px;flex:none}
+.confirm-hero h3{margin:0 0 4px;font-size:21px;letter-spacing:-.02em;color:var(--ink)}
+.confirm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.confirm-snip{margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.5}
+.prefill-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.confirm-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.prefill-inline{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+
+.disamb-foot{
+  margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+}
+.manual-url-row{display:flex;gap:8px;flex:1;min-width:260px}
+.manual-url-row input{flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px}
+
+/* BUTTONS & PILLS */
+.btn{
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+  padding:9px 15px;border-radius:10px;font-size:13.5px;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s;
+}
+.btn:hover{border-color:#C5CDDC;background:#FAFBFD}
+.btn.coral{background:var(--gb-coral);border-color:var(--gb-coral);color:#fff}
+.btn.coral:hover{background:var(--gb-coral-hover)}
+.btn.dark{background:var(--gb-slate);border-color:var(--gb-slate);color:#fff}
+.btn.dark:hover{background:var(--gb-slate-2)}
+.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+.btn.danger{background:var(--ko-soft);border-color:#FECACA;color:var(--ko)}
+.btn.danger:hover{background:#FEE2E2}
+
+.pill{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;
+}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-ai{background:var(--gb-iris-soft);color:var(--gb-iris)}
+.p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-ko{background:var(--ko-soft);color:var(--ko)}
+.p-coral{background:var(--gb-coral-soft);color:var(--gb-coral)}
+.p-slate{background:#EEF1F7;color:var(--gb-slate)}
+
+/* VIEW 3 : LIVE DISCOVERY */
+.prog-wrap{max-width:860px;margin:24px auto 0;display:grid;grid-template-columns:1fr 250px;gap:24px;align-items:center}
+.prog-steps{display:grid;gap:10px;margin-top:18px}
+.pstep{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:#FAFBFD;
+  color:var(--muted);font-size:14px;font-weight:500;transition:.2s;
+}
+.pstep.active{background:#fff;border-color:var(--gb-coral);color:var(--ink);font-weight:700;box-shadow:0 4px 14px rgba(242,92,84,.1)}
+.pstep.done{background:var(--ok-soft);border-color:#BBF7D0;color:var(--ok);font-weight:600}
+.spin{
+  width:16px;height:16px;border-radius:50%;flex:none;
+  border:2px solid var(--line);border-top-color:var(--gb-coral);
+  animation:spin .85s linear infinite;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel-phone{
+  width:236px;aspect-ratio:9/18.5;border:9px solid var(--gb-slate);border-radius:34px;
+  background:#fff;padding:14px;display:flex;flex-direction:column;gap:10px;
+  box-shadow:var(--shadow-lg);margin:0 auto;
+}
+.skel{background:linear-gradient(90deg,#EDF0F6 25%,#F6F8FC 50%,#EDF0F6 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* VIEW 4 : GOODBARBER STUDIO */
+.studio-banner{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 20px;box-shadow:var(--shadow);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  margin-bottom:20px;
+}
+.studio-id{display:flex;align-items:center;gap:14px}
+.studio-logo{
+  width:52px;height:52px;border-radius:12px;object-fit:contain;
+  background:#fff;border:1px solid var(--line);padding:4px;flex:none;
+}
+.studio-id h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.studio-sub{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
+.studio-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.enrich-strip{
+  margin-bottom:18px;padding:11px 16px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13.5px;
+}
+.enrich-strip.running{background:#FFF9F0;border-color:#FDE2B8}
+.enrich-strip.ready{background:var(--ok-soft);border-color:#BBF7D0}
+
+.studio-grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}
+.phone-col{position:sticky;top:76px;display:flex;flex-direction:column;align-items:center;gap:14px}
+
+/* INTERACTIVE PHONE SIMULATOR */
+.phone-shell{
+  width:300px;height:610px;
+  border:11px solid #141B26;border-radius:42px;
+  background:#fff;overflow:hidden;
+  box-shadow:0 20px 50px rgba(23,32,46,.22),0 0 0 2px #2B394F;
+  display:flex;flex-direction:column;position:relative;
+}
+.phone-status{
+  height:24px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;font-weight:700;flex:none;
+}
+.phone-header{
+  padding:8px 14px 10px;display:flex;align-items:center;gap:9px;
+  font-weight:800;font-size:14.5px;flex:none;
+  box-shadow:0 1px 0 rgba(0,0,0,.06);
+}
+.phone-header img{height:26px;max-width:74px;object-fit:contain;border-radius:5px;background:rgba(255,255,255,.92);padding:2px}
+.phone-screen{
+  flex:1;overflow-y:auto;padding:0;scroll-behavior:smooth;
+  background:#F8F9FC;color:#17202E;
+}
+.phone-screen::-webkit-scrollbar{width:4px}
+.phone-screen::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px}
+.p-hero{
+  height:146px;background-size:cover;background-position:center;position:relative;
+  display:flex;align-items:flex-end;padding:12px;
+}
+.p-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 20%,rgba(0,0,0,.72))}
+.p-hero-txt{position:relative;z-index:1;color:#fff}
+.p-hero-txt strong{display:block;font-size:15px;line-height:1.2}
+.p-hero-txt small{display:block;font-size:11.5px;opacity:.9;margin-top:3px;line-height:1.25}
+.p-pad{padding:12px}
+.p-ctas{display:flex;gap:8px;margin-bottom:12px}
+.p-cta{flex:1;text-align:center;font-size:11.5px;font-weight:700;padding:8px 6px;border:0;cursor:pointer}
+.p-card{
+  background:#fff;border-radius:11px;padding:10px 11px;margin-bottom:9px;
+  box-shadow:0 1px 4px rgba(0,0,0,.06);font-size:12px;line-height:1.45;
+}
+.p-card img{width:100%;height:96px;object-fit:cover;border-radius:7px;margin-bottom:7px}
+.p-card strong{display:block;font-size:12.5px;margin-bottom:3px;color:#17202E}
+.p-card small{color:#64748B;font-size:11px;display:block}
+.p-gal{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.p-gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.phone-tabbar{
+  display:flex;align-items:stretch;background:#fff;
+  border-top:1px solid #E6E9F2;flex:none;height:54px;
+}
+.ptab{
+  flex:1;border:0;background:transparent;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:10px;font-weight:600;color:#7B8798;padding:4px 2px;transition:.12s;
+}
+.ptab span.ico{font-size:15px;line-height:1}
+.ptab.on{font-weight:800}
+
+.phone-actions{width:300px;display:grid;gap:8px}
+.phone-actions-sub{display:flex;gap:8px}
+.phone-actions-sub .btn{flex:1;font-size:12px;padding:7px 8px}
+
+/* RIGHT STUDIO TABS */
+.studio-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:6px;margin-bottom:16px;box-shadow:var(--shadow);
+}
+.stab{
+  flex:1;min-width:120px;border:0;background:transparent;color:var(--muted);
+  padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;
+}
+.stab:hover{color:var(--ink);background:#F5F7FB}
+.stab.active{background:var(--gb-slate);color:#fff}
+
+.panel-sec{margin-bottom:16px}
+.panel-sec h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.color-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.color-pick{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#FAFBFD;
+}
+.color-pick input[type=color]{width:34px;height:30px;border:0;background:none;cursor:pointer;padding:0}
+.color-pick code{font-size:12.5px;font-weight:700}
+
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.subtab{
+  border:1px solid var(--line);background:#FAFBFD;color:var(--muted);
+  padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:700;cursor:pointer;
+}
+.subtab.active{background:var(--gb-coral-soft);border-color:var(--gb-coral);color:var(--gb-coral)}
+
+.item-list{display:grid;gap:10px}
+.item-card{
+  border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#fff;
+  display:flex;gap:12px;align-items:flex-start;justify-content:space-between;
+}
+.item-thumb{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;border:1px solid var(--line)}
+.item-body{flex:1}
+.item-body strong{font-size:14.5px;color:var(--ink)}
+.item-body p{margin:4px 0 6px;font-size:13px;color:var(--muted);line-height:1.45}
+.item-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.photo-tile{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.photo-tile img{width:100%;height:110px;object-fit:cover}
+.photo-tile .pfoot{padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:#FAFBFD;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;line-height:1.15;color:var(--gb-slate)}
+.kpi span{font-size:12px;color:var(--muted)}
+
+.ratio-bar{height:10px;border-radius:99px;background:var(--gb-iris-soft);overflow:hidden;margin:8px 0 6px}
+.ratio-fill{height:100%;background:linear-gradient(90deg,#16A34A,#22C55E);border-radius:99px}
+
+table.src-tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.src-tbl th,table.src-tbl td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.src-tbl th{color:var(--muted);font-size:12px;font-weight:700}
+
+pre.json-box{
+  background:var(--gb-slate);color:#E2E8F0;
+  padding:16px;border-radius:12px;overflow:auto;max-height:520px;
+  font-size:12.5px;line-height:1.5;margin:0;
+}
+
+/* HISTORY SLIDE-OVER DRAWER */
+.drawer-bg{
+  position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:80;
+  display:none;justify-content:flex-end;
+}
+.drawer-bg.open{display:flex}
+.drawer{
+  width:min(380px,92vw);background:#fff;height:100%;padding:20px;
+  display:flex;flex-direction:column;box-shadow:-12px 0 36px rgba(0,0,0,.2);
+}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.drawer-list{flex:1;overflow-y:auto;display:grid;gap:6px;align-content:start}
+.hist-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+  background:#FAFBFD;cursor:pointer;text-align:left;width:100%;transition:.12s;
+}
+.hist-item:hover,.hist-item.on{border-color:var(--gb-coral);background:var(--gb-coral-soft)}
+.hist-item strong{display:block;font-size:13.5px;color:var(--ink)}
+.hist-item small{font-size:11.5px;color:var(--muted)}
+
+.toast{
+  position:fixed;bottom:22px;right:22px;z-index:90;
+  background:var(--gb-slate);color:#fff;padding:11px 16px;border-radius:10px;
+  font-size:13.5px;font-weight:600;box-shadow:var(--shadow-lg);
+  opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:960px){
+  .studio-grid{grid-template-columns:1fr}
+  .phone-col{position:static}
+  .prog-wrap{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .magic-box{flex-direction:column;padding:10px;align-items:stretch}
+  .magic-btn{width:100%}
+  .status-chip{display:none}
+}
+
+/* ================= Charte GoodBarber (goodbarber.com) =================
    Plus Jakarta Sans ; textes « gunpowder » (#1C2A39) ; action principale corail « begonia » (#FE6C75)
    avec texte foncé ; secondaire « cerulean » (#31BCF6) ; fonds clairs ; boutons pilule ; grands arrondis. */
-    :root {
-      --gb-slate: #1C2A39;
-      /* gunpowder850 */
-      --gb-slate-2: #3F4960;
-      /* gunpowder710 */
-      --gb-coral: #FE6C75;
-      /* begonia400 */
-      --gb-coral-hover: #FF7F86;
-      /* begonia350 */
-      --gb-coral-soft: #FFE9EB;
-      /* begonia60 */
-      --gb-iris: #31BCF6;
-      /* cerulean400 */
-      --gb-iris-soft: #E9F9FF;
-      /* cerulean40 */
-      --bg: #F6FBFD;
-      /* gunpowder20 */
-      --ink: #1C2A39;
-      --muted: #59677E;
-      /* gunpowder600 */
-      --line: #DFEEFB;
-      /* gunpowder75 */
-      --radius: 16px;
-      /* radius-M */
-      --shadow: 0 4px 20px rgba(63, 73, 96, .06);
-      --shadow-lg: 0 16px 44px rgba(63, 73, 96, .10);
-    }
+:root{
+  --gb-slate:#1C2A39;            /* gunpowder850 */
+  --gb-slate-2:#3F4960;          /* gunpowder710 */
+  --gb-coral:#FE6C75;            /* begonia400 */
+  --gb-coral-hover:#FF7F86;      /* begonia350 */
+  --gb-coral-soft:#FFE9EB;       /* begonia60 */
+  --gb-iris:#31BCF6;             /* cerulean400 */
+  --gb-iris-soft:#E9F9FF;        /* cerulean40 */
+  --bg:#F6FBFD;                  /* gunpowder20 */
+  --ink:#1C2A39;
+  --muted:#59677E;               /* gunpowder600 */
+  --line:#DFEEFB;                /* gunpowder75 */
+  --radius:16px;                 /* radius-M */
+  --shadow:0 4px 20px rgba(63,73,96,.06);
+  --shadow-lg:0 16px 44px rgba(63,73,96,.10);
+}
+body{font-family:"Plus Jakarta Sans",Jakarta,Arial,sans-serif;color:var(--ink)}
+a{color:var(--gb-slate-2);text-decoration:underline;text-underline-offset:3px}
+/* En-tête blanc, comme le site */
+.topbar{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.brand{color:var(--ink)}
+.brand-txt small{color:var(--muted)}
+.brand-mark{background:var(--gb-coral);color:var(--ink);box-shadow:none;border-radius:12px}
+.status-chip{background:var(--gb-iris-soft);color:var(--gb-slate-2)}
+.top-btn{background:transparent;color:var(--ink);border-color:transparent;border-radius:600px;font-weight:500}
+.top-btn:hover{background:rgba(63,73,96,.10)}
+.top-btn.primary{background:var(--gb-coral);border-color:var(--gb-coral);color:var(--ink);padding:9px 20px}
+.top-btn.primary:hover{background:var(--gb-coral-hover);border-color:var(--gb-coral-hover)}
+/* Titres : gras 800, accent corail plein (pas de dégradé) */
+.hero h1{color:var(--ink);font-weight:800}
+.hero h1 span{background:none;-webkit-text-fill-color:var(--gb-coral);color:var(--gb-coral)}
+.hero-badge i{background:var(--gb-coral)}
+/* Boutons pilule ; action principale corail avec texte foncé (contraste 6,4:1) */
+.magic-btn{background:var(--gb-coral);color:var(--ink);border-radius:600px;font-weight:600;box-shadow:none;padding:16px 32px}
+.magic-btn:hover{background:var(--gb-coral-hover)}
+.magic-box{border-radius:600px}
+.btn{border-radius:600px;font-weight:600;border-color:#B9D0E7}
+.btn:hover{background:rgba(63,73,96,.10);border-color:transparent}
+.btn.coral{background:var(--gb-coral);border-color:var(--gb-coral);color:var(--ink)}
+.btn.coral:hover{background:var(--gb-coral-hover);border-color:var(--gb-coral-hover)}
+.btn.dark{background:var(--gb-slate-2);border-color:var(--gb-slate-2);color:#fff}
+.btn.dark:hover{background:#0F1D2C;border-color:#0F1D2C}
+.btn.sm{border-radius:600px;padding:7px 14px}
+/* Cartes : grands arrondis, ombre légère */
+.card,.demo-card,.cand{border-radius:24px}
+.cand:hover,.demo-card:hover{border-color:var(--gb-coral);box-shadow:0 8px 24px rgba(63,73,96,.10)}
+.field input,.field select,.field textarea{border-radius:12px}
+.field input:focus,.field select:focus,.field textarea:focus{outline-color:var(--gb-iris)}
+@media (max-width:720px){.magic-box{border-radius:24px}.magic-btn{border-radius:600px}}
+.gb-logo{display:block;color:var(--ink);flex:none}
+.brand-txt{border-left:1px solid var(--line);padding-left:10px}
 
-    body {
-      font-family: "Plus Jakarta Sans", Jakarta, Arial, sans-serif;
-      color: var(--ink)
-    }
-
-    a {
-      color: var(--gb-slate-2);
-      text-decoration: underline;
-      text-underline-offset: 3px
-    }
-
-    /* En-tête blanc, comme le site */
-    .topbar {
-      background: #fff;
-      color: var(--ink);
-      border-bottom: 1px solid var(--line)
-    }
-
-    .brand {
-      color: var(--ink)
-    }
-
-    .brand-txt small {
-      color: var(--muted)
-    }
-
-    .brand-mark {
-      background: var(--gb-coral);
-      color: var(--ink);
-      box-shadow: none;
-      border-radius: 12px
-    }
-
-    .status-chip {
-      background: var(--gb-iris-soft);
-      color: var(--gb-slate-2)
-    }
-
-    .top-btn {
-      background: transparent;
-      color: var(--ink);
-      border-color: transparent;
-      border-radius: 600px;
-      font-weight: 500
-    }
-
-    .top-btn:hover {
-      background: rgba(63, 73, 96, .10)
-    }
-
-    .top-btn.primary {
-      background: var(--gb-coral);
-      border-color: var(--gb-coral);
-      color: var(--ink);
-      padding: 9px 20px
-    }
-
-    .top-btn.primary:hover {
-      background: var(--gb-coral-hover);
-      border-color: var(--gb-coral-hover)
-    }
-
-    /* Titres : gras 800, accent corail plein (pas de dégradé) */
-    .hero h1 {
-      color: var(--ink);
-      font-weight: 800
-    }
-
-    .hero h1 span {
-      background: none;
-      -webkit-text-fill-color: var(--gb-coral);
-      color: var(--gb-coral)
-    }
-
-    .hero-badge i {
-      background: var(--gb-coral)
-    }
-
-    /* Boutons pilule ; action principale corail avec texte foncé (contraste 6,4:1) */
-    .magic-btn {
-      background: var(--gb-coral);
-      color: var(--ink);
-      border-radius: 600px;
-      font-weight: 600;
-      box-shadow: none;
-      padding: 16px 32px
-    }
-
-    .magic-btn:hover {
-      background: var(--gb-coral-hover)
-    }
-
-    .magic-box {
-      border-radius: 600px
-    }
-
-    .btn {
-      border-radius: 600px;
-      font-weight: 600;
-      border-color: #B9D0E7
-    }
-
-    .btn:hover {
-      background: rgba(63, 73, 96, .10);
-      border-color: transparent
-    }
-
-    .btn.coral {
-      background: var(--gb-coral);
-      border-color: var(--gb-coral);
-      color: var(--ink)
-    }
-
-    .btn.coral:hover {
-      background: var(--gb-coral-hover);
-      border-color: var(--gb-coral-hover)
-    }
-
-    .btn.dark {
-      background: var(--gb-slate-2);
-      border-color: var(--gb-slate-2);
-      color: #fff
-    }
-
-    .btn.dark:hover {
-      background: #0F1D2C;
-      border-color: #0F1D2C
-    }
-
-    .btn.sm {
-      border-radius: 600px;
-      padding: 7px 14px
-    }
-
-    /* Cartes : grands arrondis, ombre légère */
-    .card,
-    .demo-card,
-    .cand {
-      border-radius: 24px
-    }
-
-    .cand:hover,
-    .demo-card:hover {
-      border-color: var(--gb-coral);
-      box-shadow: 0 8px 24px rgba(63, 73, 96, .10)
-    }
-
-    .field input,
-    .field select,
-    .field textarea {
-      border-radius: 12px
-    }
-
-    .field input:focus,
-    .field select:focus,
-    .field textarea:focus {
-      outline-color: var(--gb-iris)
-    }
-
-    @media (max-width:720px) {
-      .magic-box {
-        border-radius: 24px
-      }
-
-      .magic-btn {
-        border-radius: 600px
-      }
-    }
-
-    .gb-logo {
-      display: block;
-      color: var(--ink);
-      flex: none
-    }
-
-    .brand-txt {
-      border-left: 1px solid var(--line);
-      padding-left: 10px
-    }
-  </style>
-
+/* Page de résultat simplifiée */
+.hint{color:var(--muted);margin:0}
+.err{color:var(--ko)}
+.client-grid{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:28px;align-items:start;margin-top:18px}
+.client-side{display:flex;flex-direction:column;gap:18px}
+.client-card{padding:22px 24px}
+.client-card h3{margin:0 0 6px;font-size:19px;font-weight:800}
+.btn.big{padding:14px 28px;font-size:15px}
+.dactions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.dsteps{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.dsteps li{color:var(--muted);display:flex;gap:8px;align-items:center}
+.dsteps li.ok{color:var(--ok)} .dsteps li.on{color:var(--ink);font-weight:700}
+.gb-phone .shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gb-phone .shots img{width:100%;max-width:360px;flex:none;scroll-snap-align:start;border-radius:44px;box-shadow:var(--shadow-lg);background:#fff}
+.shot-empty{aspect-ratio:402/874;border-radius:44px;border:2px dashed #B9D0E7;display:grid;place-items:center;text-align:center;color:var(--muted);padding:30px;background:#fff}
+.found-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.found-logo{height:46px;max-width:140px;object-fit:contain;border-radius:10px;border:1px solid var(--line);padding:4px;background:#fff}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sw i{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.found-items{margin:6px 0}
+.found-list{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+@media (max-width:820px){.client-grid{grid-template-columns:1fr}}
+</style>
 </head>
-
 <body>
 
-  <header class="topbar">
-    <a class="brand" id="goHomeBrand" href="#home">
-      <svg class="gb-logo" xmlns="http://www.w3.org/2000/svg" width="118" height="25" viewBox="0 0 177.000000 38.000000"
-        fill="currentColor" role="img" aria-label="GoodBarber" preserveAspectRatio="xMidYMid meet">
-        <title>GoodBarber</title>
-        <g transform="translate(-9.000000,49.000000) scale(0.0350,-0.03500)" stroke="none">
-          <path d="M2583 1393 l-23 -4 0 -418 0 -419 31 -6 c50 -10 234 -7 288 5 112 24
+<header class="topbar">
+  <a class="brand" id="goHomeBrand" href="#home">
+    <svg class="gb-logo" xmlns="http://www.w3.org/2000/svg" width="118" height="25" viewBox="0 0 177.000000 38.000000" fill="currentColor" role="img" aria-label="GoodBarber" preserveAspectRatio="xMidYMid meet"><title>GoodBarber</title><g transform="translate(-9.000000,49.000000) scale(0.0350,-0.03500)" stroke="none"><path d="M2583 1393 l-23 -4 0 -418 0 -419 31 -6 c50 -10 234 -7 288 5 112 24
 176 94 187 206 11 100 -26 182 -98 219 l-30 16 28 18 c69 42 94 91 94 181 0
 110 -56 173 -178 198 -50 10 -252 13 -299 4z m310 -54 c21 -6 55 -25 75 -43
 33 -31 36 -39 39 -97 5 -84 -16 -126 -77 -156 -39 -21 -59 -23 -182 -23 l-138
 0 0 165 0 164 58 4 c72 5 176 -2 225 -14z m-13 -380 c31 -7 65 -23 85 -41 62
 -54 70 -181 15 -259 -40 -55 -155 -84 -292 -73 l-78 7 0 188 0 189 110 0 c60
-0 132 -5 160 -11z"></path>
-          <path d="M495 1353 c-70 -24 -146 -101 -171 -173 -16 -47 -19 -84 -19 -245 l0
+0 132 -5 160 -11z"></path><path d="M495 1353 c-70 -24 -146 -101 -171 -173 -16 -47 -19 -84 -19 -245 l0
 -190 33 -68 c40 -80 98 -129 181 -154 44 -12 79 -14 171 -9 63 3 129 10 145
 14 l30 8 6 105 c3 57 6 96 7 86 7 -66 93 -156 168 -177 65 -18 172 -8 225 21
 58 32 105 96 120 164 l12 55 21 -19 c12 -11 41 -29 66 -40 57 -26 182 -29 238
@@ -1891,566 +584,444 @@
 227 23 0 52 -7 65 -16z m-477 -171 c38 -35 48 -68 48 -168 0 -144 -30 -195
 -115 -195 -86 0 -119 53 -119 190 0 115 17 163 66 185 40 18 93 13 120 -12z
 m1001 1 l37 -7 0 -193 0 -193 -54 -6 c-60 -8 -114 5 -139 33 -49 54 -48 281 1
-336 31 34 76 43 155 30z"></path>
-          <path d="M1600 990 c-39 -39 -11 -110 43 -110 29 0 67 39 67 68 0 29 -34 62
--65 62 -14 0 -34 -9 -45 -20z"></path>
-          <path d="M1125 825 c-14 -13 -25 -33 -25 -45 0 -29 35 -60 68 -60 57 0 83 69
-42 110 -27 27 -56 25 -85 -5z"></path>
-          <path d="M3965 1307 c-3 -6 -4 -176 -3 -377 l3 -365 60 -13 c33 -7 99 -11 147
+336 31 34 76 43 155 30z"></path><path d="M1600 990 c-39 -39 -11 -110 43 -110 29 0 67 39 67 68 0 29 -34 62
+-65 62 -14 0 -34 -9 -45 -20z"></path><path d="M1125 825 c-14 -13 -25 -33 -25 -45 0 -29 35 -60 68 -60 57 0 83 69
+42 110 -27 27 -56 25 -85 -5z"></path><path d="M3965 1307 c-3 -6 -4 -176 -3 -377 l3 -365 60 -13 c33 -7 99 -11 147
 -9 70 2 92 7 120 26 80 55 102 126 96 313 -4 148 -18 191 -78 241 -40 34 -80
 41 -201 35 l-99 -5 0 84 c0 77 -2 83 -20 83 -11 0 -23 -6 -25 -13z m302 -213
 c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
 -43 1 -92 4 -108 8 l-30 7 2 251 3 252 35 7 c19 3 70 6 112 5 60 -2 83 -7 105
--23z"></path>
-          <path d="M3175 1147 c-37 -28 -8 -37 103 -30 166 9 207 -18 214 -143 l3 -59
+-23z"></path><path d="M3175 1147 c-37 -28 -8 -37 103 -30 166 9 207 -18 214 -143 l3 -59
 -120 -5 c-136 -6 -184 -23 -222 -80 -30 -44 -32 -158 -4 -210 48 -90 168 -104
 322 -36 12 5 18 1 22 -14 4 -16 12 -21 29 -18 l23 3 0 240 c0 220 -2 243 -20
 280 -11 22 -35 50 -54 62 -31 21 -46 23 -156 23 -86 0 -127 -4 -140 -13z m323
 -386 c2 -66 -1 -108 -9 -117 -18 -22 -119 -55 -175 -57 -92 -3 -134 42 -134
-146 0 44 5 62 23 82 31 36 103 54 207 52 l85 -2 3 -104z"></path>
-          <path d="M3650 855 l0 -305 25 0 25 0 0 261 0 260 46 21 c26 11 67 23 93 27
+146 0 44 5 62 23 82 31 36 103 54 207 52 l85 -2 3 -104z"></path><path d="M3650 855 l0 -305 25 0 25 0 0 261 0 260 46 21 c26 11 67 23 93 27
 32 4 47 11 49 24 3 14 -4 17 -48 17 -31 0 -68 -8 -92 -20 -23 -11 -43 -20 -44
--20 -1 0 -4 9 -7 20 -3 12 -14 20 -26 20 -21 0 -21 -2 -21 -305z"></path>
-          <path d="M4601 1139 c-88 -45 -127 -150 -119 -324 5 -117 26 -174 81 -222 52
+-20 -1 0 -4 9 -7 20 -3 12 -14 20 -26 20 -21 0 -21 -2 -21 -305z"></path><path d="M4601 1139 c-88 -45 -127 -150 -119 -324 5 -117 26 -174 81 -222 52
 -45 103 -57 222 -49 122 7 145 13 145 37 0 22 -11 23 -120 9 -153 -20 -245 27
 -269 138 -6 29 -11 66 -11 82 l0 30 203 2 202 3 -2 78 c-2 95 -28 155 -86 201
 -35 28 -47 31 -120 34 -69 3 -89 -1 -126 -19z m182 -33 c61 -26 89 -70 102
--163 l7 -53 -182 0 -182 0 6 48 c4 26 17 67 29 92 37 76 138 111 220 76z"></path>
-          <path d="M5067 1153 c-4 -3 -7 -141 -7 -305 l0 -298 25 0 25 0 0 259 0 259 46
+-163 l7 -53 -182 0 -182 0 6 48 c4 26 17 67 29 92 37 76 138 111 220 76z"></path><path d="M5067 1153 c-4 -3 -7 -141 -7 -305 l0 -298 25 0 25 0 0 259 0 259 46
 23 c26 12 69 24 95 27 40 4 49 8 49 23 0 16 -8 19 -50 19 -31 0 -66 -8 -90
--20 -22 -11 -41 -20 -43 -20 -3 0 -7 9 -10 20 -5 19 -27 27 -40 13z"></path>
-          <path d="M1112 429 c-112 -9 -207 -20 -210 -23 -14 -14 24 -25 211 -61 216
+-20 -22 -11 -41 -20 -43 -20 -3 0 -7 9 -10 20 -5 19 -27 27 -40 13z"></path><path d="M1112 429 c-112 -9 -207 -20 -210 -23 -14 -14 24 -25 211 -61 216
 -41 238 -40 257 10 12 31 -1 70 -29 84 -11 6 -21 10 -23 10 -2 -1 -95 -10
--206 -20z"></path>
-          <path d="M1450 433 c-32 -22 -25 -92 11 -112 24 -13 45 -11 249 35 123 27 225
-54 227 60 3 9 -48 14 -174 18 -98 3 -204 8 -235 10 -39 3 -63 -1 -78 -11z"></path>
-        </g>
-      </svg>
-      <div class="brand-txt">
-        <strong>Turnkey</strong>
-        <small>Studio IA · Présence en ligne → App mobile</small>
-      </div>
-    </a>
-    <div class="top-spacer"></div>
-    <span class="status-chip" id="aiStatus"><span class="status-dot"></span><span>Chargement…</span></span>
-    <button class="top-btn" id="openHistBtn" type="button">Historique <span id="histCount"></span></button>
-    <button class="top-btn primary" id="newAppBtn" type="button">+ Nouvelle app</button>
-  </header>
-
-
-  <main class="wrap">
-    <!-- VUE 1 : ACCUEIL MAGIC PROMPT -->
-    <section id="view-home" class="view active">
-      <div class="hero">
-        <div class="hero-badge"><i></i> Hackathon Coding Challenge × GoodBarber</div>
-        <h1>Transformez votre présence en ligne en <span>app GoodBarber</span>.</h1>
-        <p class="lead">Tapez simplement le nom de votre entreprise, collectivité, association ou collez votre site web.
-          Notre IA collecte, vérifie et configure une app mobile prête à prévisualiser.</p>
-
-        <form id="magicForm">
-          <div class="magic-box">
-            <input id="magicInput" type="text" required minlength="2" autocomplete="off"
-              placeholder="Ex. A Muvrella Randonnées, Ville de Corte, ou https://votre-site.fr…">
-            <button class="magic-btn" id="magicSubmit" type="submit">Créer mon app →</button>
-          </div>
-        </form>
-
-        <div class="demos-wrap">
-          <div class="demos-title">Ou essayez en 1 clic</div>
-          <div class="demos-grid" id="demoGrid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- VUE 2 : ETAPE 1 — VERIFICATION "EST-CE BIEN VOUS ?" -->
-    <section id="view-disamb" class="view">
-      <div class="stepper">
-        <span class="step-item active">1. Est-ce bien vous ?</span>
-        <span class="step-sep">›</span>
-        <span class="step-item">2. Ajouter des infos</span>
-        <span class="step-sep">›</span>
-        <span class="step-item">3. Génération</span>
-      </div>
-      <div class="disamb-wrap card" style="margin-top:0">
-        <div class="disamb-head">
-          <div>
-            <h2>Est-ce bien vous ?</h2>
-            <p id="disambSub">Un clic pour confirmer la bonne présence en ligne et éviter tout homonyme.</p>
-          </div>
-          <button class="btn sm" id="disambBack" type="button">← Modifier le nom</button>
-        </div>
-        <div id="sireneTip"></div>
-        <div id="confidentBox"></div>
-        <div class="cand-grid" id="candGrid"></div>
-        <div class="disamb-foot" id="disambFoot">
-          <span style="font-size:13px;color:var(--muted)">Vous pourrez ajuster votre site, vos réseaux sociaux et votre
-            logo juste après.</span>
-          <button class="btn" id="disambSkip" type="button">Aucune de celles-ci — continuer →</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- VUE 2 BIS : ETAPE 2 — "VERIFIER ET COMPLETER LES INFOS" -->
-    <section id="view-extras" class="view">
-      <div class="stepper">
-        <span class="step-item done" id="extrasStep1">✓ 1. Entité vérifiée</span>
-        <span class="step-sep">›</span>
-        <span class="step-item active">2. Vérifier & compléter</span>
-        <span class="step-sep">›</span>
-        <span class="step-item">3. Génération</span>
-      </div>
-      <div class="disamb-wrap card" style="margin-top:0">
-        <div class="disamb-head">
-          <div>
-            <h2 id="extrasTitle">Vérifiez les informations pré-remplies</h2>
-            <p id="extrasSub">Nous avons pré-rempli tout ce que nous avons trouvé automatiquement. Modifiez si besoin ou
-              lancez directement la génération.</p>
-          </div>
-          <button class="btn sm" id="extrasBack" type="button">← Retour</button>
-        </div>
-
-        <div class="chosen-bar" id="chosenBar"></div>
-
-        <form id="extrasForm">
-          <div class="grid-2">
-            <div class="field">
-              <label for="exUrl">🌐 Site web officiel <span>(optionnel)</span></label>
-              <input id="exUrl" type="url" placeholder="https://votre-site.fr">
-              <label
-                style="display:flex;align-items:center;gap:7px;margin-top:7px;font-weight:500;font-size:12.5px;color:var(--muted);cursor:pointer">
-                <input id="exNoSite" type="checkbox" style="width:15px;height:15px;accent-color:var(--gb-coral)">
-                Pas de site web officiel (réseaux sociaux uniquement)
-              </label>
-            </div>
-            <div class="field">
-              <label for="exDesc">📍 Ville ou activité <span>(optionnel)</span></label>
-              <input id="exDesc" type="text" placeholder="Ex. Randonnées guidées, Corse">
-            </div>
-            <div class="field">
-              <label for="exInsta">📸 Instagram <span>(optionnel)</span></label>
-              <input id="exInsta" type="url" placeholder="https://www.instagram.com/votrecompte/">
-            </div>
-            <div class="field">
-              <label for="exFb">📘 Facebook <span>(optionnel)</span></label>
-              <input id="exFb" type="url" placeholder="https://www.facebook.com/votrepage">
-            </div>
-            <div class="field">
-              <label for="exLogo">🎨 Logo officiel (URL) <span>(optionnel)</span></label>
-              <div class="logo-input-row">
-                <img id="exLogoPreview" class="logo-mini" alt="Aperçu logo">
-                <input id="exLogo" type="url" placeholder="https://…/logo.png">
-              </div>
-            </div>
-            <div class="field">
-              <label for="exOther">🔗 Autre réseau ou lien <span>(YouTube, LinkedIn, TikTok…)</span></label>
-              <input id="exOther" type="url" placeholder="https://…">
-            </div>
-          </div>
-
-          <div class="disamb-foot" style="margin-top:22px">
-            <button class="btn" id="extrasSkipBtn" type="button">Passer cette étape →</button>
-            <button class="btn coral" id="extrasLaunchBtn" type="submit" style="padding:11px 22px;font-size:14.5px">
-              Générer mon application →
-            </button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- VUE 3 : ETAPE 3 — COLLECTE EN DIRECT -->
-    <section id="view-loading" class="view">
-      <div class="stepper">
-        <span class="step-item done">✓ 1. Entité vérifiée</span>
-        <span class="step-sep">›</span>
-        <span class="step-item done">✓ 2. Infos prêtes</span>
-        <span class="step-sep">›</span>
-        <span class="step-item active">3. Génération en cours</span>
-      </div>
-      <div class="prog-wrap" style="margin-top:0">
-        <div class="card">
-          <span class="pill p-coral" id="loadTimer">0.0 s</span>
-          <h2 style="margin:10px 0 6px;font-size:24px" id="loadTitle">Préparation de votre app…</h2>
-          <p style="margin:0;color:var(--muted);font-size:14px" id="loadSub">Collecte multi-sources et configuration
-            GoodBarber en cours.</p>
-          <div class="prog-steps" id="progSteps">
-            <div class="pstep active" data-step="0"><span class="spin"></span><span>1. Découverte de la présence en
-                ligne & site officiel</span></div>
-            <div class="pstep" data-step="1"><span>○</span><span>2. Extraction logo, palette de couleurs, SIRENE &
-                géocodage GPS</span></div>
-            <div class="pstep" data-step="2"><span>○</span><span>3. Structuration IA des contenus (Collecté vs
-                Généré)</span></div>
-            <div class="pstep" data-step="3"><span>○</span><span>4. Audit de pertinence Gemini & contrôle contrat
-                GoodBarber</span></div>
-          </div>
-        </div>
-        <div class="skel-phone" aria-hidden="true">
-          <div class="skel" style="height:26px;width:70%"></div>
-          <div class="skel" style="height:120px"></div>
-          <div style="display:flex;gap:8px">
-            <div class="skel" style="height:30px;flex:1"></div>
-            <div class="skel" style="height:30px;flex:1"></div>
-          </div>
-          <div class="skel" style="height:64px"></div>
-          <div class="skel" style="height:64px"></div>
-          <div class="skel" style="height:32px;margin-top:auto"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- VUE 4 : GOODBARBER STUDIO -->
-    <section id="view-studio" class="view">
-      <div class="studio-banner" id="studioBanner"></div>
-      <div class="studio-deploy" id="deployBox" style="margin:10px 0"></div>
-      <div id="enrichStripWrap"></div>
-      <div class="studio-grid">
-        <div class="phone-col">
-          <div class="phone-shell" id="phoneShell"></div>
-          <div class="phone-actions">
-            <button class="btn coral" id="exportGbBtn" type="button"
-              style="width:100%;padding:12px 16px;font-size:14.5px">
-              Exporter pour GoodBarber (.json)
-            </button>
-            <div class="phone-actions-sub">
-              <button class="btn" id="dlReportBtn" type="button">Synthèse Jury (.md)</button>
-              <button class="btn" id="dlBpBtn" type="button">Blueprint (.json)</button>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="studio-tabs" id="studioTabs">
-            <button class="stab active" data-tab="design" type="button">Identité & Design</button>
-            <button class="stab" data-tab="contents" type="button">Contenus</button>
-            <button class="stab" data-tab="audit" type="button">Audit IA & Jury</button>
-          </div>
-          <div id="studioPanel"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- TIROIR HISTORIQUE -->
-  <div class="drawer-bg" id="histDrawer">
-    <div class="drawer">
-      <div class="drawer-head">
-        <h3 style="margin:0;font-size:17px">Apps générées</h3>
-        <button class="btn sm" id="closeHistBtn" type="button">Fermer</button>
-
-      </div>
-      <div class="drawer-list" id="histList"></div>
+-206 -20z"></path><path d="M1450 433 c-32 -22 -25 -92 11 -112 24 -13 45 -11 249 35 123 27 225
+54 227 60 3 9 -48 14 -174 18 -98 3 -204 8 -235 10 -39 3 -63 -1 -78 -11z"></path></g></svg>
+    <div class="brand-txt">
+      <strong>Turnkey</strong>
+      <small>Studio IA · Présence en ligne → App mobile</small>
     </div>
+  </a>
+  <div class="top-spacer"></div>
+  <span class="status-chip" id="aiStatus" hidden><span class="status-dot"></span><span>Chargement…</span></span>
+  <button class="top-btn" id="openHistBtn" type="button">Historique <span id="histCount"></span></button>
+  <button class="top-btn primary" id="newAppBtn" type="button">+ Nouvelle app</button>
+</header>
+
+<main class="wrap">
+  <!-- VUE 1 : ACCUEIL MAGIC PROMPT -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <div class="hero-badge"><i></i> Hackathon Coding Challenge × GoodBarber</div>
+      <h1>Transformez votre présence en ligne en <span>app GoodBarber</span>.</h1>
+      <p class="lead">Tapez simplement le nom de votre entreprise, collectivité, association ou collez votre site web. Notre IA collecte, vérifie et configure une app mobile prête à prévisualiser.</p>
+
+      <form id="magicForm">
+        <div class="magic-box">
+          <input id="magicInput" type="text" required minlength="2" autocomplete="off"
+                 placeholder="Ex. A Muvrella Randonnées, Ville de Corte, ou https://votre-site.fr…">
+          <button class="magic-btn" id="magicSubmit" type="submit">Créer mon app →</button>
+        </div>
+      </form>
+
+      <div class="demos-wrap">
+        <div class="demos-title">Ou essayez en 1 clic</div>
+        <div class="demos-grid" id="demoGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VUE 2 : ETAPE 1 — VERIFICATION "EST-CE BIEN VOUS ?" -->
+  <section id="view-disamb" class="view">
+    <div class="stepper">
+      <span class="step-item active">1. Est-ce bien vous ?</span>
+      <span class="step-sep">›</span>
+      <span class="step-item">2. Ajouter des infos</span>
+      <span class="step-sep">›</span>
+      <span class="step-item">3. Génération</span>
+    </div>
+    <div class="disamb-wrap card" style="margin-top:0">
+      <div class="disamb-head">
+        <div>
+          <h2>Est-ce bien vous ?</h2>
+          <p id="disambSub">Un clic pour confirmer la bonne présence en ligne et éviter tout homonyme.</p>
+        </div>
+        <button class="btn sm" id="disambBack" type="button">← Modifier le nom</button>
+      </div>
+      <div id="sireneTip"></div>
+      <div id="confidentBox"></div>
+      <div class="cand-grid" id="candGrid"></div>
+      <div class="disamb-foot" id="disambFoot">
+        <span style="font-size:13px;color:var(--muted)">Vous pourrez ajuster votre site, vos réseaux sociaux et votre logo juste après.</span>
+        <button class="btn" id="disambSkip" type="button">Aucune de celles-ci — continuer →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VUE 2 BIS : ETAPE 2 — "VERIFIER ET COMPLETER LES INFOS" -->
+  <section id="view-extras" class="view">
+    <div class="stepper">
+      <span class="step-item done" id="extrasStep1">✓ 1. Entité vérifiée</span>
+      <span class="step-sep">›</span>
+      <span class="step-item active">2. Vérifier & compléter</span>
+      <span class="step-sep">›</span>
+      <span class="step-item">3. Génération</span>
+    </div>
+    <div class="disamb-wrap card" style="margin-top:0">
+      <div class="disamb-head">
+        <div>
+          <h2 id="extrasTitle">Vérifiez les informations pré-remplies</h2>
+          <p id="extrasSub">Nous avons pré-rempli tout ce que nous avons trouvé automatiquement. Modifiez si besoin ou lancez directement la génération.</p>
+        </div>
+        <button class="btn sm" id="extrasBack" type="button">← Retour</button>
+      </div>
+
+      <div class="chosen-bar" id="chosenBar"></div>
+
+      <form id="extrasForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="exUrl">🌐 Site web officiel <span>(optionnel)</span></label>
+            <input id="exUrl" type="url" placeholder="https://votre-site.fr">
+            <label style="display:flex;align-items:center;gap:7px;margin-top:7px;font-weight:500;font-size:12.5px;color:var(--muted);cursor:pointer">
+              <input id="exNoSite" type="checkbox" style="width:15px;height:15px;accent-color:var(--gb-coral)">
+              Pas de site web officiel (réseaux sociaux uniquement)
+            </label>
+          </div>
+          <div class="field">
+            <label for="exDesc">📍 Ville ou activité <span>(optionnel)</span></label>
+            <input id="exDesc" type="text" placeholder="Ex. Randonnées guidées, Corse">
+          </div>
+          <div class="field">
+            <label for="exInsta">📸 Instagram <span>(optionnel)</span></label>
+            <input id="exInsta" type="url" placeholder="https://www.instagram.com/votrecompte/">
+          </div>
+          <div class="field">
+            <label for="exFb">📘 Facebook <span>(optionnel)</span></label>
+            <input id="exFb" type="url" placeholder="https://www.facebook.com/votrepage">
+          </div>
+          <div class="field">
+            <label for="exLogo">🎨 Logo officiel (URL) <span>(optionnel)</span></label>
+            <div class="logo-input-row">
+              <img id="exLogoPreview" class="logo-mini" alt="Aperçu logo">
+              <input id="exLogo" type="url" placeholder="https://…/logo.png">
+            </div>
+          </div>
+          <div class="field">
+            <label for="exOther">🔗 Autre réseau ou lien <span>(YouTube, LinkedIn, TikTok…)</span></label>
+            <input id="exOther" type="url" placeholder="https://…">
+          </div>
+        </div>
+
+        <div class="disamb-foot" style="margin-top:22px">
+          <button class="btn" id="extrasSkipBtn" type="button">Passer cette étape →</button>
+          <button class="btn coral" id="extrasLaunchBtn" type="submit" style="padding:11px 22px;font-size:14.5px">
+            Générer mon application →
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- VUE 3 : ETAPE 3 — COLLECTE EN DIRECT -->
+  <section id="view-loading" class="view">
+    <div class="stepper">
+      <span class="step-item done">✓ 1. Entité vérifiée</span>
+      <span class="step-sep">›</span>
+      <span class="step-item done">✓ 2. Infos prêtes</span>
+      <span class="step-sep">›</span>
+      <span class="step-item active">3. Génération en cours</span>
+    </div>
+    <div class="prog-wrap" style="margin-top:0">
+      <div class="card">
+        <span class="pill p-coral" id="loadTimer">0.0 s</span>
+        <h2 style="margin:10px 0 6px;font-size:24px" id="loadTitle">Préparation de votre app…</h2>
+        <p style="margin:0;color:var(--muted);font-size:14px" id="loadSub">Collecte multi-sources et configuration GoodBarber en cours.</p>
+        <div class="prog-steps" id="progSteps">
+          <div class="pstep active" data-step="0"><span class="spin"></span><span>1. Découverte de la présence en ligne & site officiel</span></div>
+          <div class="pstep" data-step="1"><span>○</span><span>2. Extraction logo, palette de couleurs, SIRENE & géocodage GPS</span></div>
+          <div class="pstep" data-step="2"><span>○</span><span>3. Structuration IA des contenus (Collecté vs Généré)</span></div>
+          <div class="pstep" data-step="3"><span>○</span><span>4. Audit de pertinence Gemini & contrôle contrat GoodBarber</span></div>
+        </div>
+      </div>
+      <div class="skel-phone" aria-hidden="true">
+        <div class="skel" style="height:26px;width:70%"></div>
+        <div class="skel" style="height:120px"></div>
+        <div style="display:flex;gap:8px"><div class="skel" style="height:30px;flex:1"></div><div class="skel" style="height:30px;flex:1"></div></div>
+        <div class="skel" style="height:64px"></div>
+        <div class="skel" style="height:64px"></div>
+        <div class="skel" style="height:32px;margin-top:auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VUE 4 : GOODBARBER STUDIO -->
+  <section id="view-studio" class="view">
+    <div class="studio-banner" id="studioBanner"></div>
+    <div id="enrichStripWrap"></div>
+    <div class="client-grid">
+      <div class="gb-phone" id="gbShots"></div>
+      <div class="client-side">
+        <div class="card client-card" id="deployBox"></div>
+        <div class="card client-card" id="foundBox"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- TIROIR HISTORIQUE -->
+<div class="drawer-bg" id="histDrawer">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h3 style="margin:0;font-size:17px">Apps générées</h3>
+      <button class="btn sm" id="closeHistBtn" type="button">Fermer</button>
+    </div>
+    <div class="drawer-list" id="histList"></div>
   </div>
+</div>
 
-  <div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div>
 
-  <script>
-    {
-      const $ = s => document.querySelector(s);
-      const $$ = s => [...document.querySelectorAll(s)];
-      const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      const safeColor = c => /^#[0-9a-fA-F]{6}$/.test(c || "") ? c.toUpperCase() : "#F25C54";
-      const relLum = hex => {
-        const v = [1, 3, 5].map(i => parseInt(safeColor(hex).slice(i, i + 2), 16) / 255)
-          .map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
-      };
-      const contrastWhite = hex => (1.05 / (relLum(hex) + 0.05)).toFixed(2);
-      // Même règle que orchestrator.py (text_on) : texte au contraste le plus élevé, au moins 4,5:1.
-      const contrastRatio = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-      const onColor = hex => {
-        let best = contrastRatio("#FFFFFF", hex) >= contrastRatio("#111827", hex) ? "#FFFFFF" : "#111827";
-        if (contrastRatio(best, hex) < 4.5 && contrastRatio("#000000", hex) > contrastRatio(best, hex)) best = "#000000";
-        return best;
-      };
-      // Couleur de marque utilisée comme texte ou contour sur un fond (blanc par défaut) : gardée si lisible (≥ 3:1).
-      const inkOn = (hex, bg = "#FFFFFF") => contrastRatio(hex, bg) >= 3 ? hex : onColor(bg);
+<script>
+{
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeColor = c => /^#[0-9a-fA-F]{6}$/.test(c || "") ? c.toUpperCase() : "#F25C54";
+const relLum = hex => {
+  const v = [1,3,5].map(i => parseInt(safeColor(hex).slice(i, i+2), 16) / 255)
+    .map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  return 0.2126*v[0] + 0.7152*v[1] + 0.0722*v[2];
+};
+const contrastWhite = hex => (1.05 / (relLum(hex) + 0.05)).toFixed(2);
+// Même règle que orchestrator.py (text_on) : texte au contraste le plus élevé, au moins 4,5:1.
+const contrastRatio = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const onColor = hex => {
+  let best = contrastRatio("#FFFFFF", hex) >= contrastRatio("#111827", hex) ? "#FFFFFF" : "#111827";
+  if (contrastRatio(best, hex) < 4.5 && contrastRatio("#000000", hex) > contrastRatio(best, hex)) best = "#000000";
+  return best;
+};
+// Couleur de marque utilisée comme texte ou contour sur un fond (blanc par défaut) : gardée si lisible (≥ 3:1).
+const inkOn = (hex, bg = "#FFFFFF") => contrastRatio(hex, bg) >= 3 ? hex : onColor(bg);
+const stripHtml = s => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
-      const stripHtml = s => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const DEFAULT_DEMOS = [
+  { tag: "Activité locale", name: "A Muvrella Randonnées", desc: "Randonnées guidées en Corse", query: { name: "A Muvrella Randonnées", description: "Randonnées guidées en Corse" } },
+  { tag: "Entreprise", name: "Corsica Ferries", desc: "Compagnie maritime vers la Corse", query: { name: "Corsica Ferries", description: "Compagnie maritime Corse" } },
+  { tag: "Collectivité", name: "Ville de Corte", desc: "Mairie & capitale historique", query: { name: "Ville de Corte", description: "Collectivité et tourisme en Haute-Corse", entity_type_hint: "collectivite" } },
+  { tag: "Producteur", name: "Brasserie Pietra", desc: "Brasserie artisanale corse", query: { name: "Brasserie Pietra", description: "Brasserie corse Furiani", entity_type_hint: "entreprise" } },
+];
 
-      const PALETTE_ROLES = ["Primaire", "Secondaire", "Accent", "Fond", "Texte"];
-      const SECTOR_THEME_PALETTES = {
-        collectivite_tourisme: { label: "Collectivité & Tourisme", colors: ["#1B4965", "#5FA8D3", "#D97706", "#F4F8FB", "#0F1E2E"] },
-        restaurant: { label: "Gastronomie & Restauration", colors: ["#8C2F39", "#D97706", "#4F6D52", "#FDF8F5", "#23191B"] },
-        ecommerce: { label: "Commerce & Boutique", colors: ["#0F4C5C", "#E36414", "#2A9D8F", "#F8FAFC", "#17202E"] },
-        association: { label: "Association & Culture", colors: ["#2D6A4F", "#E76F51", "#457B9D", "#F5FAF7", "#16241E"] },
-        media: { label: "Média & Édition", colors: ["#1D3557", "#E63946", "#457B9D", "#F8FAFC", "#111827"] },
-        other_content: { label: "Moderne & Polyvalent", colors: ["#2563EB", "#0D9488", "#F59E0B", "#F8FAFC", "#0F172A"] },
-      };
-      function hexToHsl(hex) {
-        const h = safeColor(hex);
-        const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255;
-        const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
-        let hue = 0, s = 0;
-        if (max !== min) {
-          const d = max - min;
-          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-          hue = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? ((b - r) / d + 2) : ((r - g) / d + 4);
-          hue /= 6;
-        }
-        return [hue, s, l];
-      }
-      function hslToHex(h, s, l) {
-        h = ((h % 1) + 1) % 1;
-        s = Math.max(0, Math.min(1, s));
-        l = Math.max(0, Math.min(1, l));
-        const f = (p, q, t) => {
-          t = ((t % 1) + 1) % 1;
-          if (t < 1 / 6) return p + (q - p) * 6 * t;
-          if (t < 1 / 2) return q;
-          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-          return p;
-        };
-        const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
-        const ch = x => Math.round(Math.max(0, Math.min(255, x * 255))).toString(16).padStart(2, "0");
-        return ("#" + ch(f(p, q, h + 1 / 3)) + ch(f(p, q, h)) + ch(f(p, q, h - 1 / 3))).toUpperCase();
-      }
-      function completePalette5(primary, secondary) {
-        const p = safeColor(primary);
-        const [h1, s1, l1] = hexToHsl(p);
-        const sec = /^#[0-9a-fA-F]{6}$/.test(secondary || "") && secondary.toUpperCase() !== p
-          ? secondary.toUpperCase()
-          : hslToHex(h1 + 150 / 360, Math.min(Math.max(s1, 0.48), 0.70), l1 < 0.44 ? 0.46 : 0.36);
-        const [h2, s2, l2] = hexToHsl(sec);
-        const dh = Math.min(Math.abs(h1 - h2), 1 - Math.abs(h1 - h2));
-        const softS = Math.min(Math.max((s1 + s2) * 0.42, 0.38), 0.62);
-        let accH, accL, accS;
-        if (dh >= 0.28) {
-          accH = h1 - 24 / 360; accL = l1 < 0.45 ? 0.56 : 0.34; accS = softS;
-          if ((((accH % 1) + 1) % 1) >= 0.15 && (((accH % 1) + 1) % 1) <= 0.26) accH = h1 + 24 / 360;
-        } else {
-          const diff = ((h2 - h1 + 0.5) % 1) - 0.5;
-          accH = h1 + diff / 2 + 150 / 360; accL = 0.48; accS = Math.min(Math.max(softS, 0.50), 0.68);
-        }
-        const acc = hslToHex(accH, accS, accL);
-        const bg = hslToHex(h1, Math.min(Math.max(s1 * 0.30, 0.12), 0.26), 0.97);
-        const txt = hslToHex(h1, Math.min(s1 * 0.32, 0.26), 0.11);
-        return [p, sec, acc, bg, txt];
-      }
-      function ensurePalette5(gb, identity) {
-        const vi = gb.visual_identity || {};
-        const existing = Array.isArray(vi.palette) ? vi.palette.filter(c => /^#[0-9a-fA-F]{6}$/.test(c || "")) : [];
-        if (existing.length === 5) {
-          const pal = existing.map(c => c.toUpperCase());
-          pal[0] = safeColor(vi.primary_hex || pal[0]);
-          pal[1] = safeColor(vi.secondary_hex || pal[1]);
-          vi.palette = pal;
-          return pal;
-        }
-        const id = identity || {};
-        const base = completePalette5(vi.primary_hex || id.primary, vi.secondary_hex || id.secondary);
-        if (/^#[0-9a-fA-F]{6}$/.test(id.accent || "")) base[2] = id.accent.toUpperCase();
-        if (/^#[0-9a-fA-F]{6}$/.test(id.background || "")) base[3] = id.background.toUpperCase();
-        if (/^#[0-9a-fA-F]{6}$/.test(id.text || "")) base[4] = id.text.toUpperCase();
-        vi.palette = base;
-        return base;
-      }
+let state = {
+  runId: null,
+  summary: null,
+  payload: null,
+  humanEdits: [],
+  edited: false,
+  pendingEnrichData: null,
+  activeTab: "design",
+  activeContentSub: "articles",
+  phoneTab: "home",
+  pendingQuery: null,
+  pollTimer: null,
+  loadTimer: null,
+  browserAvailable: true,
+};
 
-      const DEFAULT_DEMOS = [
-        { tag: "Activité locale", name: "A Muvrella Randonnées", desc: "Randonnées guidées en Corse", query: { name: "A Muvrella Randonnées", description: "Randonnées guidées en Corse" } },
-        { tag: "Entreprise", name: "Corsica Ferries", desc: "Compagnie maritime vers la Corse", query: { name: "Corsica Ferries", description: "Compagnie maritime Corse" } },
-        { tag: "Collectivité", name: "Ville de Corte", desc: "Mairie & capitale historique", query: { name: "Ville de Corte", description: "Collectivité et tourisme en Haute-Corse", entity_type_hint: "collectivite" } },
-        { tag: "Producteur", name: "Brasserie Pietra", desc: "Brasserie artisanale corse", query: { name: "Brasserie Pietra", description: "Brasserie corse Furiani", entity_type_hint: "entreprise" } },
-      ];
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
 
-      let state = {
-        runId: null,
-        summary: null,
-        payload: null,
-        humanEdits: [],
-        edited: false,
-        pendingEnrichData: null,
-        activeTab: "design",
-        activeContentSub: "articles",
-        phoneTab: "home",
-        pendingQuery: null,
-        pollTimer: null,
-        loadTimer: null,
-        browserAvailable: true,
-      };
+function showView(id) {
+  $$(".view").forEach(v => v.classList.remove("active"));
+  $("#view-" + id).classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-      function toast(msg) {
-        const el = $("#toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(el._t);
-        el._t = setTimeout(() => el.classList.remove("show"), 2600);
-      }
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
 
-      function showView(id) {
-        $$(".view").forEach(v => v.classList.remove("active"));
-        $("#view-" + id).classList.add("active");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+function logEdit(msg) {
+  state.edited = true;
+  if (!state.humanEdits.includes(msg)) state.humanEdits.push(msg);
+  if (state.summary) {
+    state.summary.human_interventions = [...new Set([...(state.summary.human_interventions || []), msg])];
+  }
+}
 
-      async function api(path, opts) {
-        const r = await fetch(path, opts);
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(j.detail || r.statusText);
-        return j;
-      }
-
-      function logEdit(msg) {
-        state.edited = true;
-        if (!state.humanEdits.includes(msg)) state.humanEdits.push(msg);
-        if (state.summary) {
-          state.summary.human_interventions = [...new Set([...(state.summary.human_interventions || []), msg])];
-        }
-      }
-
-      /* ---------- HISTORY DRAWER ---------- */
-      async function loadHistory() {
-        try {
-          const runs = await api("/api/runs");
-          $("#histCount").textContent = runs.length ? `(${runs.length})` : "";
-          $("#histList").innerHTML = runs.length
-            ? runs.slice(0, 25).map(r => `
+/* ---------- HISTORY DRAWER ---------- */
+async function loadHistory() {
+  try {
+    const runs = await api("/api/runs");
+    $("#histCount").textContent = runs.length ? `(${runs.length})` : "";
+    $("#histList").innerHTML = runs.length
+      ? runs.slice(0, 25).map(r => `
           <button class="hist-item ${r.id === state.runId ? "on" : ""}" data-run="${esc(r.id)}" type="button">
             <div><strong>${esc(r.name || r.id)}</strong><small>${esc(r.when)}</small></div>
             <span class="pill ${r.status === "done" ? "p-ok" : r.status === "running" ? "p-warn" : "p-slate"}">${r.status === "done" ? "Enrichi" : r.status === "running" ? "En cours" : "Prêt"}</span>
           </button>`).join("")
-            : `<p style="color:var(--muted);font-size:13.5px">Aucune app générée pour l'instant.</p>`;
-          $$(".hist-item").forEach(b => b.onclick = () => {
-            $("#histDrawer").classList.remove("open");
-            location.hash = "run-" + b.dataset.run;
-            openRun(b.dataset.run);
-          });
-        } catch { }
-      }
+      : `<p style="color:var(--muted);font-size:13.5px">Aucune app générée pour l'instant.</p>`;
+    $$(".hist-item").forEach(b => b.onclick = () => {
+      $("#histDrawer").classList.remove("open");
+      location.hash = "run-" + b.dataset.run;
+      openRun(b.dataset.run);
+    });
+  } catch {}
+}
 
-      $("#openHistBtn").onclick = () => { loadHistory(); $("#histDrawer").classList.add("open"); };
-      $("#closeHistBtn").onclick = () => $("#histDrawer").classList.remove("open");
-      $("#histDrawer").onclick = e => { if (e.target === $("#histDrawer")) $("#histDrawer").classList.remove("open"); };
+$("#openHistBtn").onclick = () => { loadHistory(); $("#histDrawer").classList.add("open"); };
+$("#closeHistBtn").onclick = () => $("#histDrawer").classList.remove("open");
+$("#histDrawer").onclick = e => { if (e.target === $("#histDrawer")) $("#histDrawer").classList.remove("open"); };
 
-      function goHome() {
-        clearInterval(state.pollTimer);
-        clearInterval(state.loadTimer);
-        state.runId = null;
-        history.replaceState(null, "", "#home");
-        showView("home");
-        $("#magicInput").focus();
-      }
-      $("#newAppBtn").onclick = goHome;
-      $("#goHomeBrand").onclick = e => { e.preventDefault(); goHome(); };
+function goHome() {
+  clearInterval(state.pollTimer);
+  clearInterval(state.loadTimer);
+  state.runId = null;
+  history.replaceState(null, "", "#home");
+  showView("home");
+  $("#magicInput").focus();
+}
+$("#newAppBtn").onclick = goHome;
+$("#goHomeBrand").onclick = e => { e.preventDefault(); goHome(); };
 
-      /* ---------- DEMOS ---------- */
-      function renderDemos() {
-        $("#demoGrid").innerHTML = DEFAULT_DEMOS.map((d, idx) => `
+/* ---------- DEMOS ---------- */
+function renderDemos() {
+  $("#demoGrid").innerHTML = DEFAULT_DEMOS.map((d, idx) => `
     <button class="demo-card" data-demo="${idx}" type="button">
       <span class="demo-tag">${esc(d.tag)}</span>
       <strong>${esc(d.name)}</strong>
       <small>${esc(d.desc)}</small>
     </button>`).join("");
-        $$(".demo-card").forEach(btn => {
-          btn.onclick = () => {
-            const d = DEFAULT_DEMOS[Number(btn.dataset.demo)];
-            $("#magicInput").value = d.query.name;
-            startDiscovery({
-              name: d.query.name,
-              description: d.query.description || null,
-              urls: [],
-              references: [],
-              entity_type_hint: d.query.entity_type_hint || null,
-            });
-          };
-        });
-      }
-
-      /* ---------- STEP 1 : DISCOVERY ("EST-CE BIEN VOUS ?") ---------- */
-      function looksLikeUrl(raw) {
-        const s = (raw || "").trim();
-        if (!s || /\s/.test(s)) return false;
-        if (/^https?:\/\//i.test(s)) return true;
-        return /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/.*)?$/i.test(s) && /\.[a-z]{2,}(?:\/|$)/i.test(s);
-      }
-      function normalizeUrlInput(raw) {
-        const s = (raw || "").trim();
-        return /^https?:\/\//i.test(s) ? s : "https://" + s;
-      }
-
-      $("#magicForm").addEventListener("submit", async e => {
-        e.preventDefault();
-        const raw = $("#magicInput").value.trim();
-        if (!raw) return;
-        const isDirectUrl = looksLikeUrl(raw);
-        const directUrl = isDirectUrl ? normalizeUrlInput(raw) : null;
-        const baseQuery = {
-          name: isDirectUrl ? null : raw,
-          description: null,
-          urls: isDirectUrl ? [directUrl] : [],
-          references: [],
-          entity_type_hint: null,
-        };
-        await startDiscovery(baseQuery);
+  $$(".demo-card").forEach(btn => {
+    btn.onclick = () => {
+      const d = DEFAULT_DEMOS[Number(btn.dataset.demo)];
+      $("#magicInput").value = d.query.name;
+      startDiscovery({
+        name: d.query.name,
+        description: d.query.description || null,
+        urls: [],
+        references: [],
+        entity_type_hint: d.query.entity_type_hint || null,
       });
+    };
+  });
+}
 
-      async function startDiscovery(query) {
-        state.pendingQuery = query;
-        state.confirmedCandidate = null;
-        state.confirmedNote = null;
-        state.prefillData = null;
-        state.skippedDisamb = false;
+/* ---------- STEP 1 : DISCOVERY ("EST-CE BIEN VOUS ?") ---------- */
+function looksLikeUrl(raw) {
+  const s = (raw || "").trim();
+  if (!s || /\s/.test(s)) return false;
+  if (/^https?:\/\//i.test(s)) return true;
+  return /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/.*)?$/i.test(s) && /\.[a-z]{2,}(?:\/|$)/i.test(s);
+}
+function normalizeUrlInput(raw) {
+  const s = (raw || "").trim();
+  return /^https?:\/\//i.test(s) ? s : "https://" + s;
+}
 
-        // URL saisie directement : on saute "Est-ce bien vous ?" et on pré-remplit un maximum l'étape 2
-        if ((query.urls || []).length && !query.name) {
-          const directUrl = query.urls[0];
-          $("#magicSubmit").disabled = true;
-          $("#magicSubmit").textContent = "Analyse du site…";
-          let prefill = null;
-          try {
-            prefill = await api("/api/prefill", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ url: directUrl }),
-            });
-          } catch {
-            prefill = null;
-          } finally {
-            $("#magicSubmit").disabled = false;
-            $("#magicSubmit").textContent = "Créer mon app →";
-          }
-          const enrichedQuery = {
-            ...query,
-            name: (prefill && prefill.name) || null,
-            description: query.description || (prefill && prefill.description) || null,
-          };
-          return openExtrasStep(
-            enrichedQuery,
-            null,
-            `URL directe saisie par l'utilisateur : ${directUrl}`,
-            prefill,
-            { skippedDisamb: true },
-          );
-        }
+$("#magicForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const raw = $("#magicInput").value.trim();
+  if (!raw) return;
+  const isDirectUrl = looksLikeUrl(raw);
+  const directUrl = isDirectUrl ? normalizeUrlInput(raw) : null;
+  const baseQuery = {
+    name: isDirectUrl ? null : raw,
+    description: null,
+    urls: isDirectUrl ? [directUrl] : [],
+    references: [],
+    entity_type_hint: null,
+  };
+  await startDiscovery(baseQuery);
+});
 
-        $("#magicSubmit").disabled = true;
-        $("#magicSubmit").textContent = "Recherche…";
-        try {
-          const res = await api("/api/discover", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: query.name, description: query.description }),
-          });
-          renderDisambiguation(query, res);
-          showView("disamb");
-        } catch {
-          openExtrasStep(query, null, null, null, { skippedDisamb: true });
-        } finally {
-          $("#magicSubmit").disabled = false;
-          $("#magicSubmit").textContent = "Créer mon app →";
-        }
-      }
+async function startDiscovery(query) {
+  state.pendingQuery = query;
+  state.confirmedCandidate = null;
+  state.confirmedNote = null;
+  state.prefillData = null;
+  state.skippedDisamb = false;
 
-      function renderCandidateGrid(query, cands) {
-        $("#confidentBox").innerHTML = "";
-        $("#disambFoot").style.display = "flex";
-        $("#disambSub").innerHTML = `Résultats trouvés pour <strong>« ${esc(query.name)} »</strong>. Cliquez sur votre fiche pour éviter tout homonyme.`;
-        if (!cands.length) {
-          $("#candGrid").innerHTML = `<div style="grid-column:1/-1;padding:18px;background:#FAFBFD;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14px">
+  // URL saisie directement : on saute "Est-ce bien vous ?" et on pré-remplit un maximum l'étape 2
+  if ((query.urls || []).length && !query.name) {
+    const directUrl = query.urls[0];
+    $("#magicSubmit").disabled = true;
+    $("#magicSubmit").textContent = "Analyse du site…";
+    let prefill = null;
+    try {
+      prefill = await api("/api/prefill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: directUrl }),
+      });
+    } catch {
+      prefill = null;
+    } finally {
+      $("#magicSubmit").disabled = false;
+      $("#magicSubmit").textContent = "Créer mon app →";
+    }
+    const enrichedQuery = {
+      ...query,
+      name: (prefill && prefill.name) || null,
+      description: query.description || (prefill && prefill.description) || null,
+    };
+    return openExtrasStep(
+      enrichedQuery,
+      null,
+      `URL directe saisie par l'utilisateur : ${directUrl}`,
+      prefill,
+      { skippedDisamb: true },
+    );
+  }
+
+  $("#magicSubmit").disabled = true;
+  $("#magicSubmit").textContent = "Recherche…";
+  try {
+    const res = await api("/api/discover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: query.name, description: query.description }),
+    });
+    renderDisambiguation(query, res);
+    showView("disamb");
+  } catch {
+    openExtrasStep(query, null, null, null, { skippedDisamb: true });
+  } finally {
+    $("#magicSubmit").disabled = false;
+    $("#magicSubmit").textContent = "Créer mon app →";
+  }
+}
+
+function renderCandidateGrid(query, cands) {
+  $("#confidentBox").innerHTML = "";
+  $("#disambFoot").style.display = "flex";
+  $("#disambSub").innerHTML = `Résultats trouvés pour <strong>« ${esc(query.name)} »</strong>. Cliquez sur votre fiche pour éviter tout homonyme.`;
+  if (!cands.length) {
+    $("#candGrid").innerHTML = `<div style="grid-column:1/-1;padding:18px;background:#FAFBFD;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14px">
       Aucun résultat direct trouvé pour ce nom. Passez à l'étape suivante pour indiquer votre site web ou vos réseaux sociaux (ou lancer automatiquement).
     </div>`;
-          return;
-        }
-        $("#candGrid").innerHTML = cands.map((c, idx) => `
+    return;
+  }
+  $("#candGrid").innerHTML = cands.map((c, idx) => `
     <button class="cand" data-cand="${idx}" type="button">
       <div class="cand-top">
         <span class="cand-domain">
@@ -2463,53 +1034,53 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
       <div class="cand-snip">${esc(c.snippet || "Ouvrir et analyser cette présence en ligne.")}</div>
       <div class="cand-cta">Oui, c'est bien nous — continuer →</div>
     </button>`).join("");
-        $$(".cand").forEach(btn => {
-          btn.onclick = async () => {
-            const c = cands[Number(btn.dataset.cand)];
-            $$(".cand").forEach(x => x.disabled = true);
-            const cta = btn.querySelector(".cand-cta");
-            if (cta) cta.textContent = "Récupération des réseaux & logo…";
-            let prefill = null;
-            try {
-              prefill = await api("/api/prefill", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url: c.url, query: query.name }),
-              });
-            } catch {
-              prefill = null;
-            } finally {
-              $$(".cand").forEach(x => x.disabled = false);
-            }
-            const note = `Vérification « Est-ce bien vous ? » : l'utilisateur a confirmé « ${c.title} » (${c.url}).`;
-            openExtrasStep(query, c, note, prefill, { skippedDisamb: false });
-          };
+  $$(".cand").forEach(btn => {
+    btn.onclick = async () => {
+      const c = cands[Number(btn.dataset.cand)];
+      $$(".cand").forEach(x => x.disabled = true);
+      const cta = btn.querySelector(".cand-cta");
+      if (cta) cta.textContent = "Récupération des réseaux & logo…";
+      let prefill = null;
+      try {
+        prefill = await api("/api/prefill", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: c.url, query: query.name }),
         });
+      } catch {
+        prefill = null;
+      } finally {
+        $$(".cand").forEach(x => x.disabled = false);
       }
+      const note = `Vérification « Est-ce bien vous ? » : l'utilisateur a confirmé « ${c.title} » (${c.url}).`;
+      openExtrasStep(query, c, note, prefill, { skippedDisamb: false });
+    };
+  });
+}
 
-      function renderDisambiguation(query, res) {
-        const sh = res.sirene_hint;
-        $("#sireneTip").innerHTML = sh && sh.name
-          ? `<div class="sirene-tip"><span>🏛️</span><div><strong>Annuaire officiel SIRENE :</strong> ${esc(sh.name)}${sh.city ? ` (${esc(sh.city)})` : ""}${sh.naf ? ` · Code NAF ${esc(sh.naf)}` : ""}</div></div>`
-          : "";
+function renderDisambiguation(query, res) {
+  const sh = res.sirene_hint;
+  $("#sireneTip").innerHTML = sh && sh.name
+    ? `<div class="sirene-tip"><span>🏛️</span><div><strong>Annuaire officiel SIRENE :</strong> ${esc(sh.name)}${sh.city ? ` (${esc(sh.city)})` : ""}${sh.naf ? ` · Code NAF ${esc(sh.naf)}` : ""}</div></div>`
+    : "";
 
-        const cands = res.candidates || [];
-        const prefill = res.prefill || null;
+  const cands = res.candidates || [];
+  const prefill = res.prefill || null;
 
-        // Mode confiance élevée : 1 grande carte claire "Est-ce bien vous ?" avec pré-remplissage déjà prêt
-        if (res.confident && cands.length) {
-          const top = cands[0];
-          const logoSrc = (prefill && prefill.logo_url)
-            || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(top.domain)}&sz=128`;
-          const pills = (prefill && prefill.filled_fields && prefill.filled_fields.length)
-            ? prefill.filled_fields
-            : ["Site officiel"];
-          const hasOthers = cands.length > 1;
+  // Mode confiance élevée : 1 grande carte claire "Est-ce bien vous ?" avec pré-remplissage déjà prêt
+  if (res.confident && cands.length) {
+    const top = cands[0];
+    const logoSrc = (prefill && prefill.logo_url)
+      || `https://www.google.com/s2/favicons?domain=${encodeURIComponent(top.domain)}&sz=128`;
+    const pills = (prefill && prefill.filled_fields && prefill.filled_fields.length)
+      ? prefill.filled_fields
+      : ["Site officiel"];
+    const hasOthers = cands.length > 1;
 
-          $("#disambSub").innerHTML = `Nous avons identifié le site officiel de <strong>« ${esc(query.name)} »</strong> et déjà récupéré ses infos pour la suite.`;
-          $("#candGrid").innerHTML = "";
-          $("#disambFoot").style.display = "none";
-          $("#confidentBox").innerHTML = `
+    $("#disambSub").innerHTML = `Nous avons identifié le site officiel de <strong>« ${esc(query.name)} »</strong> et déjà récupéré ses infos pour la suite.`;
+    $("#candGrid").innerHTML = "";
+    $("#disambFoot").style.display = "none";
+    $("#confidentBox").innerHTML = `
       <div class="confirm-hero" id="confidentHeroCard">
         <div class="confirm-hero-top">
           <img class="confirm-logo" src="${esc(logoSrc)}" alt="" onerror="this.style.display='none'">
@@ -2533,926 +1104,413 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
         </div>
       </div>`;
 
-          const note = `Vérification rapide « Est-ce bien vous ? » : l'utilisateur a confirmé « ${top.title} » (${top.url}).`;
-          $("#confirmYesBtn").onclick = () => {
-            openExtrasStep(query, top, note, prefill, { skippedDisamb: false });
-          };
-          $("#confirmFastBtn").onclick = () => {
-            // Pré-remplir et lancer la génération en 1 clic sans passer par le formulaire
-            openExtrasStep(query, top, note, prefill, { skippedDisamb: false, silent: true });
-            submitExtras(false);
-          };
-          $("#confirmNoBtn").onclick = () => {
-            if (hasOthers) {
-              renderCandidateGrid(query, cands);
-            } else {
-              openExtrasStep(query, null, "Vérification « Est-ce bien vous ? » : site proposé écarté par l'utilisateur.", null, { skippedDisamb: false });
-            }
-          };
-          return;
-        }
-
-        // Mode ambigu / faible confiance : afficher les 4 choix classiques
+    const note = `Vérification rapide « Est-ce bien vous ? » : l'utilisateur a confirmé « ${top.title} » (${top.url}).`;
+    $("#confirmYesBtn").onclick = () => {
+      openExtrasStep(query, top, note, prefill, { skippedDisamb: false });
+    };
+    $("#confirmFastBtn").onclick = () => {
+      openExtrasStep(query, top, note, prefill, { skippedDisamb: false, silent: true });
+      submitExtras(false);
+    };
+    $("#confirmNoBtn").onclick = () => {
+      if (hasOthers) {
         renderCandidateGrid(query, cands);
+      } else {
+        openExtrasStep(query, null, "Vérification « Est-ce bien vous ? » : site proposé écarté par l'utilisateur.", null, { skippedDisamb: false });
       }
+    };
+    return;
+  }
 
-      $("#disambBack").onclick = () => showView("home");
-      $("#disambSkip").onclick = () => {
-        if (state.pendingQuery) {
-          openExtrasStep(state.pendingQuery, null, "Vérification « Est-ce bien vous ? » : recherche automatique demandée.", null, { skippedDisamb: false });
-        }
-      };
+  renderCandidateGrid(query, cands);
+}
 
-      /* ---------- STEP 2 : EXTRAS ("VERIFIER ET COMPLETER LES INFOS") ---------- */
-      function openExtrasStep(query, candidate, note, prefill = null, opts = {}) {
-        state.pendingQuery = query;
-        state.confirmedCandidate = candidate;
-        state.confirmedNote = note;
-        state.prefillData = prefill;
-        state.skippedDisamb = Boolean(opts.skippedDisamb);
+$("#disambBack").onclick = () => showView("home");
+$("#disambSkip").onclick = () => {
+  if (state.pendingQuery) {
+    openExtrasStep(state.pendingQuery, null, "Vérification « Est-ce bien vous ? » : recherche automatique demandée.", null, { skippedDisamb: false });
+  }
+};
 
-        const isInsta = u => /instagram\.com/i.test(u || "");
-        const isFb = u => /(facebook\.com|fb\.com)/i.test(u || "");
-        const candUrl = candidate ? candidate.url : ((query.urls || [])[0] || "");
-        const pf = prefill || {};
+/* ---------- STEP 2 : EXTRAS ("VERIFIER ET COMPLETER LES INFOS") ---------- */
+function openExtrasStep(query, candidate, note, prefill = null, opts = {}) {
+  state.pendingQuery = query;
+  state.confirmedCandidate = candidate;
+  state.confirmedNote = note;
+  state.prefillData = prefill;
+  state.skippedDisamb = Boolean(opts.skippedDisamb);
 
-        const noSite = Boolean(pf.no_official_website || isInsta(candUrl) || isFb(candUrl));
-        const urlVal = noSite ? "" : (pf.website || (candUrl && !isInsta(candUrl) && !isFb(candUrl) ? candUrl : ""));
-        const instaVal = pf.instagram || (isInsta(candUrl) ? candUrl : "");
-        const fbVal = pf.facebook || (isFb(candUrl) ? candUrl : "");
-        const otherVal = pf.other || "";
-        const logoVal = pf.logo_url || "";
-        const descVal = query.description || pf.description || "";
+  const isInsta = u => /instagram\.com/i.test(u || "");
+  const isFb = u => /(facebook\.com|fb\.com)/i.test(u || "");
+  const candUrl = candidate ? candidate.url : ((query.urls || [])[0] || "");
+  const pf = prefill || {};
 
-        $("#exUrl").value = urlVal;
-        $("#exNoSite").checked = noSite;
-        $("#exUrl").disabled = noSite;
-        $("#exInsta").value = instaVal;
-        $("#exFb").value = fbVal;
-        $("#exOther").value = otherVal;
-        $("#exLogo").value = logoVal;
-        const img = $("#exLogoPreview");
-        if (/^https?:\/\//i.test(logoVal)) { img.src = logoVal; img.classList.add("show"); }
-        else { img.classList.remove("show"); }
-        $("#exDesc").value = descVal;
+  const noSite = Boolean(pf.no_official_website || isInsta(candUrl) || isFb(candUrl));
+  const urlVal = noSite ? "" : (pf.website || (candUrl && !isInsta(candUrl) && !isFb(candUrl) ? candUrl : ""));
+  const instaVal = pf.instagram || (isInsta(candUrl) ? candUrl : "");
+  const fbVal = pf.facebook || (isFb(candUrl) ? candUrl : "");
+  const otherVal = pf.other || "";
+  const logoVal = pf.logo_url || "";
+  const descVal = query.description || pf.description || "";
 
-        $("#extrasStep1").textContent = state.skippedDisamb ? "✓ 1. Site analysé" : "✓ 1. Entité vérifiée";
-        const filled = pf.filled_fields || [];
-        if (filled.length) {
-          $("#extrasTitle").textContent = "Vérifiez les informations pré-remplies";
-          $("#extrasSub").textContent = "Nous avons pré-rempli tout ce que nous avons trouvé automatiquement. Complétez ou lancez directement.";
-          $("#extrasSkipBtn").textContent = "Lancer sans modifier →";
-        } else {
-          $("#extrasTitle").textContent = "Voulez-vous ajouter des informations ?";
-          $("#extrasSub").textContent = "Tout est facultatif : si vous passez, nous récupérerons automatiquement votre site, vos réseaux sociaux et votre logo.";
-          $("#extrasSkipBtn").textContent = "Passer cette étape →";
-        }
+  $("#exUrl").value = urlVal;
+  $("#exNoSite").checked = noSite;
+  $("#exUrl").disabled = noSite;
+  $("#exInsta").value = instaVal;
+  $("#exFb").value = fbVal;
+  $("#exOther").value = otherVal;
+  $("#exLogo").value = logoVal;
+  const img = $("#exLogoPreview");
+  if (/^https?:\/\//i.test(logoVal)) { img.src = logoVal; img.classList.add("show"); }
+  else { img.classList.remove("show"); }
+  $("#exDesc").value = descVal;
 
-        const chosenLabel = candidate
-          ? `<strong>${esc(candidate.title)}</strong> <span>(${esc(candidate.domain)})</span>`
-          : `<strong>${esc(query.name || pf.name || candUrl)}</strong>${pf.domain ? ` <span>(${esc(pf.domain)})</span>` : " <span>· recherche automatique</span>"}`;
-        const filledHtml = filled.length
-          ? `<div class="prefill-inline">${filled.map(f => `<span class="pill p-ok">✓ ${esc(f)}</span>`).join("")}</div>`
-          : "";
-        $("#chosenBar").innerHTML = `<div><div>✓ Entité sélectionnée : ${chosenLabel}</div>${filledHtml}</div>`;
-        if (!opts.silent) showView("extras");
-      }
+  $("#extrasStep1").textContent = state.skippedDisamb ? "✓ 1. Site analysé" : "✓ 1. Entité vérifiée";
+  const filled = pf.filled_fields || [];
+  if (filled.length) {
+    $("#extrasTitle").textContent = "Vérifiez les informations pré-remplies";
+    $("#extrasSub").textContent = "Nous avons pré-rempli tout ce que nous avons trouvé automatiquement. Complétez ou lancez directement.";
+    $("#extrasSkipBtn").textContent = "Lancer sans modifier →";
+  } else {
+    $("#extrasTitle").textContent = "Voulez-vous ajouter des informations ?";
+    $("#extrasSub").textContent = "Tout est facultatif : si vous passez, nous récupérerons automatiquement votre site, vos réseaux sociaux et votre logo.";
+    $("#extrasSkipBtn").textContent = "Passer cette étape →";
+  }
 
-      $("#exNoSite").onchange = e => {
-        $("#exUrl").disabled = e.target.checked;
-        if (e.target.checked) $("#exUrl").value = "";
-      };
+  const chosenLabel = candidate
+    ? `<strong>${esc(candidate.title)}</strong> <span>(${esc(candidate.domain)})</span>`
+    : `<strong>${esc(query.name || pf.name || candUrl)}</strong>${pf.domain ? ` <span>(${esc(pf.domain)})</span>` : " <span>· recherche automatique</span>"}`;
+  const filledHtml = filled.length
+    ? `<div class="prefill-inline">${filled.map(f => `<span class="pill p-ok">✓ ${esc(f)}</span>`).join("")}</div>`
+    : "";
+  $("#chosenBar").innerHTML = `<div><div>✓ Entité sélectionnée : ${chosenLabel}</div>${filledHtml}</div>`;
+  if (!opts.silent) showView("extras");
+}
 
-      $("#exLogo").oninput = e => {
-        const u = e.target.value.trim();
-        const img = $("#exLogoPreview");
-        if (/^https?:\/\//i.test(u)) { img.src = u; img.classList.add("show"); }
-        else { img.classList.remove("show"); }
-      };
+$("#exNoSite").onchange = e => {
+  $("#exUrl").disabled = e.target.checked;
+  if (e.target.checked) $("#exUrl").value = "";
+};
 
-      $("#extrasBack").onclick = () => {
-        if (!state.skippedDisamb && state.pendingQuery && state.pendingQuery.name) showView("disamb");
-        else showView("home");
-      };
+$("#exLogo").oninput = e => {
+  const u = e.target.value.trim();
+  const img = $("#exLogoPreview");
+  if (/^https?:\/\//i.test(u)) { img.src = u; img.classList.add("show"); }
+  else { img.classList.remove("show"); }
+};
 
-      function submitExtras(skipManualOnly) {
-        const base = state.pendingQuery || {};
-        const pf = state.prefillData || {};
-        const urls = [];
-        const addedNotes = [];
-        if (state.confirmedNote) addedNotes.push(state.confirmedNote);
+$("#extrasBack").onclick = () => {
+  if (!state.skippedDisamb && state.pendingQuery && state.pendingQuery.name) showView("disamb");
+  else showView("home");
+};
 
-        const isSocialUrl = u => /(instagram\.com|facebook\.com|fb\.com|youtube\.com|x\.com|twitter\.com|linkedin\.com|tiktok\.com)/i.test(u || "");
-        const noOfficialSite = $("#exNoSite").checked;
+function submitExtras(skipManualOnly) {
+  const base = state.pendingQuery || {};
+  const pf = state.prefillData || {};
+  const urls = [];
+  const addedNotes = [];
+  if (state.confirmedNote) addedNotes.push(state.confirmedNote);
 
-        const pushUrl = u => {
-          if (!u || !/^https?:\/\//i.test(u) || urls.includes(u)) return;
-          if (noOfficialSite && !isSocialUrl(u)) return;
-          urls.push(u);
-        };
-        if (state.confirmedCandidate) pushUrl(state.confirmedCandidate.url);
-        (base.urls || []).forEach(pushUrl);
+  const isSocialUrl = u => /(instagram\.com|facebook\.com|fb\.com|youtube\.com|x\.com|twitter\.com|linkedin\.com|tiktok\.com)/i.test(u || "");
+  const noOfficialSite = $("#exNoSite").checked;
 
-        let logoUrl = null;
-        let description = base.description || null;
+  const pushUrl = u => {
+    if (!u || !/^https?:\/\//i.test(u) || urls.includes(u)) return;
+    if (noOfficialSite && !isSocialUrl(u)) return;
+    urls.push(u);
+  };
+  if (state.confirmedCandidate) pushUrl(state.confirmedCandidate.url);
+  (base.urls || []).forEach(pushUrl);
 
-        const uSite = noOfficialSite ? "" : $("#exUrl").value.trim();
-        const uInsta = $("#exInsta").value.trim();
-        const uFb = $("#exFb").value.trim();
-        const uOther = $("#exOther").value.trim();
-        const uLogo = $("#exLogo").value.trim();
-        const uDesc = $("#exDesc").value.trim();
+  let logoUrl = null;
+  let description = base.description || null;
 
-        if (uSite && /^https?:\/\//i.test(uSite)) {
-          if (!urls.includes(uSite)) {
-            urls.unshift(uSite);
-            if (uSite !== pf.website) addedNotes.push(`Site web ajouté : ${uSite}`);
-          }
-        }
-        if (noOfficialSite) addedNotes.push("Commerce sans site web officiel (réseaux sociaux uniquement)");
-        if (uInsta && /^https?:\/\//i.test(uInsta)) {
-          pushUrl(uInsta);
-          addedNotes.push(uInsta === pf.instagram ? "Instagram pré-rempli automatiquement" : "Lien Instagram fourni");
-        }
-        if (uFb && /^https?:\/\//i.test(uFb)) {
-          pushUrl(uFb);
-          addedNotes.push(uFb === pf.facebook ? "Facebook pré-rempli automatiquement" : "Lien Facebook fourni");
-        }
-        if (uOther && /^https?:\/\//i.test(uOther)) {
-          pushUrl(uOther);
-          addedNotes.push(uOther === pf.other ? "Autre réseau pré-rempli automatiquement" : "Lien complémentaire fourni");
-        }
-        if (uLogo && /^https?:\/\//i.test(uLogo)) {
-          logoUrl = uLogo;
-          addedNotes.push(uLogo === pf.logo_url ? "Logo pré-rempli depuis le site officiel" : "Logo officiel fourni par l'utilisateur");
-        }
-        if (uDesc) description = uDesc;
+  const uSite = noOfficialSite ? "" : $("#exUrl").value.trim();
+  const uInsta = $("#exInsta").value.trim();
+  const uFb = $("#exFb").value.trim();
+  const uOther = $("#exOther").value.trim();
+  const uLogo = $("#exLogo").value.trim();
+  const uDesc = $("#exDesc").value.trim();
 
-        const finalQuery = {
-          name: base.name || pf.name || null,
-          description,
-          urls,
-          references: base.references || [],
-          entity_type_hint: base.entity_type_hint || null,
-          logo_url: logoUrl,
-          authorized_site: false,
-          no_official_website: noOfficialSite,
-        };
-        launchGeneration(finalQuery, addedNotes.join(" · ") || null);
-      }
+  if (uSite && /^https?:\/\//i.test(uSite)) {
+    if (!urls.includes(uSite)) {
+      urls.unshift(uSite);
+      if (uSite !== pf.website) addedNotes.push(`Site web ajouté : ${uSite}`);
+    }
+  }
+  if (noOfficialSite) addedNotes.push("Commerce sans site web officiel (réseaux sociaux uniquement)");
+  if (uInsta && /^https?:\/\//i.test(uInsta)) {
+    pushUrl(uInsta);
+    addedNotes.push(uInsta === pf.instagram ? "Instagram pré-rempli automatiquement" : "Lien Instagram fourni");
+  }
+  if (uFb && /^https?:\/\//i.test(uFb)) {
+    pushUrl(uFb);
+    addedNotes.push(uFb === pf.facebook ? "Facebook pré-rempli automatiquement" : "Lien Facebook fourni");
+  }
+  if (uOther && /^https?:\/\//i.test(uOther)) {
+    pushUrl(uOther);
+    addedNotes.push(uOther === pf.other ? "Autre réseau pré-rempli automatiquement" : "Lien complémentaire fourni");
+  }
+  if (uLogo && /^https?:\/\//i.test(uLogo)) {
+    logoUrl = uLogo;
+    addedNotes.push(uLogo === pf.logo_url ? "Logo pré-rempli depuis le site officiel" : "Logo officiel fourni par l'utilisateur");
+  }
+  if (uDesc) description = uDesc;
 
-      $("#extrasForm").addEventListener("submit", e => { e.preventDefault(); submitExtras(false); });
-      $("#extrasSkipBtn").onclick = () => submitExtras(true);
+  const finalQuery = {
+    name: base.name || pf.name || null,
+    description,
+    urls,
+    references: base.references || [],
+    entity_type_hint: base.entity_type_hint || null,
+    logo_url: logoUrl,
+    authorized_site: false,
+    no_official_website: noOfficialSite,
+  };
+  launchGeneration(finalQuery, addedNotes.join(" · ") || null);
+}
 
-      /* ---------- STEP 3 : LIVE GENERATION ---------- */
-      async function launchGeneration(query, confirmedNote) {
-        clearInterval(state.pollTimer);
-        clearInterval(state.loadTimer);
-        showView("loading");
-        $("#loadTitle").textContent = `Création de l'app pour « ${query.name || query.urls[0]} »…`;
-        $("#loadSub").textContent = query.urls && query.urls[0]
-          ? `Analyse en cours sur ${query.urls[0]} + réseaux sociaux (Instagram/Facebook) + SIRENE + Gemini 3.5 Flash-Lite.`
-          : "Découverte multi-sources (Tavily), réseaux sociaux (Instagram/Facebook), SIRENE, GPS et Gemini 3.5 Flash-Lite.";
+$("#extrasForm").addEventListener("submit", e => { e.preventDefault(); submitExtras(false); });
+$("#extrasSkipBtn").onclick = () => submitExtras(true);
 
-        const steps = $$("#progSteps .pstep");
-        const setStep = activeIdx => {
-          steps.forEach((el, i) => {
-            el.className = "pstep" + (i < activeIdx ? " done" : i === activeIdx ? " active" : "");
-            el.firstElementChild.outerHTML = i < activeIdx ? "<span>✓</span>" : i === activeIdx ? '<span class="spin"></span>' : "<span>○</span>";
-          });
-        };
-        setStep(0);
-        const t0 = performance.now();
-        state.loadTimer = setInterval(() => {
-          const sec = (performance.now() - t0) / 1000;
-          $("#loadTimer").textContent = sec.toFixed(1) + " s";
-          if (sec > 1.8 && sec < 4.5) setStep(1);
-          else if (sec >= 4.5 && sec < 8.5) setStep(2);
-          else if (sec >= 8.5) setStep(3);
-        }, 250);
+/* ---------- STEP 3 : LIVE GENERATION ---------- */
+async function launchGeneration(query, confirmedNote) {
+  clearInterval(state.pollTimer);
+  clearInterval(state.loadTimer);
+  showView("loading");
+  $("#loadTitle").textContent = `Création de l'app pour « ${query.name || query.urls[0]} »…`;
+  $("#loadSub").textContent = query.urls && query.urls[0]
+    ? `Analyse en cours sur ${query.urls[0]} + réseaux sociaux (Instagram/Facebook) + SIRENE + Gemini 3.5 Flash-Lite.`
+    : "Découverte multi-sources (Tavily), réseaux sociaux (Instagram/Facebook), SIRENE, GPS et Gemini 3.5 Flash-Lite.";
 
-        // Enrichissement visuel + scraping Instagram/Facebook TOUJOURS activés par défaut (si Playwright dispo)
-        const enrich = state.browserAvailable;
-        const social = state.browserAvailable;
-        const qs = new URLSearchParams({ enrich: String(enrich), social: String(social) });
-        if (confirmedNote) qs.set("confirmed", confirmedNote);
+  const steps = $$("#progSteps .pstep");
+  const setStep = activeIdx => {
+    steps.forEach((el, i) => {
+      el.className = "pstep" + (i < activeIdx ? " done" : i === activeIdx ? " active" : "");
+      el.firstElementChild.outerHTML = i < activeIdx ? "<span>✓</span>" : i === activeIdx ? '<span class="spin"></span>' : "<span>○</span>";
+    });
+  };
+  setStep(0);
+  const t0 = performance.now();
+  state.loadTimer = setInterval(() => {
+    const sec = (performance.now() - t0) / 1000;
+    $("#loadTimer").textContent = sec.toFixed(1) + " s";
+    if (sec > 1.8 && sec < 4.5) setStep(1);
+    else if (sec >= 4.5 && sec < 8.5) setStep(2);
+    else if (sec >= 8.5) setStep(3);
+  }, 250);
 
-        try {
-          const summary = await api(`/api/runs?${qs.toString()}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(query),
-          });
-          clearInterval(state.loadTimer);
-          setStep(4);
-          location.hash = "run-" + summary.id;
-          mountStudio(summary);
-          loadHistory();
-        } catch (err) {
-          clearInterval(state.loadTimer);
-          toast("Erreur : " + err.message);
-          showView("home");
-        }
-      }
+  // Enrichissement visuel + scraping Instagram/Facebook TOUJOURS activés par défaut (si Playwright dispo)
+  const enrich = state.browserAvailable;
+  const social = state.browserAvailable;
+  const qs = new URLSearchParams({ enrich: String(enrich), social: String(social) });
+  if (confirmedNote) qs.set("confirmed", confirmedNote);
 
-      /* ---------- STEP 4 : GOODBARBER STUDIO ---------- */
-      async function openRun(runId) {
-        clearInterval(state.pollTimer);
-        try {
-          const s = await api(`/api/runs/${encodeURIComponent(runId)}`);
-          mountStudio(s);
-          loadHistory();
-        } catch (e) {
-          toast("Exécution introuvable");
-          showView("home");
-        }
-      }
+  try {
+    const summary = await api(`/api/runs?${qs.toString()}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(query),
+    });
+    clearInterval(state.loadTimer);
+    setStep(4);
+    location.hash = "run-" + summary.id;
+    mountStudio(summary);
+    loadHistory();
+  } catch (err) {
+    clearInterval(state.loadTimer);
+    toast("Erreur : " + err.message);
+    showView("home");
+  }
+}
 
-      function mountStudio(s) {
-        state.runId = s.id;
-        state.summary = s;
-        state.payload = structuredClone(s.goodbarber_payload);
-        ensurePalette5(state.payload, s.identity);
-        state.humanEdits = [...(s.human_interventions || [])];
-        state.edited = false;
-        state.pendingEnrichData = null;
-        state.activeTab = "design";
-        $$("#studioTabs .stab").forEach(x => x.classList.toggle("active", x.dataset.tab === "design"));
-        state.phoneTab = "home";
-        showView("studio");
-        renderStudio();
-        startPollingIfEnriching(s);
-      }
+/* ---------- STEP 4 : GOODBARBER STUDIO ---------- */
+async function openRun(runId) {
+  clearInterval(state.pollTimer);
+  try {
+    const s = await api(`/api/runs/${encodeURIComponent(runId)}`);
+    mountStudio(s);
+    loadHistory();
+  } catch (e) {
+    toast("Exécution introuvable");
+    showView("home");
+  }
+}
 
-      function startPollingIfEnriching(s) {
-        clearInterval(state.pollTimer);
-        const enr = (s.status || {}).enrichment;
-        if (enr !== "queued" && enr !== "running") return;
-        let lastSig = JSON.stringify(s.status);
-        state.pollTimer = setInterval(async () => {
-          if (!state.runId) return clearInterval(state.pollTimer);
-          const next = await api(`/api/runs/${encodeURIComponent(state.runId)}`).catch(() => null);
-          if (!next) return;
-          const ne = (next.status || {}).enrichment;
-          if (ne === "queued" || ne === "running") {
-            if (JSON.stringify(next.status) !== lastSig) {
-              lastSig = JSON.stringify(next.status);
-              state.summary.status = next.status;
-              renderEnrichStrip();
-            }
-            return;
-          }
-          clearInterval(state.pollTimer);
-          loadHistory();
-          if (!state.edited) {
-            state.summary = next;
-            state.payload = structuredClone(next.goodbarber_payload);
-            ensurePalette5(state.payload, next.identity);
-            state.humanEdits = [...(next.human_interventions || [])];
-            renderStudio();
-            if (ne === "done") toast("Affinage visuel haute fidélité appliqué !");
-          } else {
-            state.pendingEnrichData = next;
-            state.summary.status = next.status;
-            renderEnrichStrip();
-            toast("Affinage visuel prêt — cliquez pour l'appliquer");
-          }
-        }, 1800);
-      }
+function mountStudio(s) {
+  state.runId = s.id;
+  state.summary = s;
+  state.payload = structuredClone(s.goodbarber_payload);
+  state.humanEdits = [...(s.human_interventions || [])];
+  state.edited = false;
+  state.pendingEnrichData = null;
+  state.phoneTab = "home";
+  showView("studio");
+  renderStudio();
+  startPollingIfEnriching(s);
+}
 
-      function renderStudio() {
-        renderBanner();
+function startPollingIfEnriching(s) {
+  clearInterval(state.pollTimer);
+  const enr = (s.status || {}).enrichment;
+  if (enr !== "queued" && enr !== "running") return;
+  let lastSig = JSON.stringify(s.status);
+  state.pollTimer = setInterval(async () => {
+    if (!state.runId) return clearInterval(state.pollTimer);
+    const next = await api(`/api/runs/${encodeURIComponent(state.runId)}`).catch(() => null);
+    if (!next) return;
+    const ne = (next.status || {}).enrichment;
+    if (ne === "queued" || ne === "running") {
+      if (JSON.stringify(next.status) !== lastSig) {
+        lastSig = JSON.stringify(next.status);
+        state.summary.status = next.status;
         renderEnrichStrip();
-        renderPhone();
-        renderRightTab();
       }
+      return;
+    }
+    clearInterval(state.pollTimer);
+    loadHistory();
+    if (!state.edited) {
+      state.summary = next;
+      state.payload = structuredClone(next.goodbarber_payload);
+      state.humanEdits = [...(next.human_interventions || [])];
+      renderStudio();
+      if (ne === "done") toast("Affinage visuel haute fidélité appliqué !");
+    } else {
+      state.pendingEnrichData = next;
+      state.summary.status = next.status;
+      renderEnrichStrip();
+      toast("Affinage visuel prêt — cliquez pour l'appliquer");
+    }
+  }, 1800);
+}
 
-      /* ---------- ENVOI VERS L'APP GOODBARBER (MCP) ---------- */
-      async function renderDeploy(start) {
-        const box = $("#deployBox"), id = state.runId;
-        if (!box || !id) return;
-        let d;
-        try {
-          d = await api(`/api/runs/${encodeURIComponent(id)}/deploy`, start ? { method: "POST" } : undefined);
-        } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-        if (state.runId !== id) return;
-        const enr = (state.summary.status || {}).enrichment, busy = d.state === "running";
-        const blocked = state.edited ? "Enregistrez d'abord vos retouches." : (enr === "queued" || enr === "running") ? "Attendez la fin de l'affinage." : "";
-        const res = d.state === "done" ? `<span>✓ App installée${d.preview ? ` · <a href="${esc(d.preview)}" target="_blank" rel="noopener"><b>Ouvrir l'aperçu</b></a> (1 h)` : ""}</span>`
-          : d.state === "error" ? `<span class="err">Échec : ${esc(d.error || "")}</span>` : "";
-        box.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button class="btn sm coral" id="deployBtn" type="button" ${busy || blocked ? "disabled" : ""}>${busy ? "Envoi en cours (≈ 2 min)…" : "Envoyer vers GoodBarber"}</button>
-      <button class="btn sm" id="previewBtn" type="button">Nouvel aperçu de l'app</button>
-      <small>${esc(blocked || "Vide l'app GoodBarber du .env puis y installe cette exécution.")}</small> ${res}</div>
-    ${d.log.length ? `<details ${busy ? "open" : ""}><summary>Journal de l'envoi</summary><pre style="max-height:240px;overflow:auto;white-space:pre-wrap;font-size:12px">${esc(d.log.join("\n"))}</pre></details>` : ""}`;
-        $("#deployBtn").onclick = () => { if (confirm("Vider l'app GoodBarber et y installer cette exécution ?")) renderDeploy(true); };
-        $("#previewBtn").onclick = async () => {
-          const b = $("#previewBtn"); b.disabled = true; b.textContent = "Génération…";
-          try { const p = await api("/api/preview", { method: "POST" }); window.open(p.preview, "_blank", "noopener"); }
-          catch (e) { toast("Aperçu indisponible : " + e.message); }
-          b.disabled = false; b.textContent = "Nouvel aperçu de l'app";
-        };
-        clearTimeout(state.deployTimer);
-        if (busy) state.deployTimer = setTimeout(() => renderDeploy(), 2000);
-      }
+function renderStudio() {
+  renderBanner();
+  renderEnrichStrip();
+  renderFound();
+}
 
-      function renderBanner() {
-        const s = state.summary, gb = state.payload, c = s.contract, v = s.verification;
-        const logo = gb.visual_identity.logo_url;
-        const sector = gb.identity.sector;
-        const contractPill = c
-          ? (c.ok ? `<span class="pill p-ok">✓ Prêt pour GoodBarber</span>` : `<span class="pill p-ko">${c.errors.length} écart(s) MCP</span>`)
-          : "";
-        const auditPill = v && v.ran && v.relevance_score != null
-          ? `<span class="pill ${v.relevance_score >= 75 ? "p-ok" : v.relevance_score >= 45 ? "p-warn" : "p-ko"}">Audit IA : ${v.relevance_score}/100</span>`
-          : "";
-        $("#studioBanner").innerHTML = `
+/* ---------- ENVOI VERS L'APP GOODBARBER (MCP) ---------- */
+const DEPLOY_STEPS = [["[0/5]", "Préparation de votre app"], ["[1/4]", "Couleurs, logo et polices"],
+  ["[2/4]", "Réseaux sociaux et contact"], ["[3/4]", "Rubriques et contenus"], ["Captures", "Aperçu de votre app"]];
 
+async function renderDeploy(start) {
+  const box = $("#deployBox"), shots = $("#gbShots"), id = state.runId;
+  if (!box || !id) return;
+  let d;
+  try {
+    d = await api(`/api/runs/${encodeURIComponent(id)}/deploy`, start ? {method: "POST"} : undefined);
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (state.runId !== id) return;
+  const enr = (state.summary.status || {}).enrichment, busy = d.state === "running";
+  const replaced = d.state === "done" && !d.installed, done = d.state === "done" && d.installed;
+  const waiting = enr === "queued" || enr === "running";
+  // étape atteinte : dernier marqueur présent dans le journal (ou l'étape « captures » signalée par le serveur)
+  const text = (d.log || []).join("\n") + (d.step ? "\nCaptures" : "");
+  const reached = DEPLOY_STEPS.reduce((n, [m], i) => text.includes(m) ? i + 1 : n, 0);
+  const steps = busy ? `<ol class="dsteps">${DEPLOY_STEPS.map(([, l], i) =>
+      `<li class="${i < reached - 1 ? "ok" : i === reached - 1 ? "on" : ""}">${i < reached - 1 ? "✓" : i === reached - 1 ? '<span class="spin"></span>' : "○"} ${l}</li>`).join("")}</ol>` : "";
+  box.innerHTML = `<h3>${done ? "Votre app GoodBarber est prête" : "Créer votre app GoodBarber"}</h3>
+    <p class="hint">${done ? "Voici le rendu réel dans GoodBarber. Ouvrez l'aperçu pour naviguer dans l'app." :
+      replaced ? "L'app de démonstration contient maintenant une autre analyse. Recréez-la pour la retrouver (environ 2 minutes)." :
+      waiting ? "Encore quelques secondes : nous terminons l'analyse de votre identité visuelle." :
+      "Nous installons vos couleurs, votre logo et vos contenus dans une app GoodBarber (environ 2 minutes)."}</p>
+    ${steps}
+    ${d.state === "error" ? `<p class="err">La création n'a pas abouti. Réessayez dans un instant.</p>` : ""}
+    <div class="dactions">
+      ${done ? `<button class="btn coral big" id="previewBtn" type="button">Ouvrir l'aperçu interactif</button>` : ""}
+      <button class="btn ${done ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : "Créer mon app GoodBarber"}</button>
+    </div>`;
+  shots.innerHTML = (done || replaced) && (d.shots || []).length
+    ? `${d.shots.length > 1 ? `<p class="hint" style="text-align:center;margin-bottom:8px">Faites défiler pour voir la suite de l'accueil →</p>` : ""}<div class="shots">${d.shots.map(f => `<img src="/api/runs/${encodeURIComponent(id)}/files/${esc(f)}?v=${Date.now()}" alt="Aperçu de l'app GoodBarber">`).join("")}</div>`
+    : `<div class="shot-empty">${busy ? '<span class="spin"></span><p>Création de votre app…</p>' : "<p>L'aperçu de votre app GoodBarber apparaîtra ici.</p>"}</div>`;
+  $("#deployBtn").onclick = () => { if (!done || confirm("Recréer l'app à partir de cette analyse ?")) renderDeploy(true); };
+  const pb = $("#previewBtn");
+  if (pb) pb.onclick = async () => {
+    pb.disabled = true; pb.textContent = "Ouverture…";
+    try { const p = await api("/api/preview", {method: "POST"}); window.open(p.preview, "_blank", "noopener"); }
+    catch (e) { toast("Aperçu indisponible : " + e.message); }
+    pb.disabled = false; pb.textContent = "Ouvrir l'aperçu interactif";
+  };
+  clearTimeout(state.deployTimer);
+  if (busy || waiting) state.deployTimer = setTimeout(() => renderDeploy(), 2000);
+}
+
+function renderBanner() {
+  const s = state.summary, gb = state.payload, logo = gb.visual_identity.logo_url;
+  $("#studioBanner").innerHTML = `
     <div class="studio-id">
       ${logo ? `<img class="studio-logo" src="${esc(logo)}" alt="" onerror="this.style.display='none'">` : ""}
       <div>
         <h2>${esc(gb.identity.app_name)}</h2>
-        <div class="studio-sub">
-          ${s.website ? `<a href="${esc(s.website)}" target="_blank" rel="noopener">${esc(s.website.replace(/^https?:\/\//, ""))}</a>` : `<span>Site non détecté</span>`}
-          <span>·</span>
-          <span class="pill p-slate">${esc(sector)}</span>
-          ${s.llm_usage && s.llm_usage.estimated_cost_usd != null ? `<span>· Coût IA : <strong>$${Number(s.llm_usage.estimated_cost_usd).toFixed(4)}</strong></span>` : ""}
-        </div>
-
+        <div class="studio-sub">${s.website ? `<a href="${esc(s.website)}" target="_blank" rel="noopener">${esc(s.website.replace(/^https?:\/\//, ""))}</a>` : `<span>Site non trouvé</span>`}</div>
       </div>
     </div>`;
-        const saveBtn = $("#saveEditsBtn");
-        if (saveBtn) saveBtn.onclick = persistEdits;
-        renderDeploy();
-      }
+  renderDeploy();
+}
 
-      function renderEnrichStrip() {
-        const s = state.summary, st = s.status || {}, e = st.enrichment || "none";
-        const box = $("#enrichStripWrap");
-        if (e === "none") { box.innerHTML = ""; return; }
-        if (e === "queued" || e === "running") {
-          const labels = { direction_artistique: "Direction artistique", reseaux_sociaux: "Réseaux sociaux", visuels: "Visuels" };
-          const chips = Object.entries(st.steps || {}).map(([k, v]) =>
-            `<span class="pill ${v === "done" ? "p-ok" : v === "running" ? "p-coral" : "p-slate"}">${v === "done" ? "✓ " : v === "running" ? "● " : ""}${esc(labels[k] || k)}</span>`
-          ).join("");
-          box.innerHTML = `<div class="enrich-strip running"><span class="spin"></span><strong>Affinage visuel en arrière-plan…</strong> ${chips} <span style="color:var(--muted);margin-left:auto">Vous pouvez déjà tester et éditer l'app ci-dessous.</span></div>`;
-          return;
-        }
-        if (state.pendingEnrichData) {
-          box.innerHTML = `<div class="enrich-strip ready"><strong>✓ Affinage visuel terminé</strong> (captures & DA mesurée prêtes — non appliquées pour préserver vos retouches). <button class="btn sm coral" id="applyEnrichNow" type="button" style="margin-left:auto">Appliquer les améliorations</button></div>`;
-          $("#applyEnrichNow").onclick = () => {
-            const n = state.pendingEnrichData;
-            state.summary = n;
-            state.payload = structuredClone(n.goodbarber_payload);
-            state.pendingEnrichData = null;
-            state.edited = false;
-            renderStudio();
-            toast("Améliorations visuelles appliquées !");
-          };
-          return;
-        }
-        if (e === "done") {
-          const ch = (s.changes || []).filter(x => !x.startsWith("non disponible")).slice(0, 3);
-          box.innerHTML = ch.length
-            ? `<div class="enrich-strip ready"><strong>✓ DA haute fidélité appliquée :</strong> <span style="color:var(--ok)">${esc(ch.join(" · "))}</span></div>`
-            : "";
-          return;
-        }
-        box.innerHTML = "";
-      }
-
-      /* ---------- INTERACTIVE PHONE SIMULATOR ---------- */
-      function renderPhone() {
-        const s = state.summary, gb = state.payload, i = s.identity || {};
-        const [prim, sec, acc, bg, txt] = ensurePalette5(gb, i);
-        const onPrim = onColor(prim);
-        const onAcc = onColor(acc);
-        const primInk = inkOn(prim);  // primaire posée sur du blanc
-        const cardBg = relLum(bg) < 0.25 ? "#1F2937" : "#FFFFFF";
-        const cardTxt = inkOn(txt, cardBg);
-        const secInk = inkOn(sec, cardBg);
-
-        const radius = Math.min(i.button_radius_px ?? 10, 20);
-        const font = i.font || "Plus Jakarta Sans";
-        const logo = gb.visual_identity.logo_url;
-        const c = gb.contents || { articles: [], events: [], places: [], photos: [] };
-        const cover = i.cover || (c.photos[0] && c.photos[0].image) || (c.articles[0] && c.articles[0].blocks.find(b => b.kind === "photo")?.image) || "";
-
-        const tabs = [
-          { id: "home", ico: "🏠", label: "Accueil" },
-          { id: "about", ico: "ℹ️", label: "À propos" },
-          { id: "news", ico: "📰", label: "Actus" },
-          ...(c.events.length ? [{ id: "events", ico: "📅", label: "Agenda" }] : []),
-          { id: "map", ico: "📍", label: "Carte" },
-          ...(c.photos.length ? [{ id: "photos", ico: "🖼️", label: "Photos" }] : []),
-        ].slice(0, 5);
-        if (!tabs.some(t => t.id === state.phoneTab)) state.phoneTab = "home";
-
-        let screenHtml = "";
-        if (state.phoneTab === "home") {
-          const topArticles = c.articles.slice(0, 3).map(a => {
-            const ph = (a.blocks || []).find(b => b.kind === "photo");
-            return `<div class="p-card" style="background:${cardBg};color:${txt}">
-        ${ph ? `<img src="${esc(ph.image)}" alt="" onerror="this.remove()">` : ""}
-        <strong style="color:${txt}">${esc(a.title)}</strong>
-        <small>${esc((a.summary || "").slice(0, 95))}</small>
-      </div>`;
-          }).join("");
-          screenHtml = `
-      <div class="p-hero" style="${cover ? `background-image:url('${esc(cover)}')` : `background:linear-gradient(135deg,${prim},${sec})`}">
-        <div class="p-hero-txt">
-          <strong>${esc(gb.identity.app_name)}</strong>
-          <small>${esc((s.tagline || "").slice(0, 82))}</small>
-        </div>
-      </div>
-      <div class="p-pad">
-        <div class="p-ctas">
-          <button class="p-cta" data-jump="about" style="background:${prim};color:${onPrim};border-radius:${radius}px">Découvrir</button>
-          <button class="p-cta" data-jump="map" style="background:#fff;color:${primInk};border:1.5px solid ${primInk};border-radius:${radius}px">Infos & Carte</button>
-
-        </div>
-        ${topArticles || `<div class="p-card" style="background:${cardBg};color:${txt}"><strong style="color:${txt}">Bienvenue !</strong><small>Votre application GoodBarber est prête.</small></div>`}
-      </div>`;
-        } else if (state.phoneTab === "about") {
-          const blocks = (gb.identity.about_blocks || []).map(b => `
-      <div class="p-card" style="background:${cardBg};color:${txt}">
-        <div>${stripHtml(b.text)}</div>
-        <small style="margin-top:6px;color:${sec}">${b.provenance === "collected" ? "✓ Source vérifiée" : "✦ Synthèse IA"}</small>
-      </div>`).join("");
-          screenHtml = `<div class="p-pad"><strong style="display:block;font-size:14px;margin-bottom:8px;color:${txt}">À propos</strong>${blocks || `<div class="p-card" style="background:${cardBg};color:${txt}">Aucune présentation.</div>`}</div>`;
-        } else if (state.phoneTab === "news") {
-          const cards = c.articles.map(a => {
-            const ph = (a.blocks || []).find(b => b.kind === "photo");
-            const dt = a.date ? a.date.slice(0, 10) : "";
-            return `<div class="p-card" style="background:${cardBg};color:${txt}">
-        ${ph ? `<img src="${esc(ph.image)}" alt="" onerror="this.remove()">` : ""}
-        <strong style="color:${txt}">${esc(a.title)}</strong>
-        <small style="color:${sec}">${esc(dt)} ${a.provenance === "collected" ? "· Collecté" : "· IA"}</small>
-        <div style="margin-top:4px;opacity:.8">${esc((a.summary || "").slice(0, 120))}</div>
-      </div>`;
-          }).join("");
-          screenHtml = `<div class="p-pad"><strong style="display:block;font-size:14px;margin-bottom:8px;color:${txt}">Actualités (${c.articles.length})</strong>${cards || `<div class="p-card" style="background:${cardBg};color:${txt}">Aucun article.</div>`}</div>`;
-        } else if (state.phoneTab === "events") {
-          const cards = c.events.map(e => `
-      <div class="p-card" style="background:${cardBg};color:${cardTxt}">
-        <small style="color:${secInk};font-weight:700">${esc((e.starts_at || "").slice(0, 16).replace("T", " "))}</small>
-        <strong style="color:${cardTxt}">${esc(e.title)}</strong>
-        <small>📍 ${esc(e.address || "")}</small>
-      </div>`).join("");
-          screenHtml = `<div class="p-pad"><strong style="display:block;font-size:14px;margin-bottom:8px;color:${txt}">Agenda (${c.events.length})</strong>${cards}</div>`;
-        } else if (state.phoneTab === "map") {
-          const placesHtml = c.places.map(p => `
-      <div class="p-card" style="background:${cardBg};color:${txt}">
-        <strong style="color:${txt}">📍 ${esc(p.title)}</strong>
-        <small>${esc(p.address || "")}</small>
-        ${p.phone ? `<small>📞 ${esc(p.phone)}</small>` : ""}
-        ${p.website ? `<small>🌐 ${esc(p.website.replace(/^https?:\/\//, ""))}</small>` : ""}
-      </div>`).join("");
-          const socials = Object.entries(s.social_links || {}).map(([k, u]) =>
-            `<span class="pill p-slate" style="margin:2px">${esc(k)}</span>`
-          ).join("");
-          screenHtml = `<div class="p-pad">
-      <strong style="display:block;font-size:14px;margin-bottom:8px;color:${txt}">Infos pratiques & Lieux</strong>
-      ${placesHtml || `<div class="p-card" style="background:${cardBg};color:${txt}"><small>Complétez une adresse dans l'onglet Identité & Design.</small></div>`}
-      ${socials ? `<div class="p-card" style="background:${cardBg};color:${txt}"><strong style="color:${txt}">Réseaux sociaux</strong><div style="margin-top:5px">${socials}</div></div>` : ""}
-    </div>`;
-        } else if (state.phoneTab === "photos") {
-          screenHtml = `<div class="p-pad"><strong style="display:block;font-size:14px;margin-bottom:8px;color:${txt}">Galerie (${c.photos.length})</strong>
-      <div class="p-gal">${c.photos.map(ph => `<img src="${esc(ph.image)}" alt="${esc(ph.title)}" onerror="this.remove()">`).join("")}</div>
-    </div>`;
-        }
-
-        $("#phoneShell").innerHTML = `
-    <div class="phone-status" style="background:${prim};color:${onPrim}"><span>9:41</span><span>5G · 100%</span></div>
-    <div class="phone-header" style="background:${prim};color:${onPrim};font-family:'${esc(font)}',sans-serif">
-      ${logo ? `<img src="${esc(logo)}" alt="" onerror="this.remove()">` : ""}
-      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(gb.identity.app_name)}</span>
+/* Ce que nous avons trouvé : logo, palette 5 couleurs cohérente, contenus */
+function renderFound() {
+  const s = state.summary, gb = state.payload, v = gb.visual_identity, id = s.identity || {}, c = gb.contents || {};
+  const n = k => (c[k] || []).length;
+  const items = [[n("articles"), "actualités"], [n("events"), "événements"], [n("places"), "lieux"], [n("photos"), "photos"]].filter(([x]) => x);
+  const roles = ["Primaire", "Secondaire", "Accent", "Fond", "Texte"];
+  const rawPal = Array.isArray(v.palette) && v.palette.length === 5
+    ? v.palette
+    : [v.primary_hex, v.secondary_hex, id.accent, id.background, id.text].filter(Boolean);
+  const sw = rawPal.map((h, idx) => {
+    const hx = safeColor(h);
+    return `<div class="sw" data-copy-hex="${hx}" style="cursor:pointer" title="Cliquer pour copier ${hx}"><i style="background:${hx}"></i><span>${roles[idx] || ""} <small style="opacity:.7">${hx}</small></span></div>`;
+  }).join("");
+  const strat = id.palette_strategy;
+  const palBadge = strat === "collected"
+    ? `<span class="pill p-ok">5 couleurs extraites</span>`
+    : strat === "completed"
+      ? `<span class="pill p-ok">Palette complétée · 5 couleurs</span>`
+      : id.palette_theme
+        ? `<span class="pill p-ai">Palette thème · ${esc(id.palette_theme)}</span>`
+        : "";
+  $("#foundBox").innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <h3 style="margin:0">Ce que nous avons repris de votre présence en ligne</h3>${palBadge}
     </div>
-    <div class="phone-screen" style="background:${bg};color:${txt};font-family:'${esc(font)}',sans-serif">${screenHtml}</div>
-    <div class="phone-tabbar">
-      ${tabs.map(t => `<button class="ptab ${t.id === state.phoneTab ? "on" : ""}" data-ptab="${t.id}" style="${t.id === state.phoneTab ? `color:${primInk};border-top:2.5px solid ${prim}` : ""}" type="button"><span class="ico">${t.ico}</span><span>${esc(t.label)}</span></button>`).join("")}
-    </div>`;
+    <div class="found-row">${v.logo_url ? `<img class="found-logo" src="${esc(v.logo_url)}" alt="Logo" onerror="this.remove()">` : ""}${sw}</div>
+    <p class="found-items">${items.map(([x, l]) => `<b>${x}</b> ${l}`).join(" · ") || "Aucun contenu trouvé."}</p>
+    <ul class="found-list">${(c.articles || []).slice(0, 5).map(a => `<li>${esc(a.title)}</li>`).join("")}</ul>`;
+  $$("[data-copy-hex]").forEach(el => {
+    el.onclick = async () => {
+      await navigator.clipboard.writeText(el.dataset.copyHex).catch(() => {});
+      toast(`Couleur ${el.dataset.copyHex} copiée !`);
+    };
+  });
+}
 
-        $$("[data-ptab]").forEach(b => b.onclick = () => { state.phoneTab = b.dataset.ptab; renderPhone(); });
-        $$("[data-jump]").forEach(b => b.onclick = () => { state.phoneTab = b.dataset.jump; renderPhone(); });
-      }
+function renderEnrichStrip() {
+  const e = (state.summary.status || {}).enrichment || "none", box = $("#enrichStripWrap");
+  box.innerHTML = e === "queued" || e === "running"
+    ? `<div class="enrich-strip running"><span class="spin"></span><strong>Nous analysons votre identité visuelle…</strong><span style="color:var(--muted);margin-left:auto">Environ 30 secondes.</span></div>`
+    : "";
+}
 
-      /* ---------- RIGHT STUDIO TABS ---------- */
-      $$("#studioTabs .stab").forEach(b => {
-        b.onclick = () => {
-          $$("#studioTabs .stab").forEach(x => x.classList.remove("active"));
-          b.classList.add("active");
-          state.activeTab = b.dataset.tab;
-          renderRightTab();
-        };
-      });
+/* ---------- INTERACTIVE PHONE SIMULATOR ---------- */
+/* ---------- INIT ---------- */
+function handleHash() {
+  const m = location.hash.match(/^#run-([a-z0-9-]+)$/);
+  if (m) openRun(m[1]);
+  else showView("home");
+}
+window.addEventListener("hashchange", handleHash);
 
-      function renderRightTab() {
-        const box = $("#studioPanel");
-        const s = state.summary, gb = state.payload, i = s.identity || {};
-        const files = `/api/runs/${encodeURIComponent(s.id)}/files`;
-
-        if (state.activeTab === "design") {
-          const place0 = (gb.contents.places || [])[0] || {};
-          const pal = ensurePalette5(gb, i);
-          const wcag = contrastRatio(pal[0], pal[3]).toFixed(2);
-          const wcagOk = Number(wcag) >= 3.0;
-          const strat = i.palette_strategy;
-          const palBadge = strat === "collected"
-            ? `<span class="pill p-ok">5 couleurs extraites</span>`
-            : strat === "completed"
-              ? `<span class="pill p-ok">Complétée harmonieusement · 5 couleurs</span>`
-              : `<span class="pill p-ai">${esc(i.palette_theme ? `Palette thème · ${i.palette_theme}` : "Palette générée · 5 couleurs")}</span>`;
-
-          box.innerHTML = `
-      <div class="card panel-sec">
-        <h3>Identité de l'application <span class="pill p-slate">Édition en direct</span></h3>
-        <div class="grid-2">
-          <div class="field">
-            <label>Nom de l'app (<span id="edChar">${gb.identity.app_name.length}</span>/30 car.)</label>
-            <input id="edName" maxlength="30" value="${esc(gb.identity.app_name)}">
-          </div>
-          <div class="field">
-            <label>Secteur GoodBarber</label>
-            <select id="edSector">
-              ${["collectivite_tourisme", "restaurant", "ecommerce", "association", "media", "other_content"].map(sec =>
-            `<option value="${sec}" ${gb.identity.sector === sec ? "selected" : ""}>${sec}</option>`).join("")}
-            </select>
-          </div>
-        </div>
-        <div class="field" style="margin-top:12px">
-          <label>Accroche (page d'accueil)</label>
-          <input id="edTagline" value="${esc(s.tagline || "")}">
-        </div>
-      </div>
-
-      <div class="card panel-sec">
-        <h3>Direction artistique & Palette (5 couleurs) ${palBadge}</h3>
-        <div class="palette-strip" id="paletteStrip">
-          ${pal.map((hx, idx) => `
-            <div class="palette-swatch" data-swatch="${idx}" style="background:${hx};color:${onColor(hx)}" title="Cliquer pour copier ${hx}">
-              <span>${PALETTE_ROLES[idx]}</span>
-              <small>${hx}</small>
-            </div>`).join("")}
-        </div>
-        <div class="color-row">
-          ${pal.map((hx, idx) => `
-            <div class="color-pick">
-              <input type="color" id="edPal${idx}" data-pal-idx="${idx}" value="${hx}">
-              <div><div style="font-size:11px;color:var(--muted)">${PALETTE_ROLES[idx]}</div><code id="edPalHex${idx}">${hx}</code></div>
-            </div>`).join("")}
-        </div>
-        <div class="palette-actions">
-          <span class="pill ${wcagOk ? "p-ok" : "p-warn"}" id="wcagBadge">Contraste WCAG (Primaire/Fond) : ${wcag}:1</span>
-          ${i.font ? `<span class="pill p-slate">Police : ${esc(i.font)}</span>` : ""}
-          <button class="btn sm" id="completePalBtn" type="button" title="Génère une palette harmonieuse de 5 couleurs à partir de la Primaire et Secondaire">Compléter harmonieusement</button>
-          <button class="btn sm" id="themePalBtn" type="button" title="Applique la palette de 5 couleurs recommandée pour le secteur choisi">Palette du thème</button>
-          <button class="btn sm" id="copyPalBtn" type="button">Copier les 5 HEX</button>
-        </div>
-        ${i.note ? `<p style="margin:10px 0 0;font-size:12.5px;color:var(--muted)">${esc(i.note)}</p>` : ""}
-        <div class="field" style="margin-top:14px">
-          <label>URL du logo officiel</label>
-          <input id="edLogo" value="${esc(gb.visual_identity.logo_url || "")}" placeholder="https://…/logo.png">
-        </div>
-        ${i.screenshot ? `<div style="margin-top:14px"><label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px">Capture du site analysé (référence DA)</label><img src="${files}/${esc(i.screenshot)}" alt="Capture du site" style="border-radius:10px;border:1px solid var(--line);max-height:240px;object-fit:cover;width:100%"></div>` : ""}
-      </div>
-
-      <div class="card panel-sec">
-        <h3>Coordonnées principales</h3>
-        <div class="grid-2">
-          <div class="field"><label>Adresse</label><input id="edAddr" value="${esc(place0.address || (s.contact && s.contact.address) || "")}"></div>
-          <div class="field"><label>Téléphone</label><input id="edPhone" value="${esc(place0.phone || (s.contact && s.contact.phone) || "")}"></div>
-          <div class="field"><label>Site web</label><input id="edWeb" value="${esc(place0.website || s.website || "")}"></div>
-          <div class="field"><label>E-mail</label><input id="edEmail" value="${esc((s.contact && s.contact.email) || "")}" readonly style="opacity:.8"></div>
-        </div>
-      </div>`;
-
-          const applyPalette = (nextPal, editLabel, strategyOverride) => {
-            const clean = nextPal.map(safeColor);
-            gb.visual_identity.palette = clean;
-            gb.visual_identity.primary_hex = clean[0];
-            gb.visual_identity.secondary_hex = clean[1];
-            (gb.contents.places || []).forEach(p => p.pin_color = clean[0]);
-            if (s.identity) {
-              s.identity.primary = clean[0];
-              s.identity.secondary = clean[1];
-              s.identity.accent = clean[2];
-              s.identity.background = clean[3];
-              s.identity.text = clean[4];
-              s.identity.palette = clean;
-              if (strategyOverride) s.identity.palette_strategy = strategyOverride;
-            }
-            logEdit(editLabel);
-            renderBanner();
-            renderPhone();
-            renderRightTab();
-          };
-
-          $("#edName").oninput = e => {
-            gb.identity.app_name = e.target.value.slice(0, 30);
-            $("#edChar").textContent = gb.identity.app_name.length;
-            logEdit(`Nom de l'app ajusté : « ${gb.identity.app_name} ».`);
-            renderBanner(); renderPhone();
-          };
-          $("#edSector").onchange = e => {
-            gb.identity.sector = e.target.value;
-            logEdit(`Secteur GoodBarber ajusté : ${gb.identity.sector}.`);
-            renderBanner();
-          };
-          $("#edTagline").oninput = e => {
-            s.tagline = e.target.value;
-            logEdit("Accroche modifiée dans le Studio.");
-            renderPhone();
-          };
-          $$("[data-pal-idx]").forEach(inp => {
-            inp.oninput = e => {
-              const idx = Number(inp.dataset.palIdx);
-              const hex = e.target.value.toUpperCase();
-              const cur = ensurePalette5(gb, i);
-              cur[idx] = hex;
-              gb.visual_identity.palette = cur;
-              if (idx === 0) {
-                gb.visual_identity.primary_hex = hex;
-                (gb.contents.places || []).forEach(p => p.pin_color = hex);
-              } else if (idx === 1) {
-                gb.visual_identity.secondary_hex = hex;
-              }
-              if (s.identity) {
-                const keys = ["primary", "secondary", "accent", "background", "text"];
-                s.identity[keys[idx]] = hex;
-                s.identity.palette = [...cur];
-              }
-              $(`#edPalHex${idx}`).textContent = hex;
-              const sw = $(`[data-swatch="${idx}"]`);
-              if (sw) {
-                sw.style.background = hex;
-                sw.style.color = onColor(hex);
-                sw.querySelector("small").textContent = hex;
-              }
-              const r = contrastRatio(cur[0], cur[3]).toFixed(2);
-              $("#wcagBadge").textContent = `Contraste WCAG (Primaire/Fond) : ${r}:1`;
-              $("#wcagBadge").className = "pill " + (Number(r) >= 3.0 ? "p-ok" : "p-warn");
-              logEdit(`Palette (${PALETTE_ROLES[idx]}) ajustée : ${hex}.`);
-              renderBanner();
-              renderPhone();
-            };
-          });
-          $$("[data-swatch]").forEach(sw => {
-            sw.onclick = async () => {
-              const hx = ensurePalette5(gb, i)[Number(sw.dataset.swatch)];
-              await navigator.clipboard.writeText(hx).catch(() => { });
-              toast(`Couleur ${hx} copiée !`);
-            };
-          });
-          $("#completePalBtn").onclick = () => {
-            const cur = ensurePalette5(gb, i);
-            const completed = completePalette5(cur[0], cur[1]);
-            applyPalette(completed, `Palette de 5 couleurs complétée harmonieusement (${completed.join(", ")}).`, "completed");
-            toast("Palette de 5 couleurs harmonisée !");
-          };
-          $("#themePalBtn").onclick = () => {
-            const preset = SECTOR_THEME_PALETTES[gb.identity.sector] || SECTOR_THEME_PALETTES.other_content;
-            if (s.identity) s.identity.palette_theme = preset.label;
-            applyPalette(preset.colors, `Palette du thème « ${preset.label} » appliquée (${preset.colors.join(", ")}).`, "theme");
-            toast(`Palette « ${preset.label} » appliquée !`);
-          };
-          $("#copyPalBtn").onclick = async () => {
-            const cur = ensurePalette5(gb, i);
-            await navigator.clipboard.writeText(cur.join(", ")).catch(() => { });
-            toast(`5 couleurs copiées : ${cur.join(" · ")}`);
-          };
-          $("#edLogo").onchange = e => {
-            gb.visual_identity.logo_url = e.target.value.trim() || gb.visual_identity.logo_url;
-            logEdit("URL du logo ajustée dans le Studio.");
-            renderBanner(); renderPhone();
-          };
-          const syncPlace = () => {
-            if (gb.contents.places && gb.contents.places[0]) {
-              gb.contents.places[0].address = $("#edAddr").value.trim() || gb.contents.places[0].address;
-              gb.contents.places[0].phone = $("#edPhone").value.trim() || null;
-              gb.contents.places[0].website = $("#edWeb").value.trim() || null;
-              logEdit("Coordonnées principales ajustées dans le Studio.");
-              renderPhone();
-            }
-          };
-          $("#edAddr").onchange = syncPlace;
-          $("#edPhone").onchange = syncPlace;
-          $("#edWeb").onchange = syncPlace;
-        }
-
-        else if (state.activeTab === "contents") {
-          const c = gb.contents;
-          const subtabs = [
-            ["articles", `Articles (${c.articles.length})`],
-            ["about", `À propos (${gb.identity.about_blocks.length})`],
-            ["events", `Événements (${c.events.length})`],
-            ["places", `Lieux (${c.places.length})`],
-            ["photos", `Photos (${c.photos.length})`],
-            ["social", `Réseaux (${Object.keys(s.social_links || {}).length})`],
-          ];
-          let listHtml = "";
-          const badge = prov => prov === "collected"
-            ? `<span class="pill p-ok">Collecté</span>`
-            : `<span class="pill p-ai">Généré par IA</span>`;
-
-          if (state.activeContentSub === "articles") {
-            listHtml = c.articles.length ? `<div class="item-list">${c.articles.map((a, idx) => {
-              const ph = (a.blocks || []).find(b => b.kind === "photo");
-              return `<div class="item-card">
-          ${ph ? `<img class="item-thumb" src="${esc(ph.image)}" alt="" onerror="this.remove()">` : ""}
-          <div class="item-body">
-            <strong>${esc(a.title)}</strong> ${badge(a.provenance)}
-            <p>${esc(a.summary || "")}</p>
-            <div class="item-meta">
-              ${a.date ? `<span>📅 ${esc(a.date.slice(0, 10))}</span>` : ""}
-              ${a.source_url && a.source_url.startsWith("http") ? `<a href="${esc(a.source_url)}" target="_blank" rel="noopener">Voir la source ↗</a>` : ""}
-            </div>
-          </div>
-          <button class="btn sm danger" data-del="articles:${idx}" type="button">Retirer</button>
-        </div>`;
-            }).join("")}</div>` : `<p style="color:var(--muted)">Aucun article dans cette rubrique.</p>`;
-          } else if (state.activeContentSub === "about") {
-            listHtml = `<div class="item-list">${gb.identity.about_blocks.map((b, idx) => `
-        <div class="item-card">
-          <div class="item-body">${badge(b.provenance)}<p style="margin-top:6px;color:var(--ink)">${esc(stripHtml(b.text))}</p></div>
-          ${gb.identity.about_blocks.length > 1 ? `<button class="btn sm danger" data-del="about:${idx}" type="button">Retirer</button>` : ""}
-        </div>`).join("")}</div>`;
-          } else if (state.activeContentSub === "events") {
-            listHtml = c.events.length ? `<div class="item-list">${c.events.map((e, idx) => `
-        <div class="item-card">
-          <div class="item-body">
-            <strong>${esc(e.title)}</strong> ${badge(e.provenance)}
-            <p>📅 ${esc((e.starts_at || "").slice(0, 16).replace("T", " "))} · 📍 ${esc(e.address || "")}</p>
-          </div>
-          <button class="btn sm danger" data-del="events:${idx}" type="button">Retirer</button>
-        </div>`).join("")}</div>` : `<p style="color:var(--muted)">Aucun événement détecté.</p>`;
-          } else if (state.activeContentSub === "places") {
-            listHtml = c.places.length ? `<div class="item-list">${c.places.map((p, idx) => `
-        <div class="item-card">
-          <div class="item-body">
-            <strong>📍 ${esc(p.title)}</strong> ${badge(p.provenance)}
-            <p>${esc(p.address || "")} ${p.phone ? `· ${esc(p.phone)}` : ""}</p>
-            <div class="item-meta"><span>GPS : ${p.latitude != null ? `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}` : "n/a"}</span></div>
-          </div>
-          <button class="btn sm danger" data-del="places:${idx}" type="button">Retirer</button>
-        </div>`).join("")}</div>` : `<p style="color:var(--muted)">Aucun lieu géocodé.</p>`;
-          } else if (state.activeContentSub === "photos") {
-            listHtml = c.photos.length ? `<div class="photo-grid">${c.photos.map((ph, idx) => `
-        <div class="photo-tile">
-          <img src="${esc(ph.image)}" alt="${esc(ph.title)}">
-          <div class="pfoot">
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ph.title)}</span>
-            <button class="btn sm danger" data-del="photos:${idx}" type="button">×</button>
-          </div>
-        </div>`).join("")}</div>` : `<p style="color:var(--muted)">Aucune photo dans la galerie.</p>`;
-          } else if (state.activeContentSub === "social") {
-            const entries = Object.entries(s.social_links || {});
-            listHtml = entries.length ? `<div class="item-list">${entries.map(([plat, u]) => `
-        <div class="item-card">
-          <div class="item-body"><strong>${esc(plat)}</strong> <span class="pill p-ok">Collecté</span><p><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></p></div>
-        </div>`).join("")}</div>` : `<p style="color:var(--muted)">Aucun réseau social détecté.</p>`;
-          }
-
-          box.innerHTML = `
-      <div class="card">
-        <div class="subtabs">
-          ${subtabs.map(([id, lbl]) => `<button class="subtab ${state.activeContentSub === id ? "active" : ""}" data-sub="${id}" type="button">${esc(lbl)}</button>`).join("")}
-        </div>
-        ${listHtml}
-      </div>`;
-
-          $$("[data-sub]").forEach(b => b.onclick = () => { state.activeContentSub = b.dataset.sub; renderRightTab(); });
-          $$("[data-del]").forEach(b => b.onclick = () => {
-            const [kind, rawIdx] = b.dataset.del.split(":");
-            const idx = Number(rawIdx);
-            if (kind === "about") {
-              gb.identity.about_blocks.splice(idx, 1);
-              logEdit("Bloc « À propos » retiré dans le Studio.");
-            } else {
-              const rem = gb.contents[kind].splice(idx, 1)[0];
-              logEdit(`Élément retiré (${kind}) : « ${(rem && rem.title) || idx} ».`);
-            }
-            renderBanner(); renderPhone(); renderRightTab();
-          });
-        }
-
-        else if (state.activeTab === "audit") {
-          const p = s.provenance || { collected: 0, generated: 0, hybrid: 0 };
-          const tot = p.collected + p.generated + p.hybrid;
-          const pct = tot ? Math.round((p.collected / tot) * 100) : 0;
-          const v = s.verification;
-          const u = s.llm_usage || {};
-          const srcs = s.sources || [];
-          const okSrc = srcs.filter(x => x.status === "success").length;
-
-          box.innerHTML = `
-      <div class="kpi-grid">
-        <div class="kpi"><b>${pct}%</b><span>Contenus collectés (${p.collected}/${tot})</span></div>
-        <div class="kpi"><b>${okSrc}/${srcs.length}</b><span>Sources exploitées</span></div>
-        <div class="kpi"><b>${Number(s.total_sec || 0).toFixed(1)} s</b><span>Temps de génération</span></div>
-        <div class="kpi"><b>$${Number(u.estimated_cost_usd || 0).toFixed(4)}</b><span>Coût IA (${esc(u.model || "n/a")})</span></div>
-      </div>
-
-      <div class="card panel-sec">
-        <h3>Distinction Collecté vs Généré</h3>
-        <div class="ratio-bar"><div class="ratio-fill" style="width:${pct}%"></div></div>
-        <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)">
-          <span>✓ Collecté & sourcé : <strong>${p.collected}</strong></span>
-          <span>✦ Généré par IA : <strong>${p.generated}</strong></span>
-        </div>
-      </div>
-
-      ${v ? `<div class="card panel-sec">
-        <h3>Audit de pertinence Gemini ${v.ran && v.relevance_score != null ? `<span class="pill ${v.relevance_score >= 75 ? "p-ok" : "p-warn"}">${v.relevance_score}/100</span>` : `<span class="pill p-slate">Non exécuté</span>`}</h3>
-        <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted)">${esc(v.summary)}</p>
-        ${(v.actions || []).length ? `<ul style="margin:0;padding-left:1.2em;font-size:13.5px">${v.actions.map(a => `<li style="margin:4px 0"><span class="pill p-coral">${esc(a.action)}</span> <strong>${esc(a.item_label)}</strong> — ${esc(a.reason)}</li>`).join("")}</ul>` : ""}
-        ${(v.warnings || []).length ? `<div style="margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:13px">${v.warnings.map(w => `<div>⚠️ ${esc(w)}</div>`).join("")}</div>` : ""}
-      </div>` : ""}
-
-      <div class="card panel-sec">
-        <h3>Interventions humaines explicitées</h3>
-        <ul style="margin:0;padding-left:1.2em;font-size:13.5px">
-          ${(state.humanEdits.length ? state.humanEdits : ["Saisie initiale uniquement."]).map(h => `<li style="margin:4px 0">${esc(h)}</li>`).join("")}
-        </ul>
-        ${(s.questions || []).length ? `<div style="margin-top:12px;padding:10px 12px;border-radius:9px;background:#FAFBFD;border:1px solid var(--line);font-size:13px"><strong>Points conseillés à vérifier :</strong><ul style="margin:5px 0 0;padding-left:1.2em">${s.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul></div>` : ""}
-      </div>
-
-      <div class="card">
-        <h3>Sources consultées (${srcs.length})</h3>
-        <div style="overflow-x:auto">
-          <table class="src-tbl">
-            <thead><tr><th>Source</th><th>État</th><th>Items</th><th>Cible</th></tr></thead>
-            <tbody>
-              ${srcs.map(x => `<tr>
-                <td><code>${esc(x.type)}</code></td>
-                <td><span class="pill ${x.status === "success" ? "p-ok" : x.status === "skipped" ? "p-slate" : "p-ko"}">${x.status === "success" ? "OK" : x.status === "skipped" ? "Écarté" : "Échec"}</span></td>
-                <td>${x.items_extracted}</td>
-                <td style="overflow-wrap:anywhere">${esc(x.target)}${x.error ? `<div style="color:var(--ko);font-size:11.5px;margin-top:2px">${esc(x.error)}</div>` : ""}</td>
-              </tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>`;
-        }
-      }
-
-      /* ---------- SAVE & DOWNLOAD ---------- */
-      async function persistEdits() {
-        if (!state.runId || !state.payload) return;
-        try {
-          const res = await api(`/api/runs/${encodeURIComponent(state.runId)}/payload`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              goodbarber_payload: state.payload,
-              human_interventions: state.humanEdits,
-            }),
-          });
-          state.summary.contract = res.contract;
-          state.edited = false;
-          renderBanner();
-          toast(res.contract.ok ? "Retouches enregistrées · Contrat MCP OK !" : "Enregistré avec avertissements MCP");
-        } catch (e) {
-          toast("Erreur de sauvegarde : " + e.message);
-        }
-      }
-
-      function downloadBlob(filename, content, mime) {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([content], { type: mime }));
-        a.download = filename;
-        a.click();
-      }
-
-      async function exportGoodBarber() {
-        if (state.edited) await persistEdits();
-        downloadBlob("goodbarber_payload.json", JSON.stringify(state.payload, null, 2), "application/json");
-        toast("goodbarber_payload.json téléchargé !");
-      }
-
-      $("#exportGbBtn").onclick = exportGoodBarber;
-      $("#dlReportBtn").onclick = () => state.runId && window.open(state.summary.files.report, "_blank");
-      $("#dlBpBtn").onclick = () => state.runId && window.open(state.summary.files.blueprint, "_blank");
-
-      /* ---------- INIT ---------- */
-      function handleHash() {
-        const m = location.hash.match(/^#run-([a-z0-9-]+)$/);
-        if (m) openRun(m[1]);
-        else showView("home");
-      }
-      window.addEventListener("hashchange", handleHash);
-
-      renderDemos();
-      loadHistory();
-      api("/api/status").then(st => {
-        state.browserAvailable = !!st.browser;
-        const ai = st.llm === "none" ? "Heuristique" : `${st.model || st.llm}`;
-        const srch = st.search && st.search !== "fallback" ? ` · ${st.search}` : "";
-        $("#aiStatus").innerHTML = `<span class="status-dot"></span><span>${esc(ai + srch)}</span>`;
-      }).catch(() => { });
-      handleHash();
-    }
-  </script>
+renderDemos();
+loadHistory();
+api("/api/status").then(st => {
+  state.browserAvailable = !!st.browser;
+  const ai = st.llm === "none" ? "Heuristique" : `${st.model || st.llm}`;
+  const srch = st.search && st.search !== "fallback" ? ` · ${st.search}` : "";
+  $("#aiStatus").innerHTML = `<span class="status-dot"></span><span>${esc(ai + srch)}</span>`;
+}).catch(() => {});
+handleHash();
+}
+</script>
 </body>
-
 </html>
