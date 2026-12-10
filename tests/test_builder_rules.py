@@ -29,3 +29,41 @@ def test_json_overrides_still_win() -> None:
     b = SimpleNamespace(layout=_layout({"places": {"list_template": "Visual"}, "articles": {"list_template": "Visual Card"}}))
     assert AppBuilder.forced(b, "places", "list_template", "text") == "Visual"
     assert AppBuilder.forced(b, "articles", "list_template", "mixed") == "Visual Card"
+
+
+def test_gather_limited_keeps_order_and_caps_parallel_calls() -> None:
+    import asyncio
+
+    from ai_app_builder import gather_limited
+
+    live = {"now": 0, "max": 0}
+
+    async def job(i: int) -> int:
+        live["now"] += 1
+        live["max"] = max(live["max"], live["now"])
+        await asyncio.sleep(0.01 * (5 - i % 5))  # finissent dans le désordre
+        live["now"] -= 1
+        return i
+
+    assert asyncio.run(gather_limited([job(i) for i in range(10)], 3)) == list(range(10))
+    assert live["max"] == 3
+
+
+def test_switches_are_sent_alone_and_first() -> None:
+    import asyncio
+
+    from gb_mcp import GBMCP
+
+    sent: list[list[dict]] = []
+
+    class FakeClient:
+        async def call_tool(self, tool, args):
+            sent.append(args["changes"])
+            return type("R", (), {"content": [type("C", (), {"text": "{}"})()]})()
+
+    gb = GBMCP(FakeClient(), pause=0)
+    asyncio.run(gb.change({"scope": "app", "part": "spacing"}, [
+        {"intent": "style", "item": "widgets_margins.mobile.left", "value": 16},
+        {"intent": "style", "item": "margins.default_enabled", "value": True}]))
+    assert sent[0] == [{"intent": "style", "item": "margins.default_enabled", "value": True}]
+    assert sent[1] == [{"intent": "style", "item": "widgets_margins.mobile.left", "value": 16}]

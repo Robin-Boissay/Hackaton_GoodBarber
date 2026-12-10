@@ -65,6 +65,21 @@ TEXT_LIST_TEMPLATES = ["Enriched Classic", "Enriched", "Split Enriched", "Conden
 MAP_LIST_TEMPLATES = ["Split Enriched"]
 TEXT_ITEM_TEMPLATES = ["ToolBar Down Classic", "ToolBar Up Classic", "Classic"]
 TEXT_HOME_TEMPLATES = ["Enriched", "Condensed", "Une Condensed"]
+# Contenus envoyés en parallèle (suppression et publication sont indépendantes d'un contenu à l'autre).
+# 1 = un par un, comme avant.
+CONTENT_CONCURRENCY = max(1, int(os.getenv("CONTENT_CONCURRENCY", "4")))
+
+
+async def gather_limited(coros: list[Any], limit: int = CONTENT_CONCURRENCY) -> list[Any]:
+    """asyncio.gather avec au plus ``limit`` appels en vol ; résultats dans l'ordre des coroutines."""
+    sem = asyncio.Semaphore(limit)
+
+    async def one(c: Any) -> Any:
+        async with sem:
+            return await c
+    return await asyncio.gather(*(one(c) for c in coros))
+
+
 # Gabarits d'accueil dont le texte est posé sur la photo (sous un dégradé sombre)
 OVERLAY_TEMPLATES = {"Slideshow", "Immersive", "Immersive Card Banner"}
 MORE_TAB_LABEL = "Plus"
@@ -334,6 +349,7 @@ class AppBuilder:
             n += await self._apply({"scope": "app", "part": "thumbnails"}, "style",
                                    lambda o: {"thumbnails.shape": "Custom", "thumbnails.corner_radius": radius}.get(o.get("item")))
             n += await self._apply({"scope": "app", "part": "spacing"}, "style", lambda o: {
+                "margins.default_enabled": True,  # interrupteur envoyé seul et d'abord (cf. GBMCP.change)
                 "inner_spacing": 16, "widgets_margins.mobile.left": 16, "widgets_margins.mobile.right": 16,
                 "widgets_margins.mobile.top": 10, "widgets_margins.mobile.bottom": 10}.get(o.get("item")))
             n += await self._apply(header, "style", lambda o: "Centered" if o.get("item") == "title.alignment" else None)
@@ -424,10 +440,10 @@ class AppBuilder:
                 items = r.data.get("items", []) if r.ok and isinstance(r.data, dict) else []
                 if not items:
                     break
-                ok = 0
-                for it in items:
-                    rr = await self.gb.call("content_remove", {"type": ctype, "target": "item", "content_id": int(it["id"])})
-                    ok += rr.ok
+                results = await gather_limited([
+                    self.gb.call("content_remove", {"type": ctype, "target": "item", "content_id": int(it["id"])})
+                    for it in items])
+                ok = sum(rr.ok for rr in results)
                 removed += ok
                 if ok == 0:
                     break
@@ -466,7 +482,7 @@ class AppBuilder:
             out.append({"kind": "text", "text": AI_NOTE})
         return out[:10]
 
-    async def _publish(self, args: dict[str, Any], item: dict[str, Any], section: str) -> None:
+    async def _publish(self, args: dict[str, Any], item: dict[str, Any], section: str) -> dict[str, Any]:
         r = await self.gb.call("content_add", args)
         if not r.ok and r.code == "partially_done" and isinstance(r.data, dict):
             resume = (r.data.get("resume") or {}).get("arguments") or {}
@@ -475,10 +491,10 @@ class AppBuilder:
                 if resume["blocks"] is None:
                     resume.pop("blocks")
                 r = await self.gb.call("content_add", resume)
-        self.published.append({"section": section, "type": args.get("type"), "title": args.get("title") or item.get("title"),
-                               "provenance": item.get("provenance", "collected"), "source": item.get("source_url"),
-                               "ok": r.ok, "error": None if r.ok else r.message})
         print(f"    {'✓' if r.ok else '✗'} [{section}] {args.get('title') or item.get('title', '')[:60]}")
+        return {"section": section, "type": args.get("type"), "title": args.get("title") or item.get("title"),
+                "provenance": item.get("provenance", "collected"), "source": item.get("source_url"),
+                "ok": r.ok, "error": None if r.ok else r.message}
 
     async def step_contents(self) -> None:
         t0 = time.perf_counter()
@@ -511,6 +527,7 @@ class AppBuilder:
             if not cat:
                 self.human.append(f"Rubrique « {sec.title} » : catégorie introuvable, contenus non publiés.")
                 continue
+            jobs = []
             for it in items:
                 title = (it.get("title") or "").strip()
                 if not title:
@@ -545,7 +562,8 @@ class AppBuilder:
                         continue
                     args.update({k: it[k] for k in ("address", "latitude", "longitude", "phone", "email", "website") if it.get(k)})
                     args["pin_color"] = self.t["accent"]
-                await self._publish(args, it, sec.title)
+                jobs.append(self._publish(args, it, sec.title))
+            self.published.extend(await gather_limited(jobs))  # journal dans l'ordre du JSON
 
         await self._about_page()
         ok = sum(1 for p in self.published if p["ok"])

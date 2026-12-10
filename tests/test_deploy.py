@@ -205,6 +205,7 @@ def test_preview_shots_captures_each_page_and_skips_broken_ones(tmp_path: Path, 
     import preview_shots
 
     monkeypatch.setattr(preview_shots, "LOAD_WAIT_MS", 50)
+    monkeypatch.setattr(preview_shots, "HOME_WAIT_MS", 50)
     monkeypatch.setattr(preview_shots, "DEVICE_TIMEOUT_MS", 1500)
     page = tmp_path / "apercu.html"
     page.write_text('<div id="device" style="width:300px;height:600px;overflow:auto;background:#FE6C75">'

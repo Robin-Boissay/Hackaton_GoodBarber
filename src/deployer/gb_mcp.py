@@ -127,7 +127,8 @@ class GBMCP:
         if not changes:
             return 0
         # Interrupteurs à envoyer avant les réglages qui en dépendent (ex. custom_margins puis les marges)
-        switches = [c for c in changes if str(c.get("item", "")).endswith("custom_margins")]
+        # (margins.default_enabled : sinon les marges sont refusées en « margins_disabled »)
+        switches = [c for c in changes if str(c.get("item", "")).endswith(("custom_margins", "default_enabled"))]
         alone = [c for c in changes if c.get("intent") in _ALONE_INTENTS and c not in switches]
         batch = [c for c in changes if c.get("intent") not in _ALONE_INTENTS and c not in switches]
         applied = 0

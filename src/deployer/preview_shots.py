@@ -16,15 +16,16 @@ import sys
 from pathlib import Path
 
 LOAD_WAIT_MS = int(os.getenv("PREVIEW_WAIT_MS", "7000"))  # chargement de l'app dans le téléphone
+HOME_WAIT_MS = int(os.getenv("PREVIEW_HOME_WAIT_MS", "12000"))  # accueil : diaporama de grandes photos, plus lent
 DEVICE_TIMEOUT_MS = 30000  # au-delà, la page d'aperçu est considérée comme en échec
 
 
-async def _shoot(page, url: str, out_dir: Path, prefix: str, max_shots: int) -> list[Path]:
+async def _shoot(page, url: str, out_dir: Path, prefix: str, max_shots: int, wait_ms: int | None = None) -> list[Path]:
     """Ouvre un aperçu et capture le téléphone (#device), en faisant défiler jusqu'en bas."""
     await page.goto(url)
     device = page.locator("#device")
     await device.wait_for(timeout=DEVICE_TIMEOUT_MS)
-    await page.wait_for_timeout(LOAD_WAIT_MS)  # l'app se charge dans l'iframe du téléphone
+    await page.wait_for_timeout(LOAD_WAIT_MS if wait_ms is None else wait_ms)  # l'app se charge dans le téléphone
     box = await device.bounding_box()
     shots: list[Path] = []
     seen: set[str] = set()
@@ -59,7 +60,8 @@ async def capture_pages(pages: list[dict], out_dir: Path) -> list[dict]:
         page = await browser.new_page(viewport={"width": 900, "height": 1000}, device_scale_factor=2)
         for i, entry in enumerate(pages):
             try:
-                files = await _shoot(page, entry["url"], out_dir, f"p{i}", 3 if i == 0 else 2)
+                files = await _shoot(page, entry["url"], out_dir, f"p{i}", 3 if i == 0 else 2,
+                                     max(HOME_WAIT_MS, LOAD_WAIT_MS) if i == 0 else LOAD_WAIT_MS)
             except Exception:  # noqa: BLE001 — une rubrique qui ne se charge pas n'empêche pas les autres
                 files = []
             if files:
