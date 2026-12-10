@@ -303,7 +303,8 @@ async def run_summary(run_id: str) -> dict[str, Any]:
 
 
 # ---------- Envoi vers l'app GoodBarber (MCP_SERVER_URL du .env) ----------
-_DEPLOY_LOCK = asyncio.Lock()  # une seule app cible : un envoi à la fois
+_DEPLOY_LOCK = asyncio.Lock()
+_CURRENT_APP = Path("output/runs/current_app.txt")  # exécution actuellement installée dans l'app  # une seule app cible : un envoi à la fois
 
 
 def _deploy_state(run_id: str) -> dict[str, Any]:
@@ -311,6 +312,8 @@ def _deploy_state(run_id: str) -> dict[str, Any]:
     st = runs._read_json_safe(f) or {"state": "none"}
     log = runs.run_dir(run_id) / "deploy.log"
     st["log"] = log.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log.exists() else []
+    # une seule app GoodBarber cible : seule la dernière exécution installée y est encore
+    st["installed"] = _CURRENT_APP.exists() and _CURRENT_APP.read_text(encoding="utf-8").strip() == run_id
     return st
 
 
@@ -336,7 +339,16 @@ async def _deploy(run_id: str) -> None:
                 m = re.search(r"https://\S+", info.get("raw", "") if isinstance(info, dict) else str(info))
                 preview = m.group(0) if m else None
             if code == 0 and report.exists():
-                _write_deploy(run_id, state="done", preview=preview)
+                shots: list[str] = []
+                if preview:  # captures du vrai rendu GoodBarber (l'aperçu ne peut pas être intégré : X-Frame DENY)
+                    _write_deploy(run_id, state="running", step="Captures de l'aperçu GoodBarber…")
+                    cap = await asyncio.create_subprocess_exec(
+                        sys.executable, "src/deployer/preview_shots.py", preview, str(d / "preview"),
+                        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+                    out, _ = await cap.communicate()
+                    shots = [f"preview/{Path(x).name}" for x in out.decode().split() if x.endswith(".png")]
+                _write_deploy(run_id, state="done", preview=preview, shots=shots)
+                _CURRENT_APP.write_text(run_id, encoding="utf-8")
             else:
                 _write_deploy(run_id, state="error", error=f"code {code} : voir deploy_mcp.log")
         except Exception as exc:  # noqa: BLE001

@@ -1857,6 +1857,7 @@
       padding-left: 10px
     }
   </style>
+
 </head>
 
 <body>
@@ -1935,6 +1936,7 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
     <button class="top-btn" id="openHistBtn" type="button">Historique <span id="histCount"></span></button>
     <button class="top-btn primary" id="newAppBtn" type="button">+ Nouvelle app</button>
   </header>
+
 
   <main class="wrap">
     <!-- VUE 1 : ACCUEIL MAGIC PROMPT -->
@@ -2133,6 +2135,7 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
       <div class="drawer-head">
         <h3 style="margin:0;font-size:17px">Apps générées</h3>
         <button class="btn sm" id="closeHistBtn" type="button">Fermer</button>
+
       </div>
       <div class="drawer-list" id="histList"></div>
     </div>
@@ -2864,6 +2867,7 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
           ? `<span class="pill ${v.relevance_score >= 75 ? "p-ok" : v.relevance_score >= 45 ? "p-warn" : "p-ko"}">Audit IA : ${v.relevance_score}/100</span>`
           : "";
         $("#studioBanner").innerHTML = `
+
     <div class="studio-id">
       ${logo ? `<img class="studio-logo" src="${esc(logo)}" alt="" onerror="this.style.display='none'">` : ""}
       <div>
@@ -2874,12 +2878,8 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
           <span class="pill p-slate">${esc(sector)}</span>
           ${s.llm_usage && s.llm_usage.estimated_cost_usd != null ? `<span>· Coût IA : <strong>$${Number(s.llm_usage.estimated_cost_usd).toFixed(4)}</strong></span>` : ""}
         </div>
+
       </div>
-    </div>
-    <div class="studio-badges">
-      ${auditPill}
-      ${contractPill}
-      ${state.edited ? `<button class="btn sm dark" id="saveEditsBtn" type="button">Enregistrer mes retouches</button>` : ""}
     </div>`;
         const saveBtn = $("#saveEditsBtn");
         if (saveBtn) saveBtn.onclick = persistEdits;
