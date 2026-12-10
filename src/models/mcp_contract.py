@@ -66,7 +66,17 @@ class Identity(Strict):
 class VisualIdentity(Strict):
     primary_hex: str = Field(pattern=HEX)
     secondary_hex: str = Field(pattern=HEX)
+    palette: list[str] | None = Field(default=None, min_length=5, max_length=5)
     logo_url: str
+
+    @field_validator("palette")
+    @classmethod
+    def _palette(cls, v: list[str] | None) -> list[str] | None:
+        if v is not None:
+            for c in v:
+                if not re.fullmatch(HEX, c):
+                    raise ValueError(f"palette : couleur HEX invalide ({c})")
+        return v
 
     @field_validator("logo_url")
     @classmethod

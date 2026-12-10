@@ -25,6 +25,19 @@ def test_health_and_ui() -> None:
     assert "Est-ce bien vous" in ui.text
     assert "view-extras" in ui.text
     assert "advPanel" not in ui.text
+    # L'onglet Export MCP a été retiré de studio-tabs (3 onglets restants)
+    assert 'data-tab="json"' not in ui.text
+    assert "Export MCP" not in ui.text
+    assert 'data-tab="design"' in ui.text
+    assert 'data-tab="contents"' in ui.text
+    assert 'data-tab="audit"' in ui.text
+    # Contrôles de la palette de 5 couleurs dans le Studio
+    assert "completePalBtn" in ui.text
+    assert "themePalBtn" in ui.text
+    # Parcours fluide : détection confiance, URL directe et pré-remplissage auto
+    assert "confidentBox" in ui.text
+    assert "/api/prefill" in ui.text
+    assert "looksLikeUrl" in ui.text
 
 
 def test_discover_candidates_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -89,3 +102,143 @@ def test_presets_and_schema() -> None:
     assert gb_schema.status_code == 200
     assert "contents" in gb_schema.json()["properties"]
     assert "telemetry" in gb_schema.json()["properties"]
+
+
+def test_is_confident_match_rules() -> None:
+    from src.collectors.prefill import is_confident_match
+
+    cf = {"domain": "corsica-ferries.fr", "title": "Corsica Ferries — Traversées Corse", "kind": "site_officiel"}
+    assert is_confident_match("Corsica Ferries", cf, [cf]) is True
+
+    corte = {"domain": "mairie-corte.fr", "title": "Ville de Corte — Site officiel", "kind": "site_officiel"}
+    assert is_confident_match("Ville de Corte", corte, [corte]) is True
+
+    # Nom générique -> jamais sûr, on affiche les 4 choix
+    trat = {"domain": "latrattoria.fr", "title": "La Trattoria", "kind": "site_officiel"}
+    assert is_confident_match("La Trattoria", trat, [trat]) is False
+
+    # Annuaire -> jamais sûr
+    trip = {"domain": "tripadvisor.fr", "title": "Corsica Ferries", "kind": "fiche"}
+    assert is_confident_match("Corsica Ferries", trip, [trip]) is False
+
+
+def test_discover_confident_prefills_socials_and_logo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        api_mod,
+        "discover_web_sources",
+        AsyncMock(
+            return_value=[
+                CollectedSource(
+                    url="https://www.corsica-ferries.fr/",
+                    category="web_search",
+                    title="Corsica Ferries — Compagnie maritime",
+                    snippet="Traversées vers la Corse et la Sardaigne.",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://www.instagram.com/corsicaferries/",
+                    category="social",
+                    title="Corsica Ferries (@corsicaferries) • Instagram",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://www.facebook.com/corsicaferries/",
+                    category="social",
+                    title="Corsica Ferries | Facebook",
+                    status="ok",
+                ),
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        api_mod,
+        "fetch_sirene_company",
+        AsyncMock(return_value=(None, CollectedSource(url="https://sirene.example", category="open_data_sirene", status="failed"))),
+    )
+    monkeypatch.setattr(
+        api_mod,
+        "prefill_from_url",
+        AsyncMock(
+            return_value={
+                "name": "Corsica Ferries",
+                "website": "https://www.corsica-ferries.fr",
+                "domain": "corsica-ferries.fr",
+                "no_official_website": False,
+                "instagram": "https://www.instagram.com/corsicaferries",
+                "facebook": "https://www.facebook.com/corsicaferries",
+                "other": "https://www.youtube.com/@corsicaferries",
+                "logo_url": "https://www.corsica-ferries.fr/logo.png",
+                "description": "Traversées vers la Corse et la Sardaigne.",
+                "filled_fields": ["Site officiel", "Logo", "Instagram", "Facebook", "Youtube", "Description"],
+            }
+        ),
+    )
+
+    resp = client.post("/api/discover", json={"query": "Corsica Ferries"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["confident"] is True
+    assert data["prefill"]["instagram"] == "https://www.instagram.com/corsicaferries"
+    assert data["prefill"]["facebook"] == "https://www.facebook.com/corsicaferries"
+    assert data["prefill"]["logo_url"] == "https://www.corsica-ferries.fr/logo.png"
+
+
+@pytest.mark.asyncio
+async def test_prefill_from_url_extracts_html_socials_logo_and_desc() -> None:
+    import httpx
+    from src.collectors.prefill import prefill_from_url
+
+    sample_html = """<!doctype html>
+    <html><head>
+      <title>Brasserie Pietra — Bière Corse</title>
+      <meta property="og:site_name" content="Brasserie Pietra">
+      <meta name="description" content="Brasserie artisanale corse fondée à Furiani.">
+    </head><body>
+      <header><img class="site-logo" src="/assets/logo-pietra.png" alt="Logo Pietra"></header>
+      <footer>
+        <a href="https://www.instagram.com/brasseriepietra/">Instagram</a>
+        <a href="https://www.facebook.com/brasseriepietra">Facebook</a>
+        <a href="https://www.youtube.com/@brasseriepietra">YouTube</a>
+      </footer>
+    </body></html>"""
+
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, headers={"content-type": "text/html; charset=utf-8"}, text=sample_html)
+    )
+    async with httpx.AsyncClient(transport=transport) as http_client:
+        pf = await prefill_from_url("www.brasseriepietra.com", http_client)
+
+    assert pf["name"] == "Brasserie Pietra"
+    assert pf["website"] == "https://www.brasseriepietra.com"
+    assert pf["instagram"] == "https://www.instagram.com/brasseriepietra"
+    assert pf["facebook"] == "https://www.facebook.com/brasseriepietra"
+    assert pf["other"] == "https://www.youtube.com/@brasseriepietra"
+    assert pf["logo_url"] == "https://www.brasseriepietra.com/assets/logo-pietra.png"
+    assert "Brasserie artisanale" in (pf["description"] or "")
+    assert set(["Site officiel", "Logo", "Instagram", "Facebook", "Description"]).issubset(set(pf["filled_fields"]))
+
+
+def test_runs_handles_empty_or_corrupt_status_json(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from src import runs as runs_mod
+
+    monkeypatch.setattr(runs_mod, "RUNS", tmp_path)
+    # 1. Dossier avec status.json vide (0 octet) et sans blueprint -> ignoré sans erreur 500
+    bad_dir = tmp_path / "run-vide-1210-100000"
+    bad_dir.mkdir()
+    (bad_dir / "status.json").write_text("", encoding="utf-8")
+
+    # 2. Dossier avec status.json vide mais blueprint.json valide -> récupéré proprement
+    fallback_dir = tmp_path / "run-repli-1210-100001"
+    fallback_dir.mkdir()
+    (fallback_dir / "status.json").write_text("", encoding="utf-8")
+    (fallback_dir / "blueprint.json").write_text('{"app_name": "App Repli", "enrichment": "done"}', encoding="utf-8")
+
+    # 3. Dossier sain via write_status (écriture atomique)
+    runs_mod.write_status("run-ok-1210-100002", name="App OK", enrichment="none", created=1700000000.0)
+
+    items = runs_mod.list_runs()
+    ids = [r["id"] for r in items]
+    assert "run-vide-1210-100000" not in ids
+    assert "run-repli-1210-100001" in ids
+    assert "run-ok-1210-100002" in ids
+    assert runs_mod.read_status("run-vide-1210-100000") == {}

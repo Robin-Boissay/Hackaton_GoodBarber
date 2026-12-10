@@ -7,7 +7,10 @@ SYNTHESE_RUN.md, et, après enrichissement, shots/ (captures) et media/ (visuels
 from __future__ import annotations
 
 import json
+import os
 import re
+import tempfile
+import threading
 import time
 import unicodedata
 from pathlib import Path
@@ -20,6 +23,36 @@ from src.utils.report import render_markdown_report
 
 RUNS = Path("output/runs")
 RUN_ID = re.compile(r"^[a-z0-9-]{3,80}$")
+_STATUS_LOCK = threading.Lock()
+
+
+def atomic_write_text(path: Path, content: str) -> None:
+    """Écriture atomique (fichier temporaire + os.replace) pour éviter toute lecture d'un JSON tronqué."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def _read_json_safe(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        raw = path.read_text(encoding="utf-8")
+        if not raw.strip():
+            return None
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else None
+    except (json.JSONDecodeError, OSError):
+        return None
 
 
 def new_run_id(name: str) -> str:
@@ -35,16 +68,16 @@ def run_dir(run_id: str) -> Path:
 
 
 def read_status(run_id: str) -> dict[str, Any]:
-    f = run_dir(run_id) / "status.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return _read_json_safe(run_dir(run_id) / "status.json") or {}
 
 
 def write_status(run_id: str, **fields: Any) -> dict[str, Any]:
     d = run_dir(run_id)
     d.mkdir(parents=True, exist_ok=True)
-    st = {**read_status(run_id), **fields}
-    (d / "status.json").write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
-    return st
+    with _STATUS_LOCK:
+        st = {**read_status(run_id), **fields}
+        atomic_write_text(d / "status.json", json.dumps(st, ensure_ascii=False, indent=2))
+        return st
 
 
 def save_outputs(run_id: str, blueprint: AppBlueprint, bundle: CollectedBundle) -> dict[str, Any]:
@@ -55,10 +88,12 @@ def save_outputs(run_id: str, blueprint: AppBlueprint, bundle: CollectedBundle) 
     payload = blueprint_to_goodbarber_payload(blueprint, bundle, warnings=warnings)
     contract = validate_against_contract(payload)
     contract["warnings"] = warnings + contract["warnings"]
-    (d / "blueprint.json").write_text(blueprint.model_dump_json(indent=2), encoding="utf-8")
-    (d / "goodbarber_payload.json").write_text(
-        json.dumps(payload.model_dump(exclude_none=True), ensure_ascii=False, indent=2), encoding="utf-8")
-    (d / "SYNTHESE_RUN.md").write_text(render_markdown_report(blueprint), encoding="utf-8")
+    atomic_write_text(d / "blueprint.json", blueprint.model_dump_json(indent=2))
+    atomic_write_text(
+        d / "goodbarber_payload.json",
+        json.dumps(payload.model_dump(exclude_none=True), ensure_ascii=False, indent=2),
+    )
+    atomic_write_text(d / "SYNTHESE_RUN.md", render_markdown_report(blueprint))
     source_errors = {s.url: s.error for s in bundle.sources if s.error}
     write_status(run_id, contract=contract, website=bundle.primary_website,
                  social_links=dict(bundle.social_links), pages=len(bundle.pages),
@@ -69,7 +104,13 @@ def save_outputs(run_id: str, blueprint: AppBlueprint, bundle: CollectedBundle) 
 def list_runs() -> list[dict[str, Any]]:
     out = []
     for f in sorted(RUNS.glob("*/status.json"), key=lambda p: p.stat().st_mtime, reverse=True):
-        st = json.loads(f.read_text(encoding="utf-8"))
+        st = _read_json_safe(f)
+        if st is None:
+            # Fichier status.json vide ou corrompu : repli sur blueprint.json si présent, sinon ignoré
+            bp_data = _read_json_safe(f.parent / "blueprint.json")
+            if bp_data is None:
+                continue
+            st = {"name": bp_data.get("app_name") or f.parent.name, "enrichment": bp_data.get("enrichment", "none")}
         out.append({"id": f.parent.name, "name": st.get("name"), "status": st.get("enrichment", "none"),
                     "when": time.strftime("%d/%m %H:%M", time.localtime(st.get("created", f.stat().st_mtime)))})
     return out
@@ -92,8 +133,14 @@ def summarize(run_id: str) -> dict[str, Any]:
         "website": st.get("website"), "contact": bp.contact, "social_links": bp.social_links or st.get("social_links", {}),
         "enrichment": bp.enrichment, "planner": m.llm_provider,
         "identity": {
-            "primary": vi.primary_color, "secondary": vi.secondary_color, "background": vi.background_color,
-            "text": vi.text_color, "font": vi.font_suggestion, "body_font": vi.body_font,
+            "primary": vi.primary_color, "secondary": vi.secondary_color,
+            "accent": vi.accent_color or (vi.palette[2] if len(vi.palette) >= 3 else None),
+            "background": vi.background_color,
+            "text": vi.text_color,
+            "palette": vi.palette,
+            "palette_strategy": vi.palette_strategy,
+            "palette_theme": vi.palette_theme,
+            "font": vi.font_suggestion, "body_font": vi.body_font,
             "header_style": vi.header_style, "button_radius_px": vi.button_radius_px,
             "logo": vi.logo_url, "cover": vi.cover_image_url, "screenshot": vi.screenshot_path,
             "origin": vi.provenance.origin, "note": vi.provenance.note, "contrast": vi.contrast_ratio_primary_on_bg,
@@ -137,16 +184,28 @@ def save_edited_payload(run_id: str, payload_data: dict[str, Any], human_interve
         raise ValueError("exécution inconnue")
     validated = GoodBarberPayload.model_validate(payload_data)
     contract = validate_against_contract(validated)
-    (d / "goodbarber_payload.json").write_text(
+    atomic_write_text(
+        d / "goodbarber_payload.json",
         json.dumps(validated.model_dump(exclude_none=True), ensure_ascii=False, indent=2),
-        encoding="utf-8",
     )
-    if human_interventions is not None and (d / "blueprint.json").exists():
+    if (d / "blueprint.json").exists():
         bp = AppBlueprint.model_validate_json((d / "blueprint.json").read_text(encoding="utf-8"))
-        for note in human_interventions:
-            if note and note not in bp.metrics.human_interventions:
-                bp.metrics.human_interventions.append(note)
-        (d / "blueprint.json").write_text(bp.model_dump_json(indent=2), encoding="utf-8")
-        (d / "SYNTHESE_RUN.md").write_text(render_markdown_report(bp), encoding="utf-8")
+        # Synchroniser les retouches de palette & identité du Studio dans le blueprint
+        vi = validated.visual_identity
+        bp.visual_identity.primary_color = vi.primary_hex.upper()
+        bp.visual_identity.secondary_color = vi.secondary_hex.upper()
+        if len(vi.palette) == 5:
+            bp.visual_identity.palette = [c.upper() for c in vi.palette]
+            bp.visual_identity.accent_color = vi.palette[2].upper()
+            bp.visual_identity.background_color = vi.palette[3].upper()
+            bp.visual_identity.text_color = vi.palette[4].upper()
+        if vi.logo_url:
+            bp.visual_identity.logo_url = vi.logo_url
+        if human_interventions is not None:
+            for note in human_interventions:
+                if note and note not in bp.metrics.human_interventions:
+                    bp.metrics.human_interventions.append(note)
+        atomic_write_text(d / "blueprint.json", bp.model_dump_json(indent=2))
+        atomic_write_text(d / "SYNTHESE_RUN.md", render_markdown_report(bp))
     write_status(run_id, contract=contract)
     return {"contract": contract, "goodbarber_payload": validated.model_dump(exclude_none=True)}

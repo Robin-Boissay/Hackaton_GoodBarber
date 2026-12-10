@@ -145,10 +145,12 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     notes: list[str] = []
     vi_in = payload.get("visual_identity", {})
     bvi = blueprint.get("visual_identity", {})
-    primary = vi_in.get("primary_hex") or bvi.get("primary_color") or "#1E3A8A"
-    secondary = vi_in.get("secondary_hex") or bvi.get("secondary_color") or primary
-    background = bvi.get("background_color") or "#FFFFFF"
-    text = bvi.get("text_color") or "#111827"
+    pal = [c.upper() for c in (vi_in.get("palette") or bvi.get("palette") or []) if isinstance(c, str) and len(c) == 7]
+    primary = vi_in.get("primary_hex") or (pal[0] if len(pal) >= 1 else None) or bvi.get("primary_color") or "#1E3A8A"
+    secondary = vi_in.get("secondary_hex") or (pal[1] if len(pal) >= 2 else None) or bvi.get("secondary_color") or primary
+    accent_3 = (pal[2] if len(pal) >= 3 else None) or bvi.get("accent_color") or secondary
+    background = (pal[3] if len(pal) >= 4 else None) or bvi.get("background_color") or "#FFFFFF"
+    text = (pal[4] if len(pal) >= 5 else None) or bvi.get("text_color") or "#111827"
     if _contrast(text, background) < 4.5:  # texte illisible : foncé sur fond clair, blanc sur fond sombre
         text = "#111827" if _contrast("#111827", background) >= _contrast("#FFFFFF", background) else "#FFFFFF"
     accent = secondary  # gardé pour l'onglet actif du menu, posé sur la couleur principale
@@ -251,6 +253,8 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
         "visual_identity": {
             "background_hex": background, "surface_hex": "#FFFFFF",
             "primary_hex": primary, "secondary_hex": secondary,
+            "accent_hex": accent_3,
+            "palette": [primary, secondary, accent_3, background, text],
             "text_primary_hex": text, "text_secondary_hex": "#4B5563",
             "menu_bg_hex": primary,
             # l'onglet actif est posé sur une pastille blanche : icône en couleur principale si lisible

@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload, validate_against_contract
 from src.collectors.open_data import fetch_sirene_company
+from src.collectors.prefill import is_confident_match, prefill_from_url
 from src.collectors.search import discover_web_sources
 from src.config import get_settings
 from src.models.blueprint import AppBlueprint
@@ -69,6 +70,11 @@ class DiscoverRequest(BaseModel):
     description: str | None = None
 
 
+class PrefillRequest(BaseModel):
+    url: str = Field(min_length=4, max_length=500)
+    query: str | None = None
+
+
 _KIND_META: dict[str, tuple[int, str, str]] = {
     "web_search": (0, "site_officiel", "Site officiel"),
     "social": (1, "reseau_social", "Réseau social"),
@@ -80,54 +86,90 @@ _KIND_META: dict[str, tuple[int, str, str]] = {
 
 @app.post("/api/discover")
 async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
-    """Pré-recherche rapide (~1s) pour l'étape de vérification « Est-ce bien celle-ci ? »."""
+    """Pré-recherche rapide pour « Est-ce bien vous ? » + pré-remplissage auto si site sûr."""
     cfg = get_settings()
-    terms = " ".join(part.strip() for part in (req.query, req.description or "") if part and part.strip())
+    q_clean = req.query.strip()
+    terms = " ".join(part.strip() for part in (q_clean, req.description or "") if part and part.strip())
     headers = {"User-Agent": cfg.user_agent, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
 
     async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(6.0), follow_redirects=True) as client:
         web_task = discover_web_sources(terms, client, cfg, limit=8)
-        sirene_task = fetch_sirene_company(req.query.strip(), client)
+        sirene_task = fetch_sirene_company(q_clean, client)
         web_hits, sirene_res = await asyncio.gather(web_task, sirene_task, return_exceptions=True)
 
-    candidates: list[dict[str, Any]] = []
-    seen_domains: set[str] = set()
-    if isinstance(web_hits, list):
-        ranked = sorted(
-            [h for h in web_hits if h.status == "ok" and h.url.startswith(("http://", "https://"))],
-            key=lambda h: _KIND_META.get(h.category, (9, "web", "Lien"))[0],
-        )
-        for h in ranked:
-            parsed = urlparse(h.url)
-            domain = parsed.netloc.lower().removeprefix("www.")
-            if not domain or domain in seen_domains:
-                continue
-            seen_domains.add(domain)
-            _, kind, badge = _KIND_META.get(h.category, (9, "web", "Site web"))
-            clean_url = f"{parsed.scheme}://{parsed.netloc}" if kind == "site_officiel" and len(parsed.path) <= 1 else h.url
-            candidates.append(
-                {
-                    "title": (h.title or domain)[:110],
-                    "url": clean_url,
-                    "domain": domain,
-                    "snippet": (h.snippet or "")[:190],
-                    "kind": kind,
-                    "badge": badge,
-                }
+        candidates: list[dict[str, Any]] = []
+        seen_domains: set[str] = set()
+        ok_hits = [h for h in web_hits if h.status == "ok" and h.url.startswith(("http://", "https://"))] if isinstance(web_hits, list) else []
+        if ok_hits:
+            ranked = sorted(
+                ok_hits,
+                key=lambda h: _KIND_META.get(h.category, (9, "web", "Lien"))[0],
             )
-            if len(candidates) >= 4:
-                break
+            for h in ranked:
+                parsed = urlparse(h.url)
+                domain = parsed.netloc.lower().removeprefix("www.")
+                if not domain or domain in seen_domains:
+                    continue
+                seen_domains.add(domain)
+                _, kind, badge = _KIND_META.get(h.category, (9, "web", "Site web"))
+                clean_url = f"{parsed.scheme}://{parsed.netloc}" if kind == "site_officiel" and len(parsed.path) <= 1 else h.url
+                candidates.append(
+                    {
+                        "title": (h.title or domain)[:110],
+                        "url": clean_url,
+                        "domain": domain,
+                        "snippet": (h.snippet or "")[:190],
+                        "kind": kind,
+                        "badge": badge,
+                    }
+                )
+                if len(candidates) >= 4:
+                    break
 
-    sirene_hint: dict[str, Any] | None = None
-    if isinstance(sirene_res, tuple) and sirene_res[0] is not None:
-        sd = sirene_res[0].structured_data
-        sirene_hint = {
-            "name": sd.get("nom_complet"),
-            "city": " ".join(filter(None, [str(sd.get("code_postal") or ""), str(sd.get("commune") or "").title()])).strip() or None,
-            "naf": sd.get("activite_principale"),
-        }
+        sirene_hint: dict[str, Any] | None = None
+        if isinstance(sirene_res, tuple) and sirene_res[0] is not None:
+            sd = sirene_res[0].structured_data
+            sirene_hint = {
+                "name": sd.get("nom_complet"),
+                "city": " ".join(filter(None, [str(sd.get("code_postal") or ""), str(sd.get("commune") or "").title()])).strip() or None,
+                "naf": sd.get("activite_principale"),
+            }
 
-    return {"query": req.query.strip(), "candidates": candidates, "sirene_hint": sirene_hint}
+        confident = bool(candidates) and is_confident_match(q_clean, candidates[0], candidates)
+        prefill: dict[str, Any] | None = None
+        if confident:
+            prefill = await prefill_from_url(
+                candidates[0]["url"],
+                client,
+                web_hits=ok_hits,
+                query_name=q_clean,
+                sirene_hint=sirene_hint,
+                settings=cfg,
+                search_fn=discover_web_sources,
+            )
+
+    return {
+        "query": q_clean,
+        "candidates": candidates,
+        "sirene_hint": sirene_hint,
+        "confident": confident,
+        "prefill": prefill,
+    }
+
+
+@app.post("/api/prefill")
+async def prefill_site(req: PrefillRequest) -> dict[str, Any]:
+    """Inspecte rapidement une URL saisie (ou choisie) pour pré-remplir site, réseaux, logo et description."""
+    cfg = get_settings()
+    headers = {"User-Agent": cfg.user_agent, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
+    async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(6.0), follow_redirects=True) as client:
+        return await prefill_from_url(
+            req.url,
+            client,
+            query_name=req.query,
+            settings=cfg,
+            search_fn=discover_web_sources,
+        )
 
 
 @app.get("/api/presets")
@@ -266,14 +308,14 @@ _DEPLOY_LOCK = asyncio.Lock()  # une seule app cible : un envoi à la fois
 
 def _deploy_state(run_id: str) -> dict[str, Any]:
     f = runs.run_dir(run_id) / "deploy_status.json"
-    st = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"state": "none"}
+    st = runs._read_json_safe(f) or {"state": "none"}
     log = runs.run_dir(run_id) / "deploy.log"
     st["log"] = log.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log.exists() else []
     return st
 
 
 def _write_deploy(run_id: str, **fields: Any) -> None:
-    (runs.run_dir(run_id) / "deploy_status.json").write_text(json.dumps(fields, ensure_ascii=False), encoding="utf-8")
+    runs.atomic_write_text(runs.run_dir(run_id) / "deploy_status.json", json.dumps(fields, ensure_ascii=False))
 
 
 async def _deploy(run_id: str) -> None:

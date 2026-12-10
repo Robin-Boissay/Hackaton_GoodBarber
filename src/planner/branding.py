@@ -10,7 +10,7 @@ from urllib.parse import quote_plus
 
 import httpx
 
-from src.utils.colors import brand_pair, svg_colors
+from src.utils.colors import build_coherent_palette, svg_colors
 from PIL import Image
 
 from src.models.blueprint import Provenance, VisualIdentity
@@ -19,12 +19,29 @@ from src.models.input import EntityType
 
 SECTOR_FALLBACK_PALETTES: dict[EntityType, tuple[str, str, str, str]] = {
     # (primary, secondary, background, font)
-    "collectivite": ("#1B4965", "#5FA8D3", "#FFFFFF", "Marianne / Inter"),
-    "entreprise": ("#0F4C5C", "#E36414", "#FFFFFF", "Plus Jakarta Sans"),
-    "association": ("#2D6A4F", "#F4A261", "#FFFFFF", "Nunito"),
-    "personnalite": ("#1E293B", "#D97706", "#FFFFFF", "Playfair Display"),
-    "autre": ("#2563EB", "#0EA5E9", "#FFFFFF", "Inter"),
+    "collectivite": ("#1B4965", "#5FA8D3", "#F4F8FB", "Marianne / Inter"),
+    "entreprise": ("#0F4C5C", "#E36414", "#F5F7FB", "Plus Jakarta Sans"),
+    "association": ("#2D6A4F", "#E76F51", "#F5FAF7", "Nunito"),
+    "personnalite": ("#1E293B", "#D97706", "#FAF9F6", "Playfair Display"),
+    "autre": ("#2563EB", "#0D9488", "#F8FAFC", "Inter"),
 }
+
+
+def _branding_context_text(bundle: CollectedBundle) -> str:
+    """Assemble le contexte textuel + NAF pour détecter le thème visuel le plus cohérent."""
+    parts: list[str] = [bundle.query_label]
+    for p in bundle.pages[:2]:
+        if p.title:
+            parts.append(p.title)
+        if p.meta_description:
+            parts.append(p.meta_description)
+    for rec in bundle.open_data[:3]:
+        naf = rec.structured_data.get("activite_principale")
+        if naf:
+            parts.append(f"naf:{naf}")
+        if rec.summary:
+            parts.append(rec.summary[:160])
+    return " ".join(parts)
 
 
 def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
@@ -169,23 +186,36 @@ async def build_visual_identity(
     if bundle.css_colors and bundle.primary_website and bundle.primary_website not in color_sources:
         color_sources.append(bundle.primary_website)
 
-    fb_primary, fb_secondary, fb_bg, fb_font = SECTOR_FALLBACK_PALETTES[entity_type]
-    font = bundle.fonts[0] if bundle.fonts else fb_font  # police du site, sinon suggestion par secteur
+    context_text = _branding_context_text(bundle)
+    pal = build_coherent_palette(
+        extracted_colors,
+        entity_type=entity_type,
+        context_text=context_text,
+    )
+    font = bundle.fonts[0] if bundle.fonts else pal.font_suggestion
 
-    best_primary, best_accent = brand_pair(extracted_colors)
-    if best_primary:
-        primary = best_primary
-        secondary = best_accent or fb_secondary  # accent nettement différent (pas #EF7E01 / #EF7F01)
-        origin = "collected" if color_sources else "hybrid"
-        note = "Palette extraite automatiquement depuis les feuilles CSS et/ou le logo officiel."
-    else:
-        primary = fb_primary
-        secondary = fb_secondary
+    primary = pal.primary
+    secondary = pal.secondary
+    accent = pal.accent
+    bg = pal.background
+    text_color = pal.text
+
+    if pal.strategy == "theme":
         origin = "generated"
-        note = f"Aucune palette exploitable détectée : palette harmonieuse générée pour le profil '{entity_type}'."
+        note = (
+            f"Aucune couleur exploitable détectée : palette cohérente de 5 couleurs générée "
+            f"pour le thème « {pal.theme_label} »."
+        )
+    elif pal.strategy == "completed":
+        origin = "collected" if color_sources else "hybrid"
+        note = (
+            f"{pal.scraped_count} couleur(s) extraite(s) (CSS/logo) et complétée(s) harmonieusement "
+            f"en palette cohérente de 5 couleurs."
+        )
+    else:
+        origin = "collected" if color_sources else "hybrid"
+        note = "Palette complète de 5 couleurs extraite automatiquement depuis le site et/ou le logo officiel."
 
-    bg = fb_bg
-    text_color = "#111827"
     contrast = wcag_contrast_ratio(primary, bg)
 
     # Si aucun logo officiel n'a été trouvé, proposer un monogramme PNG propre aux couleurs de la marque
@@ -203,8 +233,12 @@ async def build_visual_identity(
     return VisualIdentity(
         primary_color=primary,
         secondary_color=secondary,
+        accent_color=accent,
         background_color=bg,
         text_color=text_color,
+        palette=pal.colors,
+        palette_strategy=pal.strategy,
+        palette_theme=pal.theme_label,
         contrast_ratio_primary_on_bg=contrast,
         logo_url=logo_url,
         icon_url=icon_url,

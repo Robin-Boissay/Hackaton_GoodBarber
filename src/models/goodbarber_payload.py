@@ -49,6 +49,10 @@ class GoodBarberIdentity(BaseModel):
 class GoodBarberVisualIdentity(BaseModel):
     primary_hex: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
     secondary_hex: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
+    palette: list[str] = Field(
+        default_factory=list,
+        description="Palette cohérente de 5 couleurs HEX : [primaire, secondaire, accent, fond, texte].",
+    )
     logo_url: Optional[str] = None
 
 

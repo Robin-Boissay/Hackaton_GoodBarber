@@ -24,10 +24,14 @@ def render_markdown_report(blueprint: AppBlueprint) -> str:
         "## 2. Identité visuelle",
         f"- **Couleur primaire :** `{blueprint.visual_identity.primary_color}`",
         f"- **Couleur secondaire :** `{blueprint.visual_identity.secondary_color}`",
+        f"- **Palette complète (5 couleurs) :** {' · '.join(f'`{c}`' for c in blueprint.visual_identity.palette) if blueprint.visual_identity.palette else f'`{blueprint.visual_identity.primary_color}` · `{blueprint.visual_identity.secondary_color}`'}",
         f"- **Fond / Texte :** `{blueprint.visual_identity.background_color}` / `{blueprint.visual_identity.text_color}`",
         f"- **Contraste WCAG (primaire/fond) :** `{blueprint.visual_identity.contrast_ratio_primary_on_bg}:1`",
         f"- **Logo :** {blueprint.visual_identity.logo_url or 'Aucun logo détecté'}",
-        f"- **Origine :** `{blueprint.visual_identity.provenance.origin}` ({blueprint.visual_identity.provenance.note or ''})",
+        f"- **Origine :** `{blueprint.visual_identity.provenance.origin}`"
+        + (f" — stratégie `{blueprint.visual_identity.palette_strategy}`" if blueprint.visual_identity.palette_strategy else "")
+        + (f" (thème « {blueprint.visual_identity.palette_theme} »)" if blueprint.visual_identity.palette_theme else "")
+        + f" ({blueprint.visual_identity.provenance.note or ''})",
         "",
         "## 3. Distinction Collecté vs Généré",
         f"- **Richesse des données détectée :** `{m.data_richness}`",

@@ -69,8 +69,15 @@ class AppSection(BaseModel):
 class VisualIdentity(BaseModel):
     primary_color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
     secondary_color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
+    accent_color: Optional[str] = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     background_color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
     text_color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
+    palette: list[str] = Field(
+        default_factory=list,
+        description="Palette cohérente de 5 couleurs HEX : [primaire, secondaire, accent, fond, texte].",
+    )
+    palette_strategy: Optional[Literal["collected", "completed", "theme"]] = None
+    palette_theme: Optional[str] = None
     contrast_ratio_primary_on_bg: Optional[float] = None
     logo_url: Optional[str] = None
     icon_url: Optional[str] = None

@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 from src.models.blueprint import AppBlueprint, ContentItem
 from src.models.collected import CollectedBundle
+from src.utils.colors import build_coherent_palette, normalize_hex
 from src.models.goodbarber_payload import (
     ContentBlock,
     GoodBarberArticle,
@@ -216,10 +217,32 @@ def blueprint_to_goodbarber_payload(
         about_blocks.append(AboutBlock(text=_to_html_paragraphs(blueprint.tagline or blueprint.app_name),
                                        provenance="ai_generated"))
 
-    # 2. Visual identity
+    # 2. Visual identity (avec palette cohérente de 5 couleurs par défaut)
+    raw_pal = [c for c in (normalize_hex(x) for x in blueprint.visual_identity.palette) if c]
+    if len(raw_pal) == 5:
+        palette_5 = [
+            blueprint.visual_identity.primary_color.upper(),
+            blueprint.visual_identity.secondary_color.upper(),
+            raw_pal[2],
+            raw_pal[3],
+            raw_pal[4],
+        ]
+    else:
+        pal = build_coherent_palette(
+            bundle.css_colors,
+            entity_type=blueprint.entity_type,
+            context_text=f"{blueprint.app_name} {sector} {blueprint.tagline}",
+            scraped_bg=blueprint.visual_identity.background_color,
+            scraped_text=blueprint.visual_identity.text_color,
+            primary_override=blueprint.visual_identity.primary_color,
+            secondary_override=blueprint.visual_identity.secondary_color,
+        )
+        palette_5 = pal.colors
+
     vi = GoodBarberVisualIdentity(
-        primary_hex=blueprint.visual_identity.primary_color.upper(),
-        secondary_hex=blueprint.visual_identity.secondary_color.upper(),
+        primary_hex=palette_5[0],
+        secondary_hex=palette_5[1],
+        palette=palette_5,
         logo_url=blueprint.visual_identity.logo_url or blueprint.visual_identity.icon_url,
     )
     fallback_source = bundle.primary_website or "saisie utilisateur"

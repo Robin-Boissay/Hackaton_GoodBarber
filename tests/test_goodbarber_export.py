@@ -104,6 +104,9 @@ async def test_goodbarber_payload_matches_exact_contract(tmp_path: Path) -> None
 
     assert payload.visual_identity.primary_hex == "#1E3A8A"
     assert payload.visual_identity.secondary_hex == "#D97706"
+    assert len(payload.visual_identity.palette) == 5
+    assert payload.visual_identity.palette[0] == "#1E3A8A"
+    assert payload.visual_identity.palette[1] == "#D97706"
     assert payload.visual_identity.logo_url == "https://www.mairie-corte.fr/logo.png"
 
     assert len(payload.contents.articles) >= 1

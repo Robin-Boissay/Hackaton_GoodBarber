@@ -26,7 +26,7 @@ PHONE = re.compile(r"(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}")
 
 # ------------------------------------------------------------------ couleurs
 from src.config import OUTPUT_DIR, PUBLIC_BASE_URL  # noqa: E402
-from src.utils.colors import contrast, distance, luminance  # noqa: E402
+from src.utils.colors import build_coherent_palette, contrast, distance, luminance  # noqa: E402
 from src.utils.colors import vivid as _vivid  # noqa: E402
 
 
@@ -183,6 +183,29 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         alt = next((c.upper() for c in bundle.css_colors if _vivid(c) and distance(c, vi.primary_color) > 0.25), None)
         if alt:
             vi.secondary_color = alt
+
+    # Compléter / harmoniser la palette cohérente de 5 couleurs après enrichissement
+    color_pool = (
+        [c.hex for c in (d.colors if d else [])]
+        + list(result.logo_colors)
+        + list(bundle.css_colors)
+    )
+    ctx_blob = " ".join(filter(None, [
+        blueprint.app_name, blueprint.tagline, blueprint.activity_summary, blueprint.suggested_sector or "",
+    ]))
+    pal = build_coherent_palette(
+        color_pool,
+        entity_type=blueprint.entity_type,
+        context_text=ctx_blob,
+        scraped_bg=(d.body_bg if d and d.body_bg else vi.background_color),
+        scraped_text=(d.text_color if d and d.text_color else vi.text_color),
+        primary_override=vi.primary_color,
+        secondary_override=vi.secondary_color,
+    )
+    vi.accent_color = pal.accent
+    vi.palette = pal.colors
+    vi.palette_strategy = pal.strategy
+    vi.palette_theme = pal.theme_label
 
     # 2. Visuels
     logos = set(result.logo_candidates)
