@@ -25,7 +25,7 @@ from src.collectors.open_data import (
     fetch_wikidata_entity,
     fetch_wikipedia_summary,
 )
-from src.collectors.search import discover_web_sources
+from src.collectors.search import discover_web_sources, is_excluded_search_host, is_valid_official_website
 from src.collectors.web_extractor import crawl_website
 from src.config import BROWSER_USER_AGENT, Settings
 from src.models.collected import CollectedBundle, CollectedSource, EventRecord, PlaceRecord
@@ -151,15 +151,16 @@ def _pick_primary_website(
     wikidata_site: str | None = None,
     service_public_site: str | None = None,
 ) -> str | None:
+    q_label = query.name or query.display_label()
     for u in query.urls:
-        if u.strip().startswith(("http://", "https://")) and not _is_social(u):
+        if u.strip().startswith(("http://", "https://")) and not _is_social(u) and not is_excluded_search_host(u, q_label):
             return u.strip()
-    if service_public_site and service_public_site.startswith(("http://", "https://")):
+    if is_valid_official_website(service_public_site, q_label):
         return service_public_site
-    if wikidata_site and wikidata_site.startswith(("http://", "https://")):
+    if is_valid_official_website(wikidata_site, q_label):
         return wikidata_site
     for src in discovered:
-        if src.status == "ok" and src.category == "web_search":
+        if src.status == "ok" and src.category == "web_search" and is_valid_official_website(src.url, q_label):
             return src.url
     return None
 
@@ -321,7 +322,7 @@ async def _collect_gemini_hybrid(
                 _with_timeout(fetch_sirene_company(sirene_query, client, cache=ttl_cache, code_postal=hint_cp), empty_od),
                 *user_crawl_tasks,
             )
-            raw_hits = phase_a[0]
+            raw_hits = [h for h in phase_a[0] if h.status != "ok" or not is_excluded_search_host(h.url, entity_name)]
             sirene_res = phase_a[1]
             crawl_results = list(phase_a[2:])
 
@@ -401,7 +402,8 @@ async def _collect_gemini_hybrid(
         if skip_auto_website:
             primary_site = None
         else:
-            auto_site = gem.official_website or _pick_primary_website(query, search_hits)
+            gem_site = gem.official_website if is_valid_official_website(gem.official_website, entity_name) else None
+            auto_site = gem_site or _pick_primary_website(query, search_hits)
             # Ne pas reprendre un site déjà écarté comme homonyme géographique
             skipped_urls = {s.url.rstrip("/") for s in extra_sources if s.status == "skipped"}
             if auto_site and auto_site.rstrip("/") in skipped_urls:

@@ -152,10 +152,18 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         vi.contrast_ratio_primary_on_bg = round(contrast(vi.primary_color, vi.background_color), 2)
         if d.heading_font:
             vi.font_suggestion = d.heading_font
+        vi.heading_font_weight = d.heading_font_weight
         vi.body_font = d.body_font
+        vi.button_bg = d.button_bg.upper() if d.button_bg else None
+        vi.button_text = d.button_text.upper() if d.button_text else None
         vi.button_radius_px = d.button_radius_px
+        vi.link_color = d.link_color.upper() if d.link_color else None
         if d.header_bg:
+            vi.header_bg = d.header_bg.upper()
             vi.header_style = ("brand" if _vivid(d.header_bg) else "dark" if luminance(d.header_bg) < 0.25 else "light")
+        if d.header_text:
+            vi.header_text = d.header_text.upper()
+        vi.header_font_weight = d.header_font_weight
         vi.screenshot_path = d.screenshot
         vi.provenance = Provenance(
             origin="collected", source_urls=[d.url], source_types=["website_rendered"],

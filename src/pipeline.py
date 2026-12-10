@@ -139,7 +139,7 @@ async def run_data_pipeline(
     if out_goodbarber_path is not None:
         gb_payload: GoodBarberPayload = blueprint_to_goodbarber_payload(blueprint, bundle)
         out_goodbarber_path.parent.mkdir(parents=True, exist_ok=True)
-        out_goodbarber_path.write_text(gb_payload.model_dump_json(indent=2), encoding="utf-8")
+        out_goodbarber_path.write_text(gb_payload.to_mcp_json(indent=2), encoding="utf-8")
 
     if out_report_path is not None:
         out_report_path.parent.mkdir(parents=True, exist_ok=True)

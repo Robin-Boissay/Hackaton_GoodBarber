@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import BaseModel, Field
 
+from src.collectors.search import is_valid_official_website
 from src.config import Settings
 from src.models.collected import CollectedSource, EventRecord, ExtractedPage, OpenDataRecord, PlaceRecord, RSSItem
 from src.models.input import EntityType, InputQuery
@@ -213,7 +214,8 @@ def _build_user_prompt(query: InputQuery) -> str:
 def _normalize_raw_data(raw: dict[str, Any], grounding_urls: list[dict[str, str]]) -> GeminiCollectedData:
     fallback_url = grounding_urls[0]["url"] if grounding_urls else None
 
-    official_website = _clean_url(raw.get("official_website"))
+    raw_site = _clean_url(raw.get("official_website"))
+    official_website = raw_site if is_valid_official_website(raw_site) else None
     entity_type_raw = _clean_str(raw.get("entity_type"))
     entity_type: Optional[EntityType] = (
         entity_type_raw if entity_type_raw in VALID_ENTITY_TYPES else None  # type: ignore[assignment]
@@ -438,6 +440,7 @@ On te fournit UNIQUEMENT des données réellement collectées (pages web crawlé
 RÈGLES ABSOLUES :
 1. Extrais UNIQUEMENT ce qui est présent dans les textes fournis. N'INVENTE JAMAIS un fait, une adresse, un téléphone, un e-mail, une date, un événement, un article ou une URL.
 2. CONTRAINTE GÉOGRAPHIQUE STRICTE : si la cible indique une ville ou région (dans `name` ou `description`), IGNORE IMPÉRATIVEMENT tout résultat, site web, adresse, avis ou réseau social concernant un établissement homonyme situé dans une autre ville (ex. Paris vs Corte), même s'il est beaucoup plus connu. Si l'entité n'a pas de site web officiel dans sa ville, laisse `official_website: null`.
+2 bis. SITE OFFICIEL UNIQUEMENT : ne mets JAMAIS dans `official_website` un annuaire, agrégateur, moteur ou réseau social (`tavily.com`, `pappers.fr`, `societe.com`, `pagesjaunes`, `tripadvisor`, `crunchbase`, `facebook`, `instagram`, etc.). S'il n'y a pas de vrai site officiel, mets `null`.
 3. Si une information n'est pas dans les sources fournies, laisse `null` ou `[]`.
 4. Ne mets PAS de jargon administratif (SIREN, code NAF, nom personnel du dirigeant) dans `about_paragraphs` ou `activity_summary`.
 5. `app_name` <= 30 caractères. `summary` en texte brut sans HTML.

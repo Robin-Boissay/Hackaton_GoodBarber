@@ -1,9 +1,17 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "execution_id": "run_20261210_nom_projet",
   "identity": {
     "app_name": "Nom de l'app (30 caractères max)",
     "sector": "collectivite_tourisme | restaurant | ecommerce | association | media | other_content",
+    "tagline": "Phrase d'accroche courte",
+    "website": "https://exemple.fr",
+    "contact": {
+      "address": "Adresse postale complète",
+      "phone": "+33 4 95 00 00 00",
+      "email": "contact@exemple.fr",
+      "opening_hours": null
+    },
     "about_blocks": [
       {
         "kind": "text",
@@ -13,9 +21,105 @@
     ]
   },
   "visual_identity": {
+    "source": "logo : site officiel ; couleurs : extraites et complétées (5 couleurs)",
+    "logo_url": "https://exemple.fr/logo.png",
     "primary_hex": "#1E3A8A",
     "secondary_hex": "#D97706",
-    "logo_url": "https://exemple.fr/logo.png"
+    "background_hex": "#F8FAFC",
+    "surface_hex": "#FFFFFF",
+    "text_primary_hex": "#0F172A",
+    "text_secondary_hex": "#4B5563",
+    "link_hex": "#1E3A8A",
+    "header": {
+      "background_hex": null,
+      "text_hex": null,
+      "font_weight": null
+    },
+    "buttons": {
+      "background_hex": null,
+      "text_hex": null,
+      "radius_px": null
+    },
+    "fonts": {
+      "title": null,
+      "title_weight": null,
+      "body": null
+    },
+    "brand_colors": [
+      "#1E3A8A",
+      "#D97706",
+      "#0EA5E9",
+      "#F8FAFC",
+      "#0F172A"
+    ]
+  },
+  "design_brief": null,
+  "design_overrides": {
+    "_aide": "Choix imposés (optionnel, null = automatique). Priorité : ce bloc > visual_identity (collecte) > Gemini. Valeurs : python ai_app_builder.py --list-styles",
+    "ui_preset": null,
+    "corner_radius": null,
+    "app_name": null,
+    "tagline": null,
+    "about_title": null,
+    "home_intro_title": null,
+    "home_intro_text": null,
+    "style_register": null,
+    "menu_type": null,
+    "menu_style": null,
+    "header_layout": null,
+    "button_shape": null,
+    "palette": {
+      "primary": null,
+      "accent": null,
+      "background": null,
+      "surface": null,
+      "text": null,
+      "text_muted": null
+    },
+    "fonts": {
+      "title": null,
+      "title_weight": null,
+      "body": null
+    },
+    "sections_order": null,
+    "sections": {
+      "articles": {
+        "title": null,
+        "icon": null,
+        "show_on_home": null,
+        "home_title": null,
+        "list_template": null,
+        "item_template": null,
+        "home_template": null
+      },
+      "events": {
+        "title": null,
+        "icon": null,
+        "show_on_home": null,
+        "home_title": null,
+        "list_template": null,
+        "item_template": null,
+        "home_template": null
+      },
+      "places": {
+        "title": null,
+        "icon": null,
+        "show_on_home": null,
+        "home_title": null,
+        "list_template": null,
+        "item_template": null,
+        "home_template": null
+      },
+      "photos": {
+        "title": null,
+        "icon": null,
+        "show_on_home": null,
+        "home_title": null,
+        "list_template": null,
+        "item_template": null,
+        "home_template": null
+      }
+    }
   },
   "contents": {
     "articles": [

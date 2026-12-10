@@ -91,7 +91,7 @@ def save_outputs(run_id: str, blueprint: AppBlueprint, bundle: CollectedBundle) 
     atomic_write_text(d / "blueprint.json", blueprint.model_dump_json(indent=2))
     atomic_write_text(
         d / "goodbarber_payload.json",
-        json.dumps(payload.model_dump(exclude_none=True), ensure_ascii=False, indent=2),
+        payload.to_mcp_json(indent=2),
     )
     atomic_write_text(d / "SYNTHESE_RUN.md", render_markdown_report(blueprint))
     source_errors = {s.url: s.error for s in bundle.sources if s.error}
@@ -186,7 +186,7 @@ def save_edited_payload(run_id: str, payload_data: dict[str, Any], human_interve
     contract = validate_against_contract(validated)
     atomic_write_text(
         d / "goodbarber_payload.json",
-        json.dumps(validated.model_dump(exclude_none=True), ensure_ascii=False, indent=2),
+        validated.to_mcp_json(indent=2),
     )
     if (d / "blueprint.json").exists():
         bp = AppBlueprint.model_validate_json((d / "blueprint.json").read_text(encoding="utf-8"))
@@ -194,11 +194,15 @@ def save_edited_payload(run_id: str, payload_data: dict[str, Any], human_interve
         vi = validated.visual_identity
         bp.visual_identity.primary_color = vi.primary_hex.upper()
         bp.visual_identity.secondary_color = vi.secondary_hex.upper()
-        if len(vi.palette) == 5:
-            bp.visual_identity.palette = [c.upper() for c in vi.palette]
-            bp.visual_identity.accent_color = vi.palette[2].upper()
-            bp.visual_identity.background_color = vi.palette[3].upper()
-            bp.visual_identity.text_color = vi.palette[4].upper()
+        if vi.background_hex:
+            bp.visual_identity.background_color = vi.background_hex.upper()
+        if vi.text_primary_hex:
+            bp.visual_identity.text_color = vi.text_primary_hex.upper()
+        if len(vi.brand_colors) == 5:
+            bp.visual_identity.palette = [c.upper() for c in vi.brand_colors]
+            bp.visual_identity.accent_color = vi.brand_colors[2].upper()
+            bp.visual_identity.background_color = vi.brand_colors[3].upper()
+            bp.visual_identity.text_color = vi.brand_colors[4].upper()
         if vi.logo_url:
             bp.visual_identity.logo_url = vi.logo_url
         if human_interventions is not None:
@@ -208,4 +212,4 @@ def save_edited_payload(run_id: str, payload_data: dict[str, Any], human_interve
         atomic_write_text(d / "blueprint.json", bp.model_dump_json(indent=2))
         atomic_write_text(d / "SYNTHESE_RUN.md", render_markdown_report(bp))
     write_status(run_id, contract=contract)
-    return {"contract": contract, "goodbarber_payload": validated.model_dump(exclude_none=True)}
+    return {"contract": contract, "goodbarber_payload": validated.to_mcp_dict()}

@@ -88,3 +88,111 @@ async def test_payload_is_clean_for_an_app() -> None:
     assert data["contents"]["photos"][0]["title"] == "Batiment guelfucci"
     assert _slugify("A Muvrella Randonnées") == "a_muvrella_randonnees"
     assert _title_from_url("https://x/a3f9c2d1e8.jpg") is None
+
+
+def test_v110_reference_payload_and_from_scraping_convert() -> None:
+    """Un payload v1.1.0 complet (null explicites, design_overrides._aide, brand_colors vide) passe le contrat strict."""
+    from src.deployer.from_scraping import convert
+    from src.models.goodbarber_payload import GoodBarberPayload
+
+    sample = {
+        "schema_version": "1.1.0",
+        "execution_id": "run_20261210_chez_papa_corte",
+        "identity": {
+            "app_name": "Chez Papa Corte",
+            "sector": "restaurant",
+            "tagline": None,
+            "website": None,
+            "contact": {"address": None, "phone": None, "email": None, "opening_hours": None},
+            "about_blocks": [{"kind": "text", "text": "<p>Restaurant à Corte.</p>", "provenance": "ai_generated"}],
+        },
+        "visual_identity": {
+            "source": "logo : page Facebook ; couleurs : proposées (pas de site web)",
+            "logo_url": "https://exemple.fr/logo.jpg",
+            "primary_hex": "#0F4C5C",
+            "secondary_hex": "#E36414",
+            "background_hex": None,
+            "surface_hex": None,
+            "text_primary_hex": None,
+            "text_secondary_hex": None,
+            "link_hex": None,
+            "header": {"background_hex": None, "text_hex": None, "font_weight": None},
+            "buttons": {"background_hex": None, "text_hex": None, "radius_px": None},
+            "fonts": {"title": None, "title_weight": None, "body": None},
+            "brand_colors": [],
+        },
+        "design_brief": None,
+        "design_overrides": {
+            "_aide": "Choix imposés (optionnel, null = automatique). Priorité : ce bloc > visual_identity (collecte) > Gemini. Valeurs : python ai_app_builder.py --list-styles",
+            "ui_preset": None,
+            "corner_radius": None,
+            "app_name": None,
+            "tagline": None,
+            "about_title": None,
+            "home_intro_title": None,
+            "home_intro_text": None,
+            "style_register": None,
+            "menu_type": None,
+            "menu_style": None,
+            "header_layout": None,
+            "button_shape": None,
+            "palette": {"primary": None, "accent": None, "background": None, "surface": None, "text": None, "text_muted": None},
+            "fonts": {"title": None, "title_weight": None, "body": None},
+            "sections_order": None,
+            "sections": {
+                "articles": {"title": None, "icon": None, "show_on_home": None, "home_title": None, "list_template": None, "item_template": None, "home_template": None},
+                "places": {"title": None, "icon": None, "show_on_home": None, "home_title": None, "list_template": None, "item_template": None, "home_template": None},
+                "photos": {"title": None, "icon": None, "show_on_home": None, "home_title": None, "list_template": None, "item_template": None, "home_template": None},
+            },
+        },
+        "contents": {
+            "articles": [
+                {
+                    "title": "Bienvenue chez Papa",
+                    "summary": "Bienvenue sur l'application mobile de Chez Papa Corte",
+                    "date": "2026-12-10T17:22:58+01:00",
+                    "provenance": "ai_generated",
+                    "source_url": "saisie utilisateur",
+                    "blocks": [{"kind": "text", "text": "<p>Découvrez notre restaurant.</p>"}],
+                }
+            ],
+            "events": [],
+            "places": [
+                {
+                    "title": "Nous trouver — Chez Papa Corte",
+                    "summary": "Votre restaurant à Corte",
+                    "address": "PIETRA SILICA 20250 CORTE",
+                    "latitude": 42.29368,
+                    "longitude": 9.15873,
+                    "phone": "+33 6 43 55 92 34",
+                    "pin_color": "#0F4C5C",
+                    "provenance": "collected",
+                    "source_url": "gemini://extract/gemini-3.5-flash-lite",
+                    "blocks": [{"kind": "text", "text": "<p>Adresse : PIETRA SILICA 20250 CORTE</p>"}],
+                }
+            ],
+            "photos": [
+                {
+                    "image": "data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+                    "title": "Plat du jour",
+                    "description": "Visuel collecté pour Chez Papa Corte.",
+                    "provenance": "collected",
+                }
+            ],
+        },
+        "telemetry": {
+            "sources_consulted": [{"type": "facebook", "target": "https://www.facebook.com/chezpapacorte", "status": "success", "items_extracted": 2}],
+            "timings_seconds": {"collection": 1.9},
+            "llm_usage": {"model": "gemini-3.5-flash-lite", "prompt_tokens": 100, "completion_tokens": 50, "estimated_cost_usd": 0.001},
+        },
+    }
+
+    McpPayload.model_validate(sample)
+    gb = GoodBarberPayload.model_validate(sample)
+    assert gb.to_mcp_dict() == sample
+    assert validate_against_contract(gb)["ok"]
+
+    converted, _ = convert(gb.to_mcp_dict(), {"visual_identity": {}, "sections": []})
+    assert converted["identity"]["app_name"] == "Chez Papa Corte"
+    assert converted["visual_identity"]["primary_hex"] == "#0F4C5C"
+    assert converted["visual_identity"]["secondary_hex"] == "#E36414"

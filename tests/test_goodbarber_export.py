@@ -96,18 +96,37 @@ async def test_goodbarber_payload_matches_exact_contract(tmp_path: Path) -> None
     raw = json.loads(out_gb.read_text(encoding="utf-8"))
     payload = GoodBarberPayload.model_validate(raw)
 
-    assert payload.schema_version == "1.0.0"
+    assert payload.schema_version == "1.1.0"
     assert payload.execution_id.startswith("run_")
     assert len(payload.identity.app_name) <= 30
     assert payload.identity.sector == "collectivite_tourisme"
+    assert payload.identity.website == "https://www.mairie-corte.fr"
+    assert payload.identity.contact.address == "21 Cours Paoli, 20250 Corte"
+    assert payload.identity.contact.phone == "+33 4 95 46 24 10"
+    assert "opening_hours" in raw["identity"]["contact"]
     assert payload.identity.about_blocks[0].text.startswith("<p>")
 
+    assert payload.visual_identity.source
     assert payload.visual_identity.primary_hex == "#1E3A8A"
     assert payload.visual_identity.secondary_hex == "#D97706"
-    assert len(payload.visual_identity.palette) == 5
-    assert payload.visual_identity.palette[0] == "#1E3A8A"
-    assert payload.visual_identity.palette[1] == "#D97706"
+    assert payload.visual_identity.background_hex is not None
+    assert payload.visual_identity.surface_hex is not None
+    assert payload.visual_identity.text_primary_hex is not None
+    assert payload.visual_identity.text_secondary_hex is not None
+    assert payload.visual_identity.link_hex is not None
+    assert len(payload.visual_identity.brand_colors) == 5
+    assert payload.visual_identity.brand_colors[0] == "#1E3A8A"
+    assert payload.visual_identity.brand_colors[1] == "#D97706"
     assert payload.visual_identity.logo_url == "https://www.mairie-corte.fr/logo.png"
+    assert set(raw["visual_identity"]["header"].keys()) == {"background_hex", "text_hex", "font_weight"}
+    assert set(raw["visual_identity"]["buttons"].keys()) == {"background_hex", "text_hex", "radius_px"}
+    assert set(raw["visual_identity"]["fonts"].keys()) == {"title", "title_weight", "body"}
+
+    assert "design_brief" in raw and raw["design_brief"] is None
+    assert raw["design_overrides"]["_aide"].startswith("Choix imposés")
+    assert set(raw["design_overrides"]["palette"].keys()) == {"primary", "accent", "background", "surface", "text", "text_muted"}
+    assert set(raw["design_overrides"]["fonts"].keys()) == {"title", "title_weight", "body"}
+    assert set(raw["design_overrides"]["sections"].keys()) == {"articles", "events", "places", "photos"}
 
     assert len(payload.contents.articles) >= 1
     assert any(a.provenance == "collected" and a.source_url for a in payload.contents.articles)

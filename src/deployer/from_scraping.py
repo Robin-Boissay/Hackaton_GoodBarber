@@ -145,12 +145,19 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     notes: list[str] = []
     vi_in = payload.get("visual_identity", {})
     bvi = blueprint.get("visual_identity", {})
-    pal = [c.upper() for c in (vi_in.get("palette") or bvi.get("palette") or []) if isinstance(c, str) and len(c) == 7]
+    pal = [
+        c.upper()
+        for c in (vi_in.get("brand_colors") or vi_in.get("palette") or bvi.get("palette") or [])
+        if isinstance(c, str) and len(c) == 7
+    ]
     primary = vi_in.get("primary_hex") or (pal[0] if len(pal) >= 1 else None) or bvi.get("primary_color") or "#1E3A8A"
     secondary = vi_in.get("secondary_hex") or (pal[1] if len(pal) >= 2 else None) or bvi.get("secondary_color") or primary
-    accent_3 = (pal[2] if len(pal) >= 3 else None) or bvi.get("accent_color") or secondary
-    background = (pal[3] if len(pal) >= 4 else None) or bvi.get("background_color") or "#FFFFFF"
-    text = (pal[4] if len(pal) >= 5 else None) or bvi.get("text_color") or "#111827"
+    accent_3 = vi_in.get("link_hex") or (pal[2] if len(pal) >= 3 else None) or bvi.get("accent_color") or secondary
+    background = vi_in.get("background_hex") or (pal[3] if len(pal) >= 4 else None) or bvi.get("background_color") or "#FFFFFF"
+    surface = vi_in.get("surface_hex") or "#FFFFFF"
+    text = vi_in.get("text_primary_hex") or (pal[4] if len(pal) >= 5 else None) or bvi.get("text_color") or "#111827"
+    text_secondary = vi_in.get("text_secondary_hex") or "#4B5563"
+    vi_fonts = vi_in.get("fonts") or {}
     if _contrast(text, background) < 4.5:  # texte illisible : foncé sur fond clair, blanc sur fond sombre
         text = "#111827" if _contrast("#111827", background) >= _contrast("#FFFFFF", background) else "#FFFFFF"
     accent = secondary  # gardé pour l'onglet actif du menu, posé sur la couleur principale
@@ -167,9 +174,11 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
         notes.append(f"logo non envoyé ({logo[:60]}…) : adresse locale ou monogramme généré")
         logo = None
 
-    identity = {"app_name": payload["identity"]["app_name"][:30],
-                "tagline": blueprint.get("tagline") or "",
-                "contact": {k: v for k, v in (blueprint.get("contact") or {}).items() if v}}
+    id_in = payload.get("identity") or {}
+    contact_merged = {**(blueprint.get("contact") or {}), **(id_in.get("contact") or {})}
+    identity = {"app_name": id_in["app_name"][:30],
+                "tagline": id_in.get("tagline") or blueprint.get("tagline") or "",
+                "contact": {k: v for k, v in contact_merged.items() if v}}
     if logo:
         identity["logo_url"] = logo  # orchestrator.py lit identity.logo_url
 
@@ -181,7 +190,7 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
         else:
             notes.append(f"réseau « {platform} » non repris (type de page GoodBarber inconnu ici)")
     external = []
-    site = (blueprint.get("contact") or {}).get("website")
+    site = id_in.get("website") or (blueprint.get("contact") or {}).get("website")
     if site:
         external.append({"name": "Site officiel", "url": site})
 
@@ -251,16 +260,16 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     out = {
         "identity": identity,
         "visual_identity": {
-            "background_hex": background, "surface_hex": "#FFFFFF",
+            "background_hex": background, "surface_hex": surface,
             "primary_hex": primary, "secondary_hex": secondary,
             "accent_hex": accent_3,
             "palette": [primary, secondary, accent_3, background, text],
-            "text_primary_hex": text, "text_secondary_hex": "#4B5563",
+            "text_primary_hex": text, "text_secondary_hex": text_secondary,
             "menu_bg_hex": primary,
             # l'onglet actif est posé sur une pastille blanche : icône en couleur principale si lisible
             "menu_active_hex": primary if _contrast(primary, "#FFFFFF") >= 3 else "#111827",
-            "font_title": _font(bvi.get("font_suggestion")),
-            "font_body": _font(bvi.get("body_font") or bvi.get("font_suggestion")),
+            "font_title": _font(vi_fonts.get("title") or bvi.get("font_suggestion")),
+            "font_body": _font(vi_fonts.get("body") or bvi.get("body_font") or bvi.get("font_suggestion")),
         },
         "social_and_links": {"socials": socials, "external_links": external},
         "sections": sections,

@@ -239,3 +239,71 @@ def test_runs_handles_empty_or_corrupt_status_json(tmp_path, monkeypatch: pytest
     assert "run-repli-1210-100001" in ids
     assert "run-ok-1210-100002" in ids
     assert runs_mod.read_status("run-vide-1210-100000") == {}
+
+
+@pytest.mark.asyncio
+async def test_tavily_knowledge_pages_are_excluded_and_never_picked_as_site(monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    import httpx
+    from src.collectors.gemini_collector import _normalize_raw_data
+    from src.collectors.orchestrator import _pick_primary_website
+    from src.collectors.search import _search_tavily, is_valid_official_website
+    from src.models.input import InputQuery
+
+    captured_payload: dict = {}
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        captured_payload.update(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "url": "https://tavily.com/knowledge/company/NgyEmDPaMdQb",
+                        "title": "Brasserie Pietra — Tavily",
+                        "content": "Brasserie Pietra company data on Tavily.",
+                    },
+                    {
+                        "url": "https://www.brasseriepietra.com/",
+                        "title": "Brasserie Pietra — Bière Corse",
+                        "content": "Site officiel de la Brasserie Pietra.",
+                    },
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(_handler)) as http_client:
+        hits = await _search_tavily("Brasserie Pietra", "fake-key", http_client, limit=5)
+
+    # 1. exclude_domains envoie tavily.com à l'API Tavily ET le filtre côté Python
+    assert "tavily.com" in captured_payload.get("exclude_domains", [])
+    assert all("tavily.com" not in h.url for h in hits)
+    assert len(hits) == 1
+    assert hits[0].url == "https://www.brasseriepietra.com/"
+
+    # 2. Jamais retenu comme site officiel (ni par _pick_primary_website, ni par Gemini)
+    assert is_valid_official_website("https://tavily.com/knowledge/company/NgyEmDPaMdQb") is False
+    assert is_valid_official_website("https://www.crunchbase.com/organization/goodbarber") is False
+    assert is_valid_official_website("https://www.brasseriepietra.com/") is True
+
+    fake_hits = [
+        CollectedSource(url="https://tavily.com/knowledge/company/NgyEmDPaMdQb", category="web_search", status="ok"),
+        CollectedSource(url="https://www.brasseriepietra.com/", category="web_search", status="ok"),
+    ]
+    assert _pick_primary_website(InputQuery(name="Brasserie Pietra"), fake_hits) == "https://www.brasseriepietra.com/"
+    parsed = _normalize_raw_data({"official_website": "https://tavily.com/knowledge/company/ck9pTYn9YJe8"}, [])
+    assert parsed.official_website is None
+
+    # 3. /api/discover n'affiche jamais tavily.com dans les candidats
+    monkeypatch.setattr(api_mod, "discover_web_sources", AsyncMock(return_value=fake_hits))
+    monkeypatch.setattr(
+        api_mod,
+        "fetch_sirene_company",
+        AsyncMock(return_value=(None, CollectedSource(url="https://sirene.example", category="open_data_sirene", status="failed"))),
+    )
+    monkeypatch.setattr(api_mod, "prefill_from_url", AsyncMock(return_value={"filled_fields": ["Site officiel"]}))
+    resp = client.post("/api/discover", json={"query": "Brasserie Pietra"})
+    assert resp.status_code == 200
+    urls = [c["url"] for c in resp.json()["candidates"]]
+    assert all("tavily.com" not in u for u in urls)
+    assert any("brasseriepietra.com" in u for u in urls)

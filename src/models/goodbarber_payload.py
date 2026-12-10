@@ -1,9 +1,19 @@
-"""Contrat JSON exact attendu par le binôme GoodBarber (MCP / API)."""
+"""Contrat JSON exact attendu par le binôme GoodBarber (MCP / API, schema 1.1.0)."""
 
 from __future__ import annotations
 
-from typing import Literal, Optional, Union
-from pydantic import BaseModel, Field
+import json
+from typing import Any, Literal, Optional, Union
+from pydantic import BaseModel, ConfigDict, Field
+
+SCHEMA_VERSION = "1.1.0"
+HEX_PATTERN = r"^#[0-9A-Fa-f]{6}$"
+
+DEFAULT_DESIGN_OVERRIDES_AIDE = (
+    "Choix imposés (optionnel, null = automatique). "
+    "Priorité : ce bloc > visual_identity (collecte) > Gemini. "
+    "Valeurs : python ai_app_builder.py --list-styles"
+)
 
 SectorType = Literal[
     "collectivite_tourisme",
@@ -15,6 +25,7 @@ SectorType = Literal[
 ]
 
 ProvenanceTag = Literal["collected", "ai_generated"]
+SectionOverrideKey = Literal["articles", "events", "places", "photos"]
 
 
 class TextBlock(BaseModel):
@@ -40,20 +51,112 @@ class PhotoBlock(BaseModel):
 ContentBlock = Union[PhotoBlock, TextBlock]
 
 
+class GoodBarberContact(BaseModel):
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    opening_hours: Optional[str] = None
+
+
 class GoodBarberIdentity(BaseModel):
     app_name: str = Field(max_length=30)
     sector: SectorType
+    tagline: Optional[str] = None
+    website: Optional[str] = None
+    contact: GoodBarberContact = Field(default_factory=GoodBarberContact)
     about_blocks: list[AboutBlock] = Field(default_factory=list)
 
 
+class VisualHeader(BaseModel):
+    background_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    text_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    font_weight: Optional[Union[int, str]] = None
+
+
+class VisualButtons(BaseModel):
+    background_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    text_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    radius_px: Optional[int] = None
+
+
+class VisualFonts(BaseModel):
+    title: Optional[str] = None
+    title_weight: Optional[Union[int, str]] = None
+    body: Optional[str] = None
+
+
 class GoodBarberVisualIdentity(BaseModel):
-    primary_hex: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
-    secondary_hex: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
-    palette: list[str] = Field(
+    source: Optional[str] = None
+    logo_url: Optional[str] = None
+    primary_hex: str = Field(pattern=HEX_PATTERN)
+    secondary_hex: str = Field(pattern=HEX_PATTERN)
+    background_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    surface_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    text_primary_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    text_secondary_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    link_hex: Optional[str] = Field(default=None, pattern=HEX_PATTERN)
+    header: VisualHeader = Field(default_factory=VisualHeader)
+    buttons: VisualButtons = Field(default_factory=VisualButtons)
+    fonts: VisualFonts = Field(default_factory=VisualFonts)
+    brand_colors: list[str] = Field(
         default_factory=list,
         description="Palette cohérente de 5 couleurs HEX : [primaire, secondaire, accent, fond, texte].",
     )
-    logo_url: Optional[str] = None
+
+
+class DesignOverridesPalette(BaseModel):
+    primary: Optional[str] = None
+    accent: Optional[str] = None
+    background: Optional[str] = None
+    surface: Optional[str] = None
+    text: Optional[str] = None
+    text_muted: Optional[str] = None
+
+
+class DesignOverridesFonts(BaseModel):
+    title: Optional[str] = None
+    title_weight: Optional[Union[int, str]] = None
+    body: Optional[str] = None
+
+
+class SectionDesignOverride(BaseModel):
+    title: Optional[str] = None
+    icon: Optional[str] = None
+    show_on_home: Optional[bool] = None
+    home_title: Optional[str] = None
+    list_template: Optional[str] = None
+    item_template: Optional[str] = None
+    home_template: Optional[str] = None
+
+
+def _default_section_overrides() -> dict[SectionOverrideKey, SectionDesignOverride]:
+    return {
+        "articles": SectionDesignOverride(),
+        "places": SectionDesignOverride(),
+        "photos": SectionDesignOverride(),
+    }
+
+
+class DesignOverrides(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    aide: Optional[str] = Field(default=DEFAULT_DESIGN_OVERRIDES_AIDE, alias="_aide")
+    ui_preset: Optional[str] = None
+    corner_radius: Optional[Union[int, str]] = None
+    app_name: Optional[str] = None
+    tagline: Optional[str] = None
+    about_title: Optional[str] = None
+    home_intro_title: Optional[str] = None
+    home_intro_text: Optional[str] = None
+    style_register: Optional[str] = None
+    menu_type: Optional[str] = None
+    menu_style: Optional[str] = None
+    header_layout: Optional[str] = None
+    button_shape: Optional[str] = None
+    palette: DesignOverridesPalette = Field(default_factory=DesignOverridesPalette)
+    fonts: DesignOverridesFonts = Field(default_factory=DesignOverridesFonts)
+    sections_order: Optional[list[str]] = None
+    sections: dict[SectionOverrideKey, SectionDesignOverride] = Field(default_factory=_default_section_overrides)
 
 
 class GoodBarberArticle(BaseModel):
@@ -87,7 +190,7 @@ class GoodBarberPlace(BaseModel):
     longitude: Optional[float] = None
     phone: Optional[str] = None
     website: Optional[str] = None
-    pin_color: str = Field(default="#1E3A8A", pattern=r"^#[0-9A-Fa-f]{6}$")
+    pin_color: str = Field(default="#1E3A8A", pattern=HEX_PATTERN)
     provenance: ProvenanceTag
     source_url: Optional[str] = None
     blocks: list[ContentBlock] = Field(default_factory=list)
@@ -128,9 +231,30 @@ class GoodBarberTelemetry(BaseModel):
 
 
 class GoodBarberPayload(BaseModel):
-    schema_version: str = "1.0.0"
+    model_config = ConfigDict(populate_by_name=True)
+
+    schema_version: str = SCHEMA_VERSION
     execution_id: str
     identity: GoodBarberIdentity
     visual_identity: GoodBarberVisualIdentity
+    design_brief: Optional[str] = None
+    design_overrides: DesignOverrides = Field(default_factory=DesignOverrides)
     contents: GoodBarberContents
     telemetry: GoodBarberTelemetry
+
+    def to_mcp_dict(self) -> dict[str, Any]:
+        """Sérialise au format MCP v1.1.0 exact : clés null conservées dans identity/visual_identity/design_overrides,
+        champs optionnels absents omis dans contents (ex. website/caption non renseignés)."""
+        return {
+            "schema_version": self.schema_version,
+            "execution_id": self.execution_id,
+            "identity": self.identity.model_dump(by_alias=True, exclude_none=False),
+            "visual_identity": self.visual_identity.model_dump(by_alias=True, exclude_none=False),
+            "design_brief": self.design_brief,
+            "design_overrides": self.design_overrides.model_dump(by_alias=True, exclude_none=False),
+            "contents": self.contents.model_dump(by_alias=True, exclude_none=True),
+            "telemetry": self.telemetry.model_dump(by_alias=True, exclude_none=True),
+        }
+
+    def to_mcp_json(self, *, indent: int = 2) -> str:
+        return json.dumps(self.to_mcp_dict(), ensure_ascii=False, indent=indent)

@@ -20,10 +20,16 @@ class DesignSample(BaseModel):
     url: str
     colors: list[ColorSample] = Field(default_factory=list)  # triées par poids décroissant
     header_bg: Optional[str] = None
+    header_text: Optional[str] = None
+    header_font_weight: Optional[int] = None
     body_bg: Optional[str] = None
     text_color: Optional[str] = None
+    link_color: Optional[str] = None
     heading_font: Optional[str] = None
+    heading_font_weight: Optional[int] = None
     body_font: Optional[str] = None
+    button_bg: Optional[str] = None
+    button_text: Optional[str] = None
     button_radius_px: Optional[int] = None
     screenshot: Optional[str] = None  # chemin relatif au dossier d'enrichissement
     screenshot_mobile: Optional[str] = None

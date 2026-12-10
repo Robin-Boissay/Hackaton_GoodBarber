@@ -1456,9 +1456,11 @@ function renderFound() {
   const n = k => (c[k] || []).length;
   const items = [[n("articles"), "actualités"], [n("events"), "événements"], [n("places"), "lieux"], [n("photos"), "photos"]].filter(([x]) => x);
   const roles = ["Primaire", "Secondaire", "Accent", "Fond", "Texte"];
-  const rawPal = Array.isArray(v.palette) && v.palette.length === 5
-    ? v.palette
-    : [v.primary_hex, v.secondary_hex, id.accent, id.background, id.text].filter(Boolean);
+  const rawPal = Array.isArray(v.brand_colors) && v.brand_colors.length === 5
+    ? v.brand_colors
+    : Array.isArray(v.palette) && v.palette.length === 5
+      ? v.palette
+      : [v.primary_hex, v.secondary_hex, v.link_hex || id.accent, v.background_hex || id.background, v.text_primary_hex || id.text].filter(Boolean);
   const sw = rawPal.map((h, idx) => {
     const hx = safeColor(h);
     return `<div class="sw" data-copy-hex="${hx}" style="cursor:pointer" title="Cliquer pour copier ${hx}"><i style="background:${hx}"></i><span>${roles[idx] || ""} <small style="opacity:.7">${hx}</small></span></div>`;

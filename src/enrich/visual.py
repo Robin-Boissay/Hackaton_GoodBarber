@@ -71,10 +71,15 @@ MEASURE_JS = r"""
      const m = b && b.match(/url\(["']?([^"')]+)["']?\)/);
      return (m && r.width > 500 && r.height > 250) ? { url: m[1], w: Math.round(r.width), h: Math.round(r.height),
        top: r.top + scrollY, alt: 'image de fond', ctx: 'hero', shown: r.width * r.height } : null; }).filter(Boolean);
+  const hLink = header ? (header.querySelector('a, h1, span') || header) : null;
   return {
     header_bg: header ? effBg(header) : null,
+    header_text: hLink ? cs(hLink).color : null,
+    header_font_weight: hLink ? cs(hLink).fontWeight : null,
     body_bg: effBg(document.body), text_color: cs(p || document.body).color,
-    heading_font: h ? cs(h).fontFamily : null, heading_color: h ? cs(h).color : null,
+    heading_font: h ? cs(h).fontFamily : null,
+    heading_font_weight: h ? cs(h).fontWeight : null,
+    heading_color: h ? cs(h).color : null,
     body_font: cs(p || document.body).fontFamily,
     buttons: buttons.concat(filled), links, accents, images: imgs.concat(bgs),
   };
@@ -119,6 +124,46 @@ def _radius(values: list[str]) -> int | None:
 UA_DEFAULT_COLORS = {"#0000ee", "#551a8b", "#0000ff", "#ee0000", "#800080", "#0066cc", "#1a0dab", "#660099"}
 
 
+def _font_weight(raw_w: object) -> int | None:
+    if raw_w is None:
+        return None
+    s = str(raw_w).strip().lower()
+    if s == "normal":
+        return 400
+    if s == "bold":
+        return 700
+    try:
+        w = int(float(s))
+        return w if 100 <= w <= 900 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _pick_button_style(buttons: list[dict]) -> tuple[str | None, str | None]:
+    counts: dict[tuple[str, str | None], int] = defaultdict(int)
+    for b in buttons:
+        bg = rgb_to_hex(b.get("bg"))
+        if bg and not is_neutral(bg):
+            counts[(bg, rgb_to_hex(b.get("color")))] += 1
+    if not counts:
+        for b in buttons:
+            bg = rgb_to_hex(b.get("bg"))
+            if bg:
+                counts[(bg, rgb_to_hex(b.get("color")))] += 1
+    if not counts:
+        return None, None
+    return max(counts.items(), key=lambda kv: kv[1])[0]
+
+
+def _pick_link_color(links: list[str]) -> str | None:
+    counts: dict[str, int] = defaultdict(int)
+    for c in links:
+        h = rgb_to_hex(c)
+        if h and not is_neutral(h) and h not in UA_DEFAULT_COLORS:
+            counts[h] += 1
+    return max(counts.items(), key=lambda kv: kv[1])[0] if counts else None
+
+
 def summarize(raw: dict, url: str) -> DesignSample:
     weights: dict[tuple[str, str], float] = defaultdict(float)
 
@@ -150,11 +195,20 @@ def summarize(raw: dict, url: str) -> DesignSample:
         else:
             merged[h] = ColorSample(hex=h, role=role, weight=round(w, 2))
     filled = [b["radius"] for b in raw.get("buttons", []) if rgb_to_hex(b["bg"])]
+    btn_bg, btn_text = _pick_button_style(raw.get("buttons", []))
     return DesignSample(
         url=url, colors=sorted(merged.values(), key=lambda c: -c.weight)[:10],
-        header_bg=rgb_to_hex(raw.get("header_bg")), body_bg=rgb_to_hex(raw.get("body_bg")),
+        header_bg=rgb_to_hex(raw.get("header_bg")),
+        header_text=rgb_to_hex(raw.get("header_text")),
+        header_font_weight=_font_weight(raw.get("header_font_weight")),
+        body_bg=rgb_to_hex(raw.get("body_bg")),
         text_color=rgb_to_hex(raw.get("text_color")),
-        heading_font=first_font(raw.get("heading_font")), body_font=first_font(raw.get("body_font")),
+        link_color=_pick_link_color(raw.get("links", [])),
+        heading_font=first_font(raw.get("heading_font")),
+        heading_font_weight=_font_weight(raw.get("heading_font_weight")),
+        body_font=first_font(raw.get("body_font")),
+        button_bg=btn_bg,
+        button_text=btn_text,
         button_radius_px=_radius(filled),
     )
 

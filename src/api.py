@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload, validate_against_contract
 from src.collectors.open_data import fetch_sirene_company
 from src.collectors.prefill import is_confident_match, prefill_from_url
-from src.collectors.search import discover_web_sources
+from src.collectors.search import classify_discovered_url, discover_web_sources, is_excluded_search_host
 from src.config import get_settings
 from src.models.blueprint import AppBlueprint
 from src.models.goodbarber_payload import GoodBarberPayload
@@ -99,7 +99,11 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
 
         candidates: list[dict[str, Any]] = []
         seen_domains: set[str] = set()
-        ok_hits = [h for h in web_hits if h.status == "ok" and h.url.startswith(("http://", "https://"))] if isinstance(web_hits, list) else []
+        ok_hits = [
+            h.model_copy(update={"category": classify_discovered_url(h.url)})
+            for h in web_hits
+            if h.status == "ok" and h.url.startswith(("http://", "https://")) and not is_excluded_search_host(h.url, q_clean)
+        ] if isinstance(web_hits, list) else []
         if ok_hits:
             ranked = sorted(
                 ok_hits,
@@ -202,7 +206,7 @@ async def generate_blueprint(query: InputQuery) -> dict[str, Any]:
         )
         gb_payload = blueprint_to_goodbarber_payload(blueprint, bundle)
         return {
-            "goodbarber_payload": gb_payload.model_dump(),
+            "goodbarber_payload": gb_payload.to_mcp_dict(),
             "blueprint": blueprint.model_dump(),
             "report_markdown": report_md,
         }

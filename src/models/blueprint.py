@@ -84,8 +84,15 @@ class VisualIdentity(BaseModel):
     font_suggestion: Optional[str] = None
     # Complétés par l'enrichissement (DA mesurée sur le site affiché) ; absents en mode rapide
     body_font: Optional[str] = None
+    heading_font_weight: Optional[int] = None
     header_style: Optional[Literal["light", "dark", "brand"]] = None
+    header_bg: Optional[str] = None
+    header_text: Optional[str] = None
+    header_font_weight: Optional[int] = None
+    button_bg: Optional[str] = None
+    button_text: Optional[str] = None
     button_radius_px: Optional[int] = None
+    link_color: Optional[str] = None
     cover_image_url: Optional[str] = None
     screenshot_path: Optional[str] = None  # relatif au dossier d'enrichissement
     provenance: Provenance

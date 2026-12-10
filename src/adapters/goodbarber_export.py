@@ -13,10 +13,13 @@ from zoneinfo import ZoneInfo
 
 from src.models.blueprint import AppBlueprint, ContentItem
 from src.models.collected import CollectedBundle
-from src.utils.colors import build_coherent_palette, normalize_hex
+from src.utils.colors import build_coherent_palette, contrast, luminance, normalize_hex
 from src.models.goodbarber_payload import (
+    AboutBlock,
     ContentBlock,
+    DesignOverrides,
     GoodBarberArticle,
+    GoodBarberContact,
     GoodBarberContents,
     GoodBarberEvent,
     GoodBarberIdentity,
@@ -25,13 +28,18 @@ from src.models.goodbarber_payload import (
     GoodBarberPlace,
     GoodBarberTelemetry,
     GoodBarberVisualIdentity,
-    AboutBlock,
     LLMUsageTelemetry,
     PhotoBlock,
     ProvenanceTag,
+    SCHEMA_VERSION,
+    SectionDesignOverride,
+    SectionOverrideKey,
     SectorType,
     SourceConsulted,
     TextBlock,
+    VisualButtons,
+    VisualFonts,
+    VisualHeader,
 )
 
 
@@ -173,12 +181,43 @@ def _item_to_blocks(item: ContentItem) -> list[ContentBlock]:
     return blocks
 
 
+def _visual_source_label(blueprint: AppBlueprint, bundle: CollectedBundle, logo_url: str | None) -> str:
+    """Description lisible de la provenance du logo et des couleurs (champ visual_identity.source v1.1.0)."""
+    lu = (logo_url or "").lower()
+    if any(h in lu for h in ("fbcdn.net", "facebook.com", "fbsbx.com")):
+        logo_part = "logo : page Facebook"
+    elif any(h in lu for h in ("cdninstagram.com", "instagram.com")):
+        logo_part = "logo : page Instagram"
+    elif "ui-avatars.com" in lu:
+        logo_part = "logo : monogramme généré"
+    elif logo_url and bundle.primary_website:
+        logo_part = "logo : site officiel"
+    elif logo_url:
+        logo_part = "logo : fourni"
+    else:
+        logo_part = "logo : absent"
+
+    bvi = blueprint.visual_identity
+    source_types = set(bvi.provenance.source_types)
+    if "website_rendered" in source_types:
+        color_part = "couleurs : mesurées sur le site affiché"
+    elif bvi.palette_strategy == "collected":
+        color_part = "couleurs : extraites du site web"
+    elif bvi.palette_strategy == "completed":
+        color_part = "couleurs : extraites et complétées (5 couleurs)"
+    elif not bundle.primary_website:
+        color_part = "couleurs : proposées (pas de site web)"
+    else:
+        color_part = "couleurs : proposées (thème)"
+    return f"{logo_part} ; {color_part}"
+
+
 def blueprint_to_goodbarber_payload(
     blueprint: AppBlueprint,
     bundle: CollectedBundle,
     warnings: list[str] | None = None,
 ) -> GoodBarberPayload:
-    """Transforme AppBlueprint + CollectedBundle en GoodBarberPayload 100% conforme au contrat binôme 2."""
+    """Transforme AppBlueprint + CollectedBundle en GoodBarberPayload 100% conforme au contrat binôme 2 (v1.1.0)."""
     date_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
     execution_id = f"run_{date_tag}_{_slugify(blueprint.app_name)}"
     app_name_30 = blueprint.app_name.strip()[:30]
@@ -217,12 +256,13 @@ def blueprint_to_goodbarber_payload(
         about_blocks.append(AboutBlock(text=_to_html_paragraphs(blueprint.tagline or blueprint.app_name),
                                        provenance="ai_generated"))
 
-    # 2. Visual identity (avec palette cohérente de 5 couleurs par défaut)
-    raw_pal = [c for c in (normalize_hex(x) for x in blueprint.visual_identity.palette) if c]
+    # 2. Visual identity v1.1.0 (avec palette cohérente de 5 couleurs dans brand_colors + rôles détaillés)
+    bvi = blueprint.visual_identity
+    raw_pal = [c for c in (normalize_hex(x) for x in bvi.palette) if c]
     if len(raw_pal) == 5:
         palette_5 = [
-            blueprint.visual_identity.primary_color.upper(),
-            blueprint.visual_identity.secondary_color.upper(),
+            bvi.primary_color.upper(),
+            bvi.secondary_color.upper(),
             raw_pal[2],
             raw_pal[3],
             raw_pal[4],
@@ -232,18 +272,53 @@ def blueprint_to_goodbarber_payload(
             bundle.css_colors,
             entity_type=blueprint.entity_type,
             context_text=f"{blueprint.app_name} {sector} {blueprint.tagline}",
-            scraped_bg=blueprint.visual_identity.background_color,
-            scraped_text=blueprint.visual_identity.text_color,
-            primary_override=blueprint.visual_identity.primary_color,
-            secondary_override=blueprint.visual_identity.secondary_color,
+            scraped_bg=bvi.background_color,
+            scraped_text=bvi.text_color,
+            primary_override=bvi.primary_color,
+            secondary_override=bvi.secondary_color,
         )
         palette_5 = pal.colors
 
+    logo_url = bvi.logo_url or bvi.icon_url
+    bg_hex = palette_5[3]
+    is_light_bg = luminance(bg_hex) > 0.4
+    surface_hex = "#FFFFFF" if is_light_bg else "#1F2937"
+    text_primary_hex = palette_5[4]
+    text_secondary_hex = "#4B5563" if is_light_bg else "#CBD5E1"
+    link_hex = normalize_hex(bvi.link_color) or (
+        palette_5[2] if contrast(palette_5[2], bg_hex) >= 3.0 else palette_5[0]
+    )
+
+    site_fonts_detected = bool(bundle.fonts) or ("website_rendered" in bvi.provenance.source_types)
+    font_title = bvi.font_suggestion if site_fonts_detected else None
+    font_body = bvi.body_font or (bundle.fonts[1] if len(bundle.fonts) > 1 else None)
+
     vi = GoodBarberVisualIdentity(
+        source=_visual_source_label(blueprint, bundle, logo_url),
+        logo_url=logo_url,
         primary_hex=palette_5[0],
         secondary_hex=palette_5[1],
-        palette=palette_5,
-        logo_url=blueprint.visual_identity.logo_url or blueprint.visual_identity.icon_url,
+        background_hex=bg_hex,
+        surface_hex=surface_hex,
+        text_primary_hex=text_primary_hex,
+        text_secondary_hex=text_secondary_hex,
+        link_hex=link_hex,
+        header=VisualHeader(
+            background_hex=normalize_hex(bvi.header_bg),
+            text_hex=normalize_hex(bvi.header_text),
+            font_weight=bvi.header_font_weight,
+        ),
+        buttons=VisualButtons(
+            background_hex=normalize_hex(bvi.button_bg),
+            text_hex=normalize_hex(bvi.button_text),
+            radius_px=bvi.button_radius_px,
+        ),
+        fonts=VisualFonts(
+            title=font_title,
+            title_weight=bvi.heading_font_weight,
+            body=font_body,
+        ),
+        brand_colors=palette_5,
     )
     fallback_source = bundle.primary_website or "saisie utilisateur"
     skipped_places: list[str] = []
@@ -382,32 +457,63 @@ def blueprint_to_goodbarber_payload(
         ),
     )
 
+    contents = GoodBarberContents(
+        articles=articles[:15],
+        events=events[:10],
+        places=places[:10],
+        photos=photos[:12],
+    )
+    section_overrides: dict[SectionOverrideKey, SectionDesignOverride] = {}
+    for key, items in (
+        ("articles", contents.articles),
+        ("events", contents.events),
+        ("places", contents.places),
+        ("photos", contents.photos),
+    ):
+        if items:
+            section_overrides[key] = SectionDesignOverride()
+    if not section_overrides:
+        section_overrides = {
+            "articles": SectionDesignOverride(),
+            "places": SectionDesignOverride(),
+            "photos": SectionDesignOverride(),
+        }
+
+    tagline = (blueprint.tagline or "").strip() or None
+    website = bundle.primary_website or blueprint.contact.get("website") or None
+    contact = GoodBarberContact(
+        address=(blueprint.contact.get("address") or "").strip() or None,
+        phone=(blueprint.contact.get("phone") or "").strip() or None,
+        email=(blueprint.contact.get("email") or "").strip() or None,
+        opening_hours=(blueprint.contact.get("opening_hours") or "").strip() or None,
+    )
+
     return GoodBarberPayload(
-        schema_version="1.0.0",
+        schema_version=SCHEMA_VERSION,
         execution_id=execution_id,
         identity=GoodBarberIdentity(
             app_name=app_name_30,
             sector=sector,
+            tagline=tagline,
+            website=website,
+            contact=contact,
             about_blocks=about_blocks,
         ),
         visual_identity=vi,
-        contents=GoodBarberContents(
-            articles=articles[:15],
-            events=events[:10],
-            places=places[:10],
-            photos=photos[:12],
-        ),
+        design_brief=None,
+        design_overrides=DesignOverrides(sections=section_overrides),
+        contents=contents,
         telemetry=telemetry,
     )
 
 
 def validate_against_contract(payload: GoodBarberPayload) -> dict:
-    """Contrôle strict contre le contrat de l'équipe (contracts/mcp_example.json) : erreurs + avertissements."""
+    """Contrôle strict contre le contrat de l'équipe (contracts/mcp_example.json, v1.1.0) : erreurs + avertissements."""
     from pydantic import ValidationError
 
     from src.models.mcp_contract import McpPayload, quality_warnings
 
-    data = payload.model_dump(exclude_none=True)
+    data = payload.to_mcp_dict()
     try:
         model = McpPayload.model_validate(data)
     except ValidationError as exc:
