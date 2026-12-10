@@ -10,6 +10,44 @@ from mcp.client.stdio import stdio_client
 
 load_dotenv()
 
+# ---------- Contraste : texte et icônes lisibles sur n'importe quel fond ----------
+DARK_TEXT, LIGHT_TEXT = "#111827", "#FFFFFF"
+
+
+def _luminance(hex_: str) -> float:
+    def ch(c: int) -> float:
+        c /= 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(hex_[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def contrast(a: str, b: str) -> float:
+    """Rapport de contraste WCAG entre deux couleurs #RRGGBB (1 à 21)."""
+    la, lb = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def text_on(bg: str) -> str:
+    """Texte lisible sur bg : blanc ou gris très foncé, celui qui contraste le plus ; noir pur si aucun
+    n'atteint 4,5:1 (teintes moyennes). Garantit au moins 4,5:1 sur toute couleur."""
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", bg or ""):
+        return LIGHT_TEXT
+    best = LIGHT_TEXT if contrast(LIGHT_TEXT, bg) >= contrast(DARK_TEXT, bg) else DARK_TEXT
+    if contrast(best, bg) < 4.5 and contrast("#000000", bg) > contrast(best, bg):
+        best = "#000000"
+    return best
+
+
+def muted_text_on(bg: str) -> str:
+    """Texte secondaire (onglets inactifs) : le plus atténué qui garde au moins 3:1, sinon le texte plein."""
+    fg = text_on(bg)
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", bg or ""):
+        return "#CBD5E1"
+    shades = ["#CBD5E1", "#E2E8F0", "#F1F5F9"] if fg == LIGHT_TEXT else ["#4B5563", "#374151", "#1F2937"]
+    return next((c for c in shades if contrast(c, bg) >= 3), fg)
+
+
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "https://mcp.goodbarber.dev/v2/4661777/mcp").strip()
 
 
@@ -173,14 +211,14 @@ class GoodBarberOrchestrator:
             {"intent": "colors", "item": "basic.color_2", "detail": "color", "value": text_secondary},
             {"intent": "colors", "item": "app.background", "detail": "color", "value": bg_hex},
             {"intent": "colors", "item": "header.background", "detail": "color", "value": primary},
-            {"intent": "colors", "item": "header.title", "detail": "color", "value": "#FFFFFF"},
+            {"intent": "colors", "item": "header.title", "detail": "color", "value": text_on(primary)},
             {"intent": "colors", "item": "menu.background", "detail": "color", "value": menu_bg},
             {"intent": "colors", "item": "menu.enabled", "detail": "color", "value": menu_active},
-            {"intent": "colors", "item": "menu.disabled", "detail": "color", "value": "#CBD5E1"},
+            {"intent": "colors", "item": "menu.disabled", "detail": "color", "value": muted_text_on(menu_bg)},
             {"intent": "colors", "item": "buttons.level1_background", "detail": "color", "value": primary},
-            {"intent": "colors", "item": "buttons.level1_text", "detail": "color", "value": "#FFFFFF"},
+            {"intent": "colors", "item": "buttons.level1_text", "detail": "color", "value": text_on(primary)},
             {"intent": "colors", "item": "button.background", "detail": "color", "value": secondary},
-            {"intent": "colors", "item": "button.text", "detail": "color", "value": "#FFFFFF"}
+            {"intent": "colors", "item": "button.text", "detail": "color", "value": text_on(secondary)}
         ]
         res_pal = await self.call_tool("myapp_change", {
             "target": {"scope": "app", "part": "palette"},

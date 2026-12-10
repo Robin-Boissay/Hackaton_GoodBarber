@@ -1,5 +1,6 @@
-"""Orchestrateur pour les apps issues de la collecte : hérite de GoodBarberOrchestrator (orchestrator.py,
-inchangé) et remplace les étapes qui ne passaient pas sur le serveur MCP GoodBarber.
+"""Orchestrateur pour les apps issues de la collecte : hérite de GoodBarberOrchestrator (orchestrator.py)
+et remplace les étapes qui ne passaient pas sur le serveur MCP GoodBarber (le contraste des
+couleurs de texte est géré dans orchestrator.py : text_on).
 
 - reset_app : myapp_remove attend {"target": {"scope", "page"|"item"}} (et non {"remove": {"kind"}}),
   les entrées de menu sont sous menu.zones ; les pages que GoodBarber garde (boutique, compte, panier…)
@@ -16,8 +17,7 @@ import re
 from typing import Any
 from urllib.parse import quote_plus
 
-from from_scraping import _contrast
-from orchestrator import GoodBarberOrchestrator
+from orchestrator import GoodBarberOrchestrator, text_on
 
 KEEP_TYPES = {"home", "settings", "terms"}
 PROTECTED_PAGES = {"home", "terms and conditions of sale", "privacy policy", "settings"}
@@ -29,25 +29,6 @@ def _pretty_phone(phone: str) -> str:
     """0495540248 → 04 95 54 02 48 (numéros français à 10 chiffres) ; sinon inchangé."""
     digits = re.sub(r"\D", "", phone)
     return " ".join(digits[i:i + 2] for i in range(0, 10, 2)) if len(digits) == 10 and digits[0] == "0" else phone
-
-
-DARK, LIGHT = "#111827", "#FFFFFF"
-
-
-def _on(bg: str) -> str:
-    """Couleur de texte et d'icône lisible sur bg : blanc ou gris très foncé, celle qui contraste le plus ;
-    noir pur si aucun des deux n'atteint 4,5:1 (teintes moyennes), ce qui garantit au moins 4,58:1."""
-    best = LIGHT if _contrast(LIGHT, bg) >= _contrast(DARK, bg) else DARK
-    if _contrast(best, bg) < 4.5 and _contrast("#000000", bg) > _contrast(best, bg):
-        best = "#000000"
-    return best
-
-
-def _muted_on(bg: str) -> str:
-    """Texte secondaire (onglets inactifs) : le plus atténué qui garde un contraste ≥ 3, sinon le texte plein."""
-    fg = _on(bg)
-    shades = ["#CBD5E1", "#E2E8F0", "#F1F5F9"] if fg == LIGHT else ["#4B5563", "#374151", "#1F2937"]
-    return next((c for c in shades if _contrast(c, bg) >= 3), fg)
 
 
 class ScrapingOrchestrator(GoodBarberOrchestrator):
@@ -123,25 +104,6 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
                 break
             links = again
         return links[:n]
-
-    # ---------- étape 1 ----------
-    async def apply_full_brand_identity(self, blueprint: dict[str, Any]):
-        await super().apply_full_brand_identity(blueprint)
-        # orchestrator.py écrit du blanc sur la couleur principale (en-tête, boutons) : illisible sur un
-        # jaune ou un pastel. On relit la palette et on choisit, pour chaque fond, un texte qui contraste.
-        info = await self.call_tool("myapp_get_app", {"target": {"scope": "app", "part": "palette"}, "intent": "colors"})
-        cur = {o["item"]: o.get("current") for o in (info.get("options", []) if isinstance(info, dict) else [])}
-        pairs = [("header.title", "header.background", _on), ("buttons.level1_text", "buttons.level1_background", _on),
-                 ("button.text", "button.background", _on), ("menu.disabled", "menu.background", _muted_on)]
-        changes = []
-        for text, bg, pick in pairs:
-            b = cur.get(bg)
-            if isinstance(b, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", b) and cur.get(text) != pick(b):
-                changes.append({"intent": "colors", "item": text, "detail": "color", "value": pick(b)})
-        if changes:
-            err = await self._change({"scope": "app", "part": "palette"}, changes)
-            print(f"  {'⚠️' if err else '✓'} Contrastes corrigés : {', '.join(c['item'] for c in changes)}"
-                  + (f" ({err[:120]})" if err else ""))
 
     # ---------- étape 0 ----------
     async def reset_app(self):
@@ -258,7 +220,7 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
             # tuiles sur la couleur principale : icônes et textes lisibles (blanc par défaut)
             primary = blueprint.get("visual_identity", {}).get("primary_hex")
             if primary and re.fullmatch(r"#[0-9A-Fa-f]{6}", primary):
-                fg = _on(primary)
+                fg = text_on(primary)
                 await self._change({"scope": "home_block", "item": blk, "part": "block"}, [
                     {"intent": "colors", "role": "backgrounds", "item": "cell.background", "detail": "color", "value": primary},
                     {"intent": "colors", "role": "icons", "item": "icon", "detail": "color", "value": fg},
