@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import sys
 import time
@@ -366,16 +367,22 @@ async def _deploy(run_id: str) -> None:
     async with _DEPLOY_LOCK:
         _write_deploy(run_id, state="running")
         try:
-            with open(d / "deploy.log", "w") as out, open(d / "deploy_mcp.log", "w") as err:
-                proc = await asyncio.create_subprocess_exec(
-                    sys.executable, "-u", "src/deployer/from_scraping.py", str(d / "goodbarber_payload.json"),
-                    str(d / "blueprint.json"), "--out", str(d / "mcp_blueprint.json"), "--deploy",
-                    stdout=out, stderr=err)
-                code = await proc.wait()
             report = d / "deployment_report.json"
+            report.unlink(missing_ok=True)  # pas de rapport d'un envoi précédent
+            # DEPLOYER=builder (défaut) : constructeur ai_app_builder.py (templates, plan Gemini) ;
+            # DEPLOYER=legacy : ancienne chaîne from_scraping.py + scraping_orchestrator.py
+            if os.getenv("DEPLOYER", "builder").strip().lower() == "legacy":
+                cmd = ["src/deployer/from_scraping.py", str(d / "goodbarber_payload.json"), str(d / "blueprint.json"),
+                       "--out", str(d / "mcp_blueprint.json"), "--deploy"]
+            else:
+                cmd = ["src/deployer/build_from_run.py", str(d / "goodbarber_payload.json"), str(d)]
+            with open(d / "deploy.log", "w") as out, open(d / "deploy_mcp.log", "w") as err:
+                proc = await asyncio.create_subprocess_exec(sys.executable, "-u", *cmd, stdout=out, stderr=err)
+                code = await proc.wait()
             preview = None
             if report.exists():
-                info = json.loads(report.read_text(encoding="utf-8")).get("preview_info") or {}
+                rep = json.loads(report.read_text(encoding="utf-8"))
+                info = (rep.get("app") or {}).get("preview_url") or rep.get("preview_info") or {}
                 m = re.search(r"https://\S+", info.get("raw", "") if isinstance(info, dict) else str(info))
                 preview = m.group(0) if m else None
             if code == 0 and report.exists():

@@ -1399,8 +1399,10 @@ function renderStudio() {
 }
 
 /* ---------- ENVOI VERS L'APP GOODBARBER (MCP) ---------- */
-const DEPLOY_STEPS = [["[0/5]", "Préparation de votre app"], ["[1/4]", "Couleurs, logo et polices"],
-  ["[2/4]", "Réseaux sociaux et contact"], ["[3/4]", "Rubriques et contenus"], ["Captures", "Aperçu de votre app"]];
+// marqueurs du journal : constructeur ai_app_builder.py, puis ancienne chaîne (DEPLOYER=legacy)
+const DEPLOY_STEPS = [[["JSON préparé", "[0/5]"], "Préparation de votre app"], [["[1/6]", "[1/4]"], "Couleurs, logo et polices"],
+  [["[2/6]", "[2/4]"], "Rubriques et navigation"], [["[3/6]", "[3/4]"], "Contenus"],
+  [["[4/6]", "[5/6]"], "Mise en forme et accueil"], [["Captures"], "Aperçu de votre app"]];
 
 async function renderDeploy(start) {
   const box = $("#deployBox"), shots = $("#gbShots"), id = state.runId;
@@ -1415,7 +1417,7 @@ async function renderDeploy(start) {
   const waiting = enr === "queued" || enr === "running";
   // étape atteinte : dernier marqueur présent dans le journal (ou l'étape « captures » signalée par le serveur)
   const text = (d.log || []).join("\n") + (d.step ? "\nCaptures" : "");
-  const reached = DEPLOY_STEPS.reduce((n, [m], i) => text.includes(m) ? i + 1 : n, 0);
+  const reached = DEPLOY_STEPS.reduce((n, [ms], i) => ms.some(m => text.includes(m)) ? i + 1 : n, 0);
   const steps = busy ? `<ol class="dsteps">${DEPLOY_STEPS.map(([, l], i) =>
       `<li class="${i < reached - 1 ? "ok" : i === reached - 1 ? "on" : ""}">${i < reached - 1 ? "✓" : i === reached - 1 ? '<span class="spin"></span>' : "○"} ${l}</li>`).join("")}</ol>` : "";
   box.innerHTML = `<h3>${done ? "Votre app GoodBarber est prête" : "Créer votre app GoodBarber"}</h3>
