@@ -70,6 +70,33 @@ def _clean_title(title: str | None, key: str) -> str:
     return t or DEFAULT_TITLES[key]
 
 
+def _illustrate(articles: list[dict], logo: str | None, notes: list[str], media_dirs: set[Path]) -> None:
+    """Donne une photo aux articles qui n'en ont pas (ou seulement le logo) : sinon GoodBarber affiche une
+    case grise. D'abord les photos téléchargées par la collecte mais inutilisées, puis celles des autres articles."""
+    def photo(a: dict) -> str | None:
+        return next((b["image"] for b in a["blocks"] if b.get("kind") == "photo" and b.get("image")
+                     and b["image"].split("?")[0].replace("http:", "https:") != (logo or "").replace("http:", "https:")), None)
+
+    bare = [a for a in articles if not photo(a)]
+    if not bare:
+        return
+    used = {photo(a) for a in articles} - {None}
+    pool: list[str] = []
+    for f in sorted(f for d in media_dirs for f in d.iterdir()):  # seulement les médias de ce client
+        if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+            uri = _inline(f"http://localhost/files/{f.relative_to(MEDIA_ROOT).as_posix()}")
+            if uri and uri not in used:
+                pool.append(uri)
+    reuse = sorted(used, key=lambda u: -len(u))  # les plus grandes (souvent les plus belles) d'abord
+    if not pool and not reuse:
+        return
+    for i, a in enumerate(bare):
+        img = pool.pop(0) if pool else reuse[i % len(reuse)]
+        a["blocks"] = [{"kind": "photo", "image": img, "caption": "", "is_thumbnail": True}] + [
+            b for b in a["blocks"] if b.get("kind") != "photo"]
+    notes.append(f"{len(bare)} article(s) sans photo illustré(s) avec les photos de la collecte")
+
+
 def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     notes: list[str] = []
     vi_in = payload.get("visual_identity", {})
@@ -80,8 +107,12 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     text = bvi.get("text_color") or "#111827"
     if _contrast(text, background) < 4.5:
         text = "#111827"
-    if _contrast(secondary, "#FFFFFF") < 3:
-        notes.append(f"accent {secondary} clair : orchestrator.py y écrit du texte blanc (boutons) → peu lisible")
+    accent = secondary  # gardé pour l'onglet actif du menu, posé sur la couleur principale
+    if _contrast(secondary, background) < 3:
+        # GoodBarber colore titres et boutons avec la 2e couleur : un accent pâle y devient illisible.
+        notes.append(f"accent {secondary} trop clair sur {background} : titres et boutons en {primary}, "
+                     "accent gardé pour le menu")
+        secondary = primary
 
     logo = vi_in.get("logo_url") or bvi.get("logo_url")
     if _is_local(logo) or (logo and "ui-avatars.com" in logo):
@@ -110,10 +141,15 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     contents_in = payload.get("contents", {})
     removed_imgs = 0
 
+    media_dirs: set[Path] = set()
+
     def image(url: str | None) -> str | None:
         """Adresse utilisable par GoodBarber : publique telle quelle, locale intégrée en data URI."""
         nonlocal removed_imgs
         if _is_local(url):
+            if m := re.search(r"/files/(.+)$", url):
+                if (MEDIA_ROOT / m.group(1)).is_file():
+                    media_dirs.add((MEDIA_ROOT / m.group(1)).parent)
             url = _inline(url)
             if not url:
                 removed_imgs += 1
@@ -151,6 +187,7 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
         notes.append(f"{removed_imgs} image(s) locales introuvables dans {MEDIA_ROOT} : retirées ("
                      "lancer from_scraping.py sur la machine qui a fait la collecte)")
 
+    _illustrate(articles, logo, notes, media_dirs)
     contents = {"articles": articles, "events": events, "places": places, "photos": photos}
 
     # Rubriques : nos titres quand la collecte en a donné, sinon des titres génériques
@@ -168,7 +205,7 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
             "background_hex": background, "surface_hex": "#FFFFFF",
             "primary_hex": primary, "secondary_hex": secondary,
             "text_primary_hex": text, "text_secondary_hex": "#4B5563",
-            "menu_bg_hex": primary, "menu_active_hex": secondary,
+            "menu_bg_hex": primary, "menu_active_hex": accent if _contrast(accent, primary) >= 3 else "#FFFFFF",
             "font_title": bvi.get("font_suggestion"), "font_body": bvi.get("body_font") or bvi.get("font_suggestion"),
         },
         "social_and_links": {"socials": socials, "external_links": external},

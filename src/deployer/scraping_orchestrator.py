@@ -12,7 +12,9 @@ inchangé) et remplace les étapes qui ne passaient pas sur le serveur MCP GoodB
 
 from __future__ import annotations
 
+import re
 from typing import Any
+from urllib.parse import quote_plus
 
 from orchestrator import GoodBarberOrchestrator
 
@@ -20,6 +22,12 @@ KEEP_TYPES = {"home", "settings", "terms"}
 PROTECTED_PAGES = {"home", "terms and conditions of sale", "privacy policy", "settings"}
 NETWORKS = {"instagram_link": "Instagram", "facebook_link": "Facebook", "x_link": "X",
             "tiktok_link": "TikTok", "threads_link": "Threads", "whatsapp_link": "WhatsApp"}
+
+
+def _pretty_phone(phone: str) -> str:
+    """0495540248 → 04 95 54 02 48 (numéros français à 10 chiffres) ; sinon inchangé."""
+    digits = re.sub(r"\D", "", phone)
+    return " ".join(digits[i:i + 2] for i in range(0, 10, 2)) if len(digits) == 10 and digits[0] == "0" else phone
 
 
 class ScrapingOrchestrator(GoodBarberOrchestrator):
@@ -162,23 +170,29 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
                     print(f"  ✓ {soc['name']} → {soc['url']}")
             self.report["steps_executed"].append("social_block")
 
-        # Site, téléphone, e-mail : liens d'un bloc « navigation »
+        # Site, téléphone, e-mail, itinéraire : tuiles à icône d'un bloc « navigation »
         contact = blueprint.get("identity", {}).get("contact", {})
-        links: list[tuple[str, str, dict[str, str]]] = []
+        links: list[tuple[str, str, str, dict[str, str]]] = []  # titre, description, icône, cible
         for lnk in cfg.get("external_links", []):
             if lnk.get("url"):
-                links.append((lnk.get("name", "Site officiel")[:30], "Ouvrir", {"url": lnk["url"]}))
+                links.append((lnk.get("name", "Site officiel")[:30], "Voir le site", "globe", {"url": lnk["url"]}))
         if contact.get("phone"):
-            links.append(("Appeler", "Appeler", {"phone": contact["phone"]}))
+            links.append(("Appeler", _pretty_phone(contact["phone"]), "phone", {"phone": contact["phone"]}))
         if contact.get("email"):
-            links.append(("Écrire", "Écrire", {"email": contact["email"]}))
+            links.append(("Écrire", "Par e-mail", "mail", {"email": contact["email"]}))
+        if contact.get("address"):
+            maps = "https://www.google.com/maps/search/?api=1&query=" + quote_plus(contact["address"])
+            links.append(("Itinéraire", contact["address"][:40], "map", {"url": maps}))
         if links and (blk := await self._new_home_block("navigation", "Contact")):
-            for link_id, (title, button, value) in zip(await self._link_slots(blk, len(links)), links):
-                err = await self._change({"scope": "home_block", "item": blk, "part": "block", "element": f"link:{link_id}"},
-                                         [{"intent": "link", "item": "link", "value": value},
-                                          {"intent": "texts", "item": "link.title", "value": title},
-                                          {"intent": "texts", "item": "link.description", "value": next(iter(value.values()))[:40]},
-                                          {"intent": "texts", "item": "link.button_title", "value": button}])
+            # modèle à icônes : le modèle par défaut (Visual) affiche une grande case grise sans image
+            await self._change({"scope": "home_block", "item": blk, "part": "block"},
+                               [{"intent": "layout", "value": "Grid with icon"}])
+            for link_id, (title, desc, icon, value) in zip(await self._link_slots(blk, len(links)), links):
+                target = {"scope": "home_block", "item": blk, "part": "block", "element": f"link:{link_id}"}
+                err = await self._change(target, [{"intent": "link", "item": "link", "value": value},
+                                                  {"intent": "texts", "item": "link.title", "value": title},
+                                                  {"intent": "texts", "item": "link.description", "value": desc}])
+                await self._change(target, [{"intent": "link", "item": "link.icon", "value": icon}])
                 if err:
                     self.report["warnings"].append(f"Lien {title} : {err[:200]}")
                 else:
