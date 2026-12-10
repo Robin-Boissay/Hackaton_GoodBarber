@@ -4,7 +4,7 @@
 « Boutique ferries Corse - Corsica Ferries »            → « Boutique ferries Corse »
 « Corsica Ferries - Réservez votre ferry Corse »        → « Réservez votre ferry Corse »
 « COMPAREZ, EMBARQUEZ : »                                → « Comparez, embarquez »
-« Une belle table… ️ » (sélecteur d'emoji orphelin)      → « Une belle table… »
+« Une belle table… » + U+FE0F orphelin (emoji retiré)     → « Une belle table… »
 « Page du site » (générique)                             → début du résumé
 
 Sans dépendance : utilisé par ai_app_builder.py (nouveau constructeur) et testable seul.
@@ -32,9 +32,11 @@ def is_utility_page(title: str | None) -> bool:
     raw = re.sub(r"\s+", " ", str(title or "")).strip()
     head = _SEP.split(raw)[0].strip(" :;,.!") if raw else ""
     return bool(_UTILITY_ANYWHERE.search(raw) or _UTILITY_ALONE.match(head))
+
+
 _SEP = re.compile(r"\s+[-|–—•·]\s+")
 # U+FE0F (sélecteur de présentation emoji) resté seul quand l'emoji a été retiré par la collecte
-_ORPHAN_VS16 = re.compile(r"(?<![←-⯿　-〿\U0001F000-\U0001FAFF©®‼-㊙])️")
+_ORPHAN_VS16 = re.compile(r"(?<![\u2190-\u2BFF\u3000-\u303F\U0001F000-\U0001FAFF\u00A9\u00AE\u203C-\u3299])\ufe0f")
 _MAX = 90
 
 
