@@ -1,0 +1,775 @@
+"""API HTTP FastAPI + Interface web complète de saisie, vérification et édition humaine (Collecté vs Généré)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
+
+from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload, validate_against_contract
+from src.models.blueprint import AppBlueprint
+from src.models.goodbarber_payload import GoodBarberPayload
+from src.models.input import InputQuery
+from src.pipeline import enrich_blueprint, enrichment_dir_for, run_data_pipeline
+from src import runs
+
+PRESETS_PATH = Path(__file__).resolve().parent.parent / "presets" / "demo_cases.json"
+
+app = FastAPI(
+    title="GoodBarber Turnkey Data Pipeline",
+    version="1.0.0",
+    description="Collecte multi-sources, identité visuelle et génération du payload exact GoodBarber (Collecté vs Généré).",
+)
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/api/status")
+async def status() -> dict[str, Any]:
+    """Mode d'analyse et disponibilité de l'enrichissement (navigateur Playwright)."""
+    from src.config import get_settings
+    try:
+        import playwright.sync_api  # noqa: F401
+        browser = True
+    except ImportError:
+        browser = False
+    return {"llm": get_settings().llm_provider or "none", "browser": browser, "busy": ENRICH_SLOTS.locked()}
+
+
+@app.get("/api/presets")
+async def list_presets() -> dict[str, Any]:
+    if not PRESETS_PATH.exists():
+        return {"target_personas": [], "demo_cases": []}
+    return json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+
+
+@app.get("/api/schema")
+async def blueprint_schema() -> dict[str, Any]:
+    """Expose le JSON Schema interne AppBlueprint."""
+    return AppBlueprint.model_json_schema()
+
+
+@app.get("/api/schema/goodbarber")
+async def goodbarber_payload_schema() -> dict[str, Any]:
+    """Expose le JSON Schema exact attendu par le binôme GoodBarber (MCP/API)."""
+    return GoodBarberPayload.model_json_schema()
+
+
+@app.post("/api/generate")
+async def generate_blueprint(query: InputQuery) -> dict[str, Any]:
+    try:
+        blueprint, bundle, report_md = await run_data_pipeline(
+            query,
+            out_json_path=Path("output/latest_blueprint.json"),
+            out_goodbarber_path=Path("output/goodbarber_payload.json"),
+            out_report_path=Path("output/SYNTHESE_RUN.md"),
+        )
+        gb_payload = blueprint_to_goodbarber_payload(blueprint, bundle)
+        return {
+            "goodbarber_payload": gb_payload.model_dump(),
+            "blueprint": blueprint.model_dump(),
+            "report_markdown": report_md,
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ------------------------------------------------------------------ deux vitesses
+# POST /api/runs : la version rapide (≈ 2-5 s) est enregistrée et renvoyée tout de suite ; l'enrichissement
+# (navigateur, ≈ 20-40 s) continue en arrière-plan dans le même dossier output/runs/<id>/. Une seule passe
+# lente à la fois : chaque navigateur pèse ≈ 350-400 Mo de RAM.
+ENRICH_SLOTS = asyncio.Semaphore(1)
+_BACKGROUND: set[asyncio.Task] = set()  # référence forte : une tâche non référencée peut être interrompue
+ENRICH_STEPS = ("direction_artistique", "reseaux_sociaux", "visuels")
+
+
+async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social: bool,
+                      as_visitor: bool = False) -> None:
+    steps = {k: "waiting" for k in ENRICH_STEPS if with_social or k != "reseaux_sociaux"}
+    runs.write_status(run_id, enrichment="queued", steps=steps)
+    async with ENRICH_SLOTS:
+        runs.write_status(run_id, enrichment="running", enrich_started=time.time())
+
+        def on_step(key: str, state: str) -> None:  # appelé depuis les fils du navigateur
+            steps[key] = state
+            runs.write_status(run_id, steps=dict(steps))
+
+        try:
+            changes = await enrich_blueprint(blueprint, bundle, runs.run_dir(run_id), with_social=with_social,
+                                             on_step=on_step, as_visitor=as_visitor)
+            runs.save_outputs(run_id, blueprint, bundle)
+            runs.write_status(run_id, enrichment=blueprint.enrichment, changes=changes,
+                              steps={k: "done" for k in steps})
+        except Exception as exc:  # noqa: BLE001 - la version rapide reste valable
+            runs.write_status(run_id, enrichment="failed", changes=[f"{exc.__class__.__name__} : {exc}"])
+
+
+async def _start(query: InputQuery, enrich: bool, social: bool) -> str:
+    blueprint, bundle, _ = await run_data_pipeline(query)
+    run_id = runs.new_run_id(query.name or query.display_label())
+    runs.write_status(run_id, name=query.name or query.display_label(), created=time.time(),
+                      query=query.model_dump(), enrichment="queued" if enrich else "none")
+    runs.save_outputs(run_id, blueprint, bundle)
+    if enrich:
+        task = asyncio.create_task(_enrich_run(run_id, blueprint.model_copy(deep=True),
+                                               bundle.model_copy(deep=True), social,
+                                               query.authorized_site))
+        _BACKGROUND.add(task)
+        task.add_done_callback(_BACKGROUND.discard)
+    return run_id
+
+
+@app.post("/api/runs")
+async def start_run(query: InputQuery, enrich: bool = True, social: bool = True) -> dict[str, Any]:
+    """Version rapide immédiate + enrichissement en arrière-plan. Renvoie le résumé du tableau de bord."""
+    try:
+        run_id = await _start(query, enrich, social)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return runs.summarize(run_id)
+
+
+@app.get("/api/runs")
+async def list_runs() -> list[dict[str, Any]]:
+    return runs.list_runs()
+
+
+@app.get("/api/runs/{run_id}")
+async def run_summary(run_id: str) -> dict[str, Any]:
+    try:
+        if not runs.run_dir(run_id).exists():
+            raise ValueError
+        return runs.summarize(run_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="exécution inconnue") from None
+
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+
+
+@app.get("/files/{path:path}")
+async def public_file(path: str) -> FileResponse:
+    """Images copiées localement (photos Instagram/Facebook…), référencées dans le JSON GoodBarber.
+    Lecture seule, limitée aux images du dossier output/."""
+    from src.config import OUTPUT_DIR
+    base = OUTPUT_DIR.resolve()
+    target = (base / path).resolve()
+    if base not in target.parents or target.suffix.lower() not in IMAGE_SUFFIXES or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target)
+
+
+@app.get("/api/runs/{run_id}/files/{path:path}")
+async def run_file(run_id: str, path: str) -> FileResponse:
+    """Fichiers d'une exécution (lecture seule, sans sortir de son dossier)."""
+    try:
+        base = runs.run_dir(run_id).resolve()
+    except ValueError:
+        raise HTTPException(status_code=404) from None
+    target = (base / path).resolve()
+    if base not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target)
+
+
+# Compatibilité avec l'interface de revue (/revue) : mêmes données au format blueprint / payload
+def _legacy(run_id: str) -> dict[str, Any]:
+    d = runs.run_dir(run_id)
+    st = runs.read_status(run_id)
+    bp = json.loads((d / "blueprint.json").read_text(encoding="utf-8"))
+    return {"job_id": run_id, "enrichment": st.get("enrichment", "none"),
+            "status": {"queued": "queued", "running": "running"}.get(st.get("enrichment"), st.get("enrichment")),
+            "changes": st.get("changes", []), "contract": st.get("contract"), "blueprint": bp,
+            "goodbarber_payload": json.loads((d / "goodbarber_payload.json").read_text(encoding="utf-8")),
+            "report_markdown": (d / "SYNTHESE_RUN.md").read_text(encoding="utf-8")}
+
+
+@app.post("/api/jobs")
+async def start_job(query: InputQuery, enrich: bool = True, social: bool = True) -> dict[str, Any]:
+    try:
+        return _legacy(await _start(query, enrich, social))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.get("/api/jobs/{job_id}")
+async def job_state(job_id: str) -> dict[str, Any]:
+    try:
+        return _legacy(job_id)
+    except (ValueError, FileNotFoundError):
+        raise HTTPException(status_code=404, detail="tâche inconnue") from None
+
+
+@app.get("/api/jobs/{job_id}/files/{path:path}")
+async def job_file(job_id: str, path: str) -> FileResponse:
+    return await run_file(job_id, path)
+
+
+REVIEW_UI_HTML = """<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GoodBarber Turnkey — Collecte Multi-Sources &amp; Vérification Client</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; }
+    header { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 1.25rem 2rem; }
+    main { max-width: 1120px; margin: 1.5rem auto; padding: 0 1rem 3rem; display: grid; gap: 1.25rem; }
+    .card { background: #fff; border-radius: 12px; padding: 1.25rem 1.5rem; box-shadow: 0 1px 4px rgba(15,23,42,.08); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; }
+    label { display: block; font-weight: 600; margin-top: .65rem; font-size: .88rem; color: #334155; }
+    input, textarea, select { width: 100%; padding: .55rem .7rem; margin-top: .25rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .92rem; }
+    input[type="color"] { height: 40px; padding: 3px; cursor: pointer; }
+    button { margin-top: .9rem; background: #2563eb; color: #fff; border: 0; padding: .68rem 1.15rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: .9rem; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #1e293b; }
+    button.danger { background: #fee2e2; color: #991b1b; padding: .3rem .65rem; margin-top: 0; font-size: .78rem; }
+    button.danger:hover { background: #fecaca; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+    .badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 700; vertical-align: middle; }
+    .collected { background: #dcfce7; color: #166534; }
+    .generated, .ai_generated { background: #f3e8ff; color: #6b21a8; }
+    .hybrid { background: #fef3c7; color: #92400e; }
+    .status-ok, .status-success { background: #dcfce7; color: #166534; }
+    .status-failed { background: #fee2e2; color: #991b1b; }
+    .status-skipped { background: #e2e8f0; color: #475569; }
+    .steps { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+    .step { flex: 1; min-width: 170px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: .55rem .75rem; font-size: .82rem; color: #64748b; }
+    .step.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+    .step.done { border-color: #16a34a; background: #f0fdf4; color: #15803d; font-weight: 600; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .4rem; border-bottom: 1px solid #e2e8f0; padding-bottom: .6rem; margin-bottom: 1rem; }
+    .tab { background: #f1f5f9; color: #334155; margin-top: 0; padding: .45rem .85rem; font-size: .84rem; }
+    .tab.active { background: #0f172a; color: #fff; }
+    .item-row { border: 1px solid #e2e8f0; border-radius: 8px; padding: .75rem; margin-bottom: .6rem; display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .75rem; }
+    .photo-card { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #f8fafc; }
+    .photo-card img { width: 100%; height: 110px; object-fit: cover; display: block; }
+    .photo-card .meta { padding: .45rem; font-size: .78rem; display: flex; justify-content: space-between; align-items: center; }
+    .logo-preview { width: 68px; height: 68px; border-radius: 14px; object-fit: contain; border: 1px solid #cbd5e1; background: #fff; }
+    .alert-warn { background: #fef3c7; color: #92400e; padding: .8rem 1rem; border-radius: 8px; margin: .75rem 0; font-size: .88rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #e2e8f0; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow: auto; max-height: 400px; font-size: .78rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 style="margin:0;font-size:1.35rem;">GoodBarber Turnkey — Collecte Multi-Sources &amp; Vérification Client</h1>
+    <p style="margin:.25rem 0 0;opacity:.85;font-size:.9rem;">Hackathon Université de Corse 2026 • Collecté vs IA Généré • Human-in-the-Loop • Export contrat GoodBarber</p>
+  </header>
+
+  <main>
+    <!-- ECRAN 1 : SAISIE -->
+    <div class="card">
+      <h2 style="margin-top:0;">1. Décrire l'entité cible</h2>
+      <div class="grid-2">
+        <div>
+          <label>Cas de démo rapide</label>
+          <select id="presetSelect"><option value="">-- Saisie libre --</option></select>
+        </div>
+        <div>
+          <label>Catégorie (optionnel)</label>
+          <select id="entityType">
+            <option value="">Détection automatique</option>
+            <option value="collectivite">Collectivité / Mairie / Tourisme</option>
+            <option value="entreprise">Entreprise / Commerce / Restaurant</option>
+            <option value="association">Association / Festival / Club</option>
+            <option value="personnalite">Personnalité publique / Créateur</option>
+            <option value="autre">Autre</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Nom de l'entité</label>
+          <input id="name" placeholder="Ex: Ville de Corte, Brasserie Pietra, Boulangerie U Fornu..." />
+        </div>
+        <div>
+          <label>URL du logo (optionnel, utile si pas de site)</label>
+          <input id="logoInput" placeholder="https://.../logo.png" />
+        </div>
+      </div>
+      <label>Description libre (optionnel)</label>
+      <textarea id="description" rows="2" placeholder="Activité, ville, publics visés..."></textarea>
+      <label>URLs de référence (une par ligne, optionnel)</label>
+      <textarea id="urls" rows="2" placeholder="https://..."></textarea>
+
+      <label style="display:flex;gap:.5rem;align-items:center;font-weight:400;margin-top:.6rem;">
+        <input type="checkbox" id="enrichChk" checked style="width:auto;">
+        Enrichir ensuite (≈ 30 s) : DA mesurée sur le site affiché, Instagram/Facebook, sélection des visuels
+      </label>
+
+      <div class="btn-row">
+        <button id="runBtn">Lancer la collecte &amp; générer le projet</button>
+        <span id="status" style="font-size:.9rem;color:#475569;margin-top:.85rem;"></span>
+      </div>
+
+      <!-- ECRAN 2 : PROGRESSION -->
+      <div id="progressSteps" class="steps" style="display:none;">
+        <div class="step" id="st1">1. Découverte multi-sources</div>
+        <div class="step" id="st2">2. Crawl Web &amp; Open Data</div>
+        <div class="step" id="st3">3. Identité visuelle &amp; WCAG</div>
+        <div class="step" id="st4">4. Structuration &amp; Export GoodBarber</div>
+      </div>
+    </div>
+
+    <!-- ECRAN 3 & 4 : VERIFICATION, EDITION & EXPORT -->
+    <div id="resultArea" style="display:none;" class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;">
+        <h2 style="margin:0;">2. Vérification &amp; ajustements rapides</h2>
+        <div id="kpiLine" style="font-size:.86rem;color:#334155;"></div>
+      </div>
+
+      <div id="coldStartBanner"></div>
+      <div id="enrichBanner"></div>
+
+      <!-- Identité & Branding éditables -->
+      <div class="grid-3" style="margin-top:.75rem;padding:.9rem;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;">
+        <div>
+          <label style="margin-top:0;">Nom de l'app (<span id="charCount">0</span>/30 car.)</label>
+          <input id="editAppName" maxlength="30" />
+          <label>Secteur GoodBarber</label>
+          <select id="editSector">
+            <option value="collectivite_tourisme">collectivite_tourisme</option>
+            <option value="restaurant">restaurant</option>
+            <option value="ecommerce">ecommerce</option>
+            <option value="association">association</option>
+            <option value="media">media</option>
+            <option value="other_content">other_content</option>
+          </select>
+        </div>
+        <div>
+          <label style="margin-top:0;">Couleur primaire &amp; secondaire</label>
+          <div style="display:flex;gap:.5rem;align-items:center;margin-top:.25rem;">
+            <input type="color" id="editPrimary" style="width:60px;" />
+            <input type="color" id="editSecondary" style="width:60px;" />
+            <span id="wcagLive" style="font-size:.8rem;color:#334155;"></span>
+          </div>
+          <label>Logo de l'application</label>
+          <div style="display:flex;gap:.6rem;align-items:center;margin-top:.25rem;">
+            <img id="logoPreview" class="logo-preview" alt="Logo" />
+            <input id="editLogoUrl" placeholder="https://.../logo.png" />
+          </div>
+        </div>
+        <div>
+          <label style="margin-top:0;">Coordonnées (Lieu principal)</label>
+          <input id="editAddress" placeholder="Adresse postale complète" />
+          <input id="editPhone" placeholder="Téléphone (+33...)" style="margin-top:.4rem;" />
+          <input id="editWebsite" placeholder="Site web (https://...)" style="margin-top:.4rem;" />
+        </div>
+      </div>
+
+      <!-- Onglets de vérification -->
+      <div class="tabs" style="margin-top:1rem;">
+        <button class="tab active" data-tab="articles">Articles (<span id="cntArticles">0</span>)</button>
+        <button class="tab" data-tab="events">Événements (<span id="cntEvents">0</span>)</button>
+        <button class="tab" data-tab="places">Lieux (<span id="cntPlaces">0</span>)</button>
+        <button class="tab" data-tab="photos">Photos (<span id="cntPhotos">0</span>)</button>
+        <button class="tab" data-tab="synthesis">Sources &amp; Synthèse Jury</button>
+        <button class="tab" data-tab="json">JSON GoodBarber</button>
+      </div>
+
+      <div id="tabContent"></div>
+
+      <div class="btn-row" style="margin-top:1rem;border-top:1px solid #e2e8f0;padding-top:.75rem;">
+        <button id="downloadGbBtn">Télécharger goodbarber_payload.json (Contrat Binôme GoodBarber)</button>
+        <button id="downloadReportBtn" class="secondary">Télécharger SYNTHESE_RUN.md</button>
+        <button id="downloadBpBtn" class="secondary">Télécharger blueprint.json</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let lastBlueprint = null;
+    let lastGbPayload = null;
+    let lastReportMd = '';
+    let activeTab = 'articles';
+    let humanLog = [];
+
+    function logHuman(msg) {
+      if (!humanLog.includes(msg)) humanLog.push(msg);
+      if (lastBlueprint) lastBlueprint.metrics.human_interventions = [...new Set([...lastBlueprint.metrics.human_interventions, msg])];
+      if (activeTab === 'json' || activeTab === 'synthesis') renderActiveTab();
+    }
+
+    function relLum(hex) {
+      const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+      const lin = rgb.map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    }
+    function wcagOnWhite(hex) {
+      const l = relLum(hex);
+      return ((1.05) / (l + 0.05)).toFixed(2);
+    }
+
+    async function loadPresets() {
+      const res = await fetch('/api/presets');
+      const data = await res.json();
+      const sel = document.getElementById('presetSelect');
+      (data.demo_cases || []).forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify(c.input);
+        opt.textContent = `${c.label}`;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener('change', () => {
+        if (!sel.value) return;
+        const inp = JSON.parse(sel.value);
+        document.getElementById('name').value = inp.name || '';
+        document.getElementById('description').value = inp.description || '';
+        document.getElementById('urls').value = (inp.urls || []).join('\\n');
+        document.getElementById('entityType').value = inp.entity_type_hint || '';
+      });
+    }
+    loadPresets();
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTab = btn.dataset.tab;
+        renderActiveTab();
+      });
+    });
+
+    document.getElementById('runBtn').addEventListener('click', async () => {
+      const status = document.getElementById('status');
+      const stepsDiv = document.getElementById('progressSteps');
+      stepsDiv.style.display = 'flex';
+      const stepIds = ['st1', 'st2', 'st3', 'st4'];
+      stepIds.forEach(id => document.getElementById(id).className = 'step');
+
+      let stepIdx = 0;
+      const t0 = performance.now();
+      document.getElementById(stepIds[0]).classList.add('active');
+      const timer = setInterval(() => {
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+        status.textContent = `Collecte & analyse en cours (${elapsed}s)...`;
+        if (stepIdx < stepIds.length - 1 && Number(elapsed) > (stepIdx + 1) * 1.1) {
+          document.getElementById(stepIds[stepIdx]).className = 'step done';
+          stepIdx++;
+          document.getElementById(stepIds[stepIdx]).className = 'step active';
+        }
+      }, 250);
+
+      const urls = document.getElementById('urls').value.split('\\n').map(s => s.trim()).filter(Boolean);
+      const payload = {
+        name: document.getElementById('name').value.trim() || null,
+        description: document.getElementById('description').value.trim() || null,
+        urls,
+        entity_type_hint: document.getElementById('entityType').value || null,
+        logo_url: document.getElementById('logoInput').value.trim() || null
+      };
+
+      try {
+        const enrich = document.getElementById('enrichChk').checked;
+        const res = await fetch('/api/jobs?enrich=' + enrich, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        clearInterval(timer);
+        if (!res.ok) throw new Error(data.detail || 'Erreur API');
+        stepIds.forEach(id => document.getElementById(id).className = 'step done');
+        lastBlueprint = data.blueprint;
+        lastGbPayload = data.goodbarber_payload;
+        lastReportMd = data.report_markdown;
+        humanLog = [...(lastBlueprint.metrics.human_interventions || [])];
+        bindEditorFields();
+        renderActiveTab();
+        document.getElementById('resultArea').style.display = 'block';
+        status.textContent = `Version rapide en ${lastBlueprint.metrics.total_duration_sec}s`;
+        showContract(data.contract);
+        if (data.enrichment === 'queued') followEnrichment(data.job_id, humanLog.length);
+        else document.getElementById('enrichBanner').innerHTML = '';
+      } catch (e) {
+        clearInterval(timer);
+        status.textContent = 'Erreur : ' + e.message;
+      }
+    });
+
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function showContract(c) {
+      if (!c) return;
+      const box = document.getElementById('enrichBanner');
+      const line = c.ok
+        ? `<p style="margin:.4rem 0;color:#166534;font-weight:600;">Contrat MCP de l'équipe respecté</p>`
+        : `<p style="margin:.4rem 0;color:#b91c1c;font-weight:600;">${c.errors.length} écart(s) au contrat MCP : ${esc(c.errors.slice(0, 3).join(' ; '))}</p>`;
+      box.dataset.contract = line;
+    }
+
+    let enrichTimer = null;
+    function followEnrichment(jobId, humanEditsAtStart) {
+      const box = document.getElementById('enrichBanner');
+      const started = Date.now();
+      clearInterval(enrichTimer);
+      const paint = (html) => { box.innerHTML = `<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:.8rem 1rem;margin:.8rem 0;">${html}${box.dataset.contract || ''}</div>`; };
+      paint(`<strong>Enrichissement en cours…</strong> DA mesurée sur le site affiché, réseaux sociaux, visuels (≈ 30 s). La version rapide ci-dessous est déjà utilisable.`);
+      enrichTimer = setInterval(async () => {
+        const r = await fetch('/api/jobs/' + jobId);
+        const j = await r.json();
+        if (j.status === 'queued' || j.status === 'running') {
+          paint(`<strong>Enrichissement en cours… ${Math.round((Date.now() - started) / 1000)} s</strong> DA mesurée sur le site affiché, réseaux sociaux, visuels. La version rapide ci-dessous est déjà utilisable.`);
+          return;
+        }
+        clearInterval(enrichTimer);
+        const vi = j.blueprint ? j.blueprint.visual_identity : null;
+        const shot = vi && vi.screenshot_path ? `<img src="/api/jobs/${jobId}/files/${esc(vi.screenshot_path)}" alt="Capture du site" style="max-width:360px;width:100%;border:1px solid #e2e8f0;border-radius:8px;margin-top:.5rem;">` : '';
+        const list = `<ul style="margin:.4rem 0 .2rem 1.1rem;">${(j.changes || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
+        const apply = () => {
+          lastBlueprint = j.blueprint; lastGbPayload = j.goodbarber_payload; lastReportMd = j.report_markdown;
+          humanLog = [...(lastBlueprint.metrics.human_interventions || [])];
+          bindEditorFields(); renderActiveTab(); showContract(j.contract);
+        };
+        if (j.status !== 'done') { paint(`<strong>Enrichissement indisponible</strong>, la version rapide reste valable.${list}`); return; }
+        if (humanLog.length === humanEditsAtStart) {
+          apply();
+          paint(`<strong>Enrichissement appliqué</strong> (${Math.round((Date.now() - started) / 1000)} s)${list}${shot}`);
+        } else {
+          paint(`<strong>Enrichissement prêt</strong>, non appliqué car vous avez modifié le projet entre-temps.${list}<button id="applyEnrich" class="secondary">Appliquer l'enrichissement</button>${shot}`);
+          document.getElementById('applyEnrich').onclick = () => { apply(); paint(`<strong>Enrichissement appliqué.</strong>${list}`); };
+        }
+      }, 1500);
+    }
+
+    // Ouverture d'une exécution existante depuis le tableau de bord : /revue?run=<id>
+    (async () => {
+      const runId = new URLSearchParams(location.search).get('run');
+      if (!runId) return;
+      const r = await fetch('/api/jobs/' + encodeURIComponent(runId));
+      if (!r.ok) return;
+      const j = await r.json();
+      lastBlueprint = j.blueprint; lastGbPayload = j.goodbarber_payload; lastReportMd = j.report_markdown;
+      humanLog = [...(lastBlueprint.metrics.human_interventions || [])];
+      document.getElementById('name').value = lastBlueprint.app_name;
+      bindEditorFields(); renderActiveTab(); showContract(j.contract);
+      document.getElementById('resultArea').style.display = 'block';
+      document.getElementById('status').textContent = 'Exécution ' + runId + ' chargée';
+    })();
+
+    function bindEditorFields() {
+      const m = lastBlueprint.metrics;
+      const gb = lastGbPayload;
+      document.getElementById('kpiLine').innerHTML = `
+        Richesse: <code>${m.data_richness}</code> •
+        <span class="badge collected">Collecté: ${m.collected_items_count}</span>
+        <span class="badge ai_generated">Généré: ${m.generated_items_count}</span> •
+        <strong>${m.total_duration_sec}s</strong> • <strong>$${m.estimated_cost_usd}</strong>`;
+
+      const qs = m.recommended_human_questions || [];
+      document.getElementById('coldStartBanner').innerHTML = qs.length
+        ? `<div class="alert-warn"><strong>Points de vérification humaine recommandés (mode ${m.data_richness}) :</strong>
+           <ul style="margin:.35rem 0 0 1.2rem;">${qs.map(q => `<li>${q}</li>`).join('')}</ul></div>`
+        : '';
+
+      const nameEl = document.getElementById('editAppName');
+      nameEl.value = gb.identity.app_name;
+      document.getElementById('charCount').textContent = nameEl.value.length;
+      nameEl.oninput = () => {
+        gb.identity.app_name = nameEl.value.slice(0, 30);
+        document.getElementById('charCount').textContent = nameEl.value.length;
+        logHuman(`Nom d'application ajusté : "${gb.identity.app_name}".`);
+      };
+
+      const secEl = document.getElementById('editSector');
+      secEl.value = gb.identity.sector;
+      secEl.onchange = () => {
+        gb.identity.sector = secEl.value;
+        logHuman(`Secteur ajusté manuellement : ${secEl.value}.`);
+      };
+
+      const pEl = document.getElementById('editPrimary');
+      const sEl = document.getElementById('editSecondary');
+      pEl.value = gb.visual_identity.primary_hex;
+      sEl.value = gb.visual_identity.secondary_hex;
+      const updateWcag = () => {
+        const ratio = wcagOnWhite(pEl.value);
+        document.getElementById('wcagLive').textContent = `Contraste WCAG : ${ratio}:1`;
+      };
+      updateWcag();
+      pEl.oninput = () => {
+        gb.visual_identity.primary_hex = pEl.value.toUpperCase();
+        gb.contents.places.forEach(pl => pl.pin_color = gb.visual_identity.primary_hex);
+        updateWcag();
+        logHuman(`Couleur primaire ajustée : ${gb.visual_identity.primary_hex}.`);
+      };
+      sEl.oninput = () => {
+        gb.visual_identity.secondary_hex = sEl.value.toUpperCase();
+        logHuman(`Couleur secondaire ajustée : ${gb.visual_identity.secondary_hex}.`);
+      };
+
+      const logoEl = document.getElementById('editLogoUrl');
+      const logoImg = document.getElementById('logoPreview');
+      logoEl.value = gb.visual_identity.logo_url || '';
+      logoImg.src = logoEl.value || '';
+      logoEl.onchange = () => {
+        gb.visual_identity.logo_url = logoEl.value.trim() || null;
+        logoImg.src = gb.visual_identity.logo_url || '';
+        logHuman('Logo modifié manuellement dans l\\'UI.');
+      };
+
+      const place0 = gb.contents.places[0] || null;
+      const addrEl = document.getElementById('editAddress');
+      const phoneEl = document.getElementById('editPhone');
+      const webEl = document.getElementById('editWebsite');
+      addrEl.value = place0?.address || lastBlueprint.contact.address || '';
+      phoneEl.value = place0?.phone || lastBlueprint.contact.phone || '';
+      webEl.value = place0?.website || lastBlueprint.contact.website || '';
+
+      const syncContact = () => {
+        if (!gb.contents.places.length && (addrEl.value.trim() || phoneEl.value.trim() || webEl.value.trim())) {
+          gb.contents.places.push({
+            title: gb.identity.app_name,
+            summary: 'Coordonnées saisies par le client',
+            address: addrEl.value.trim() || null,
+            latitude: null,
+            longitude: null,
+            phone: phoneEl.value.trim() || null,
+            website: webEl.value.trim() || null,
+            pin_color: gb.visual_identity.primary_hex,
+            provenance: 'collected',
+            source_url: 'Saisie client',
+            blocks: [{ kind: 'text', text: `<p>${addrEl.value.trim()}</p>` }]
+          });
+        } else if (gb.contents.places[0]) {
+          gb.contents.places[0].address = addrEl.value.trim() || null;
+          gb.contents.places[0].phone = phoneEl.value.trim() || null;
+          gb.contents.places[0].website = webEl.value.trim() || null;
+        }
+        updateCounts();
+        logHuman('Coordonnées complétées/vérifiées manuellement.');
+      };
+      addrEl.onchange = syncContact;
+      phoneEl.onchange = syncContact;
+      webEl.onchange = syncContact;
+
+      updateCounts();
+    }
+
+    function updateCounts() {
+      const c = lastGbPayload.contents;
+      document.getElementById('cntArticles').textContent = c.articles.length;
+      document.getElementById('cntEvents').textContent = c.events.length;
+      document.getElementById('cntPlaces').textContent = c.places.length;
+      document.getElementById('cntPhotos').textContent = c.photos.length;
+    }
+
+    function removeItem(kind, idx) {
+      const removed = lastGbPayload.contents[kind].splice(idx, 1)[0];
+      updateCounts();
+      logHuman(`Élément retiré (${kind}) : "${removed?.title || idx}".`);
+      renderActiveTab();
+    }
+
+    function renderActiveTab() {
+      const box = document.getElementById('tabContent');
+      const c = lastGbPayload.contents;
+
+      if (activeTab === 'articles') {
+        box.innerHTML = c.articles.length
+          ? c.articles.map((a, i) => `
+              <div class="item-row">
+                <div>
+                  <strong>${a.title}</strong> <span class="badge ${a.provenance}">${a.provenance}</span>
+                  <div style="font-size:.84rem;color:#475569;margin-top:.2rem;">${a.summary || ''}</div>
+                  ${a.source_url ? `<a href="${a.source_url}" target="_blank" style="font-size:.78rem;">Source : ${a.source_url}</a>` : ''}
+                </div>
+                <button class="danger" onclick="removeItem('articles', ${i})">Retirer</button>
+              </div>`).join('')
+          : '<p style="color:#64748b;">Aucun article.</p>';
+      } else if (activeTab === 'events') {
+        box.innerHTML = c.events.length
+          ? c.events.map((e, i) => `
+              <div class="item-row">
+                <div>
+                  <strong>${e.title}</strong> <span class="badge ${e.provenance}">${e.provenance}</span>
+                  <div style="font-size:.82rem;color:#475569;">${e.starts_at || ''} • ${e.address || ''}</div>
+                </div>
+                <button class="danger" onclick="removeItem('events', ${i})">Retirer</button>
+              </div>`).join('')
+          : '<p style="color:#64748b;">Aucun événement détecté.</p>';
+      } else if (activeTab === 'places') {
+        box.innerHTML = c.places.length
+          ? c.places.map((p, i) => `
+              <div class="item-row">
+                <div>
+                  <strong>${p.title}</strong> <span class="badge ${p.provenance}">${p.provenance}</span>
+                  <div style="font-size:.82rem;color:#475569;">${p.address || ''} ${p.phone ? '• ' + p.phone : ''}</div>
+                </div>
+                <button class="danger" onclick="removeItem('places', ${i})">Retirer</button>
+              </div>`).join('')
+          : '<p style="color:#64748b;">Aucun lieu configuré (complétez les coordonnées ci-dessus).</p>';
+      } else if (activeTab === 'photos') {
+        box.innerHTML = c.photos.length
+          ? `<div class="photo-grid">${c.photos.map((ph, i) => `
+              <div class="photo-card">
+                <img src="${ph.image}" alt="${ph.title}" />
+                <div class="meta">
+                  <span class="badge ${ph.provenance}">${ph.provenance}</span>
+                  <button class="danger" onclick="removeItem('photos', ${i})">Retirer</button>
+                </div>
+              </div>`).join('')}</div>`
+          : '<p style="color:#64748b;">Aucune photo collectée.</p>';
+      } else if (activeTab === 'synthesis') {
+        const t = lastGbPayload.telemetry;
+        const rows = t.sources_consulted.map(s => `
+          <tr>
+            <td><code>${s.type}</code></td>
+            <td><a href="${s.target}" target="_blank">${s.target.slice(0, 75)}</a></td>
+            <td><span class="badge status-${s.status}">${s.status}</span></td>
+            <td>${s.items_extracted}</td>
+          </tr>`).join('');
+        box.innerHTML = `
+          <h3 style="margin-top:0;">Sources consultées (${t.sources_consulted.length})</h3>
+          <table><thead><tr><th>Type</th><th>URL / Cible</th><th>Statut</th><th>Items</th></tr></thead><tbody>${rows}</tbody></table>
+          <h3>Journal explicite des interventions humaines</h3>
+          <ul>${humanLog.map(h => `<li>${h}</li>`).join('')}</ul>
+          <h3>Temps &amp; Coût LLM</h3>
+          <p>Collection : <strong>${t.timings_seconds.collection || 0}s</strong> • Identité visuelle : <strong>${t.timings_seconds.visual_identity || 0}s</strong> • Synthèse : <strong>${t.timings_seconds.llm_synthesis || 0}s</strong></p>
+          <p>Modèle : <code>${t.llm_usage.model}</code> • Tokens : ${t.llm_usage.prompt_tokens} in / ${t.llm_usage.completion_tokens} out • Coût estimé : <strong>$${t.llm_usage.estimated_cost_usd}</strong></p>`;
+      } else if (activeTab === 'json') {
+        box.innerHTML = `<pre>${JSON.stringify(lastGbPayload, null, 2)}</pre>`;
+      }
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+    document.getElementById('downloadGbBtn').onclick = () => lastGbPayload && downloadFile('goodbarber_payload.json', JSON.stringify(lastGbPayload, null, 2), 'application/json');
+    document.getElementById('downloadBpBtn').onclick = () => lastBlueprint && downloadFile('blueprint.json', JSON.stringify(lastBlueprint, null, 2), 'application/json');
+    document.getElementById('downloadReportBtn').onclick = () => lastReportMd && downloadFile('SYNTHESE_RUN.md', lastReportMd, 'text/markdown');
+  </script>
+</body>
+</html>
+"""
+
+
+@app.get("/", response_class=HTMLResponse)
+async def dashboard_ui() -> str:
+    """Interface principale : formulaire, progression des deux vitesses, tableau de bord, historique."""
+    return (Path(__file__).resolve().parent / "web" / "index.html").read_text(encoding="utf-8")
+
+
+@app.get("/revue", response_class=HTMLResponse)
+async def review_ui() -> str:
+    """Interface de revue humaine détaillée (édition des contenus avant export)."""
+    return REVIEW_UI_HTML
