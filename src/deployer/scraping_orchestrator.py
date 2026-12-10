@@ -16,6 +16,7 @@ import re
 from typing import Any
 from urllib.parse import quote_plus
 
+from from_scraping import _contrast
 from orchestrator import GoodBarberOrchestrator
 
 KEEP_TYPES = {"home", "settings", "terms"}
@@ -28,6 +29,19 @@ def _pretty_phone(phone: str) -> str:
     """0495540248 → 04 95 54 02 48 (numéros français à 10 chiffres) ; sinon inchangé."""
     digits = re.sub(r"\D", "", phone)
     return " ".join(digits[i:i + 2] for i in range(0, 10, 2)) if len(digits) == 10 and digits[0] == "0" else phone
+
+
+DARK, LIGHT = "#111827", "#FFFFFF"
+
+
+def _on(bg: str) -> str:
+    """Couleur de texte et d'icône lisible sur bg : blanc ou gris très foncé, celle qui contraste le plus."""
+    return LIGHT if _contrast(LIGHT, bg) >= _contrast(DARK, bg) else DARK
+
+
+def _muted_on(bg: str) -> str:
+    """Texte secondaire (onglets inactifs) : atténué mais lisible (contraste ≥ 3)."""
+    return "#CBD5E1" if _on(bg) == LIGHT else "#4B5563"
 
 
 class ScrapingOrchestrator(GoodBarberOrchestrator):
@@ -103,6 +117,25 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
                 break
             links = again
         return links[:n]
+
+    # ---------- étape 1 ----------
+    async def apply_full_brand_identity(self, blueprint: dict[str, Any]):
+        await super().apply_full_brand_identity(blueprint)
+        # orchestrator.py écrit du blanc sur la couleur principale (en-tête, boutons) : illisible sur un
+        # jaune ou un pastel. On relit la palette et on choisit, pour chaque fond, un texte qui contraste.
+        info = await self.call_tool("myapp_get_app", {"target": {"scope": "app", "part": "palette"}, "intent": "colors"})
+        cur = {o["item"]: o.get("current") for o in (info.get("options", []) if isinstance(info, dict) else [])}
+        pairs = [("header.title", "header.background", _on), ("buttons.level1_text", "buttons.level1_background", _on),
+                 ("button.text", "button.background", _on), ("menu.disabled", "menu.background", _muted_on)]
+        changes = []
+        for text, bg, pick in pairs:
+            b = cur.get(bg)
+            if isinstance(b, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", b) and cur.get(text) != pick(b):
+                changes.append({"intent": "colors", "item": text, "detail": "color", "value": pick(b)})
+        if changes:
+            err = await self._change({"scope": "app", "part": "palette"}, changes)
+            print(f"  {'⚠️' if err else '✓'} Contrastes corrigés : {', '.join(c['item'] for c in changes)}"
+                  + (f" ({err[:120]})" if err else ""))
 
     # ---------- étape 0 ----------
     async def reset_app(self):
@@ -216,6 +249,15 @@ class ScrapingOrchestrator(GoodBarberOrchestrator):
             # modèle à icônes : le modèle par défaut (Visual) affiche une grande case grise sans image
             await self._change({"scope": "home_block", "item": blk, "part": "block"},
                                [{"intent": "layout", "value": "Grid with icon"}])
+            # tuiles sur la couleur principale : icônes et textes lisibles (blanc par défaut)
+            primary = blueprint.get("visual_identity", {}).get("primary_hex")
+            if primary and re.fullmatch(r"#[0-9A-Fa-f]{6}", primary):
+                fg = _on(primary)
+                await self._change({"scope": "home_block", "item": blk, "part": "block"}, [
+                    {"intent": "colors", "role": "backgrounds", "item": "cell.background", "detail": "color", "value": primary},
+                    {"intent": "colors", "role": "icons", "item": "icon", "detail": "color", "value": fg},
+                    {"intent": "colors", "role": "titles", "item": "link_title", "detail": "color", "value": fg},
+                    {"intent": "colors", "role": "texts", "item": "link_description", "detail": "color", "value": fg}])
             for link_id, (title, desc, icon, value) in zip(await self._link_slots(blk, len(links)), links):
                 target = {"scope": "home_block", "item": blk, "part": "block", "element": f"link:{link_id}"}
                 err = await self._change(target, [{"intent": "link", "item": "link", "value": value},
