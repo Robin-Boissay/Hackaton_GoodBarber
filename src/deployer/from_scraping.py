@@ -1,0 +1,190 @@
+"""Convertit une sortie de la collecte (goodbarber_payload.json + blueprint.json) au format lu par
+orchestrator.py (mock_blueprint.json), puis, avec --deploy, la déploie dans l'app GoodBarber du .env.
+
+    ../../.venv/bin/python from_scraping.py PAYLOAD.json BLUEPRINT.json            # conversion seule
+    ../../.venv/bin/python from_scraping.py PAYLOAD.json BLUEPRINT.json --deploy   # + déploiement (vide l'app !)
+
+Le déploiement passe par scraping_orchestrator.py (qui hérite d'orchestrator.py sans le modifier) et
+écrit deployment_report.json dans le dossier du JSON converti.
+
+Les images servies par un serveur local (localhost) sont retirées : GoodBarber ne peut pas les
+télécharger. Lancer la collecte avec PUBLIC_BASE_URL=<adresse publique> pour les garder.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import re
+import sys
+from pathlib import Path
+
+SOCIAL_TYPES = {"instagram": ("instagram_link", "Instagram"), "facebook": ("facebook_link", "Facebook"),
+                "x": ("x_link", "X (Twitter)"), "twitter": ("x_link", "X (Twitter)")}
+DEFAULT_TITLES = {"articles": "Actualités", "events": "Agenda", "places": "Nous trouver", "photos": "Galerie"}
+OUR_SECTION_TYPE = {"articles": "articles", "events": "events", "places": "map", "photos": "gallery"}
+
+
+def _is_local(url: str | None) -> bool:
+    return bool(url) and bool(re.match(r"https?://(localhost|127\.0\.0\.1)(:\d+)?/", url))
+
+
+def _luminance(hex_: str) -> float:
+    def ch(c: int) -> float:
+        c /= 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(hex_[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def _contrast(a: str, b: str) -> float:
+    la, lb = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def _clean_title(title: str | None, key: str) -> str:
+    t = re.sub(r"\s*\([^)]*\)\s*$", "", title or "").strip()  # « À la une (Starter Kit) » → « À la une »
+    return t or DEFAULT_TITLES[key]
+
+
+def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
+    notes: list[str] = []
+    vi_in = payload.get("visual_identity", {})
+    bvi = blueprint.get("visual_identity", {})
+    primary = vi_in.get("primary_hex") or bvi.get("primary_color") or "#1E3A8A"
+    secondary = vi_in.get("secondary_hex") or bvi.get("secondary_color") or primary
+    background = bvi.get("background_color") or "#FFFFFF"
+    text = bvi.get("text_color") or "#111827"
+    if _contrast(text, background) < 4.5:
+        text = "#111827"
+    if _contrast(secondary, "#FFFFFF") < 3:
+        notes.append(f"accent {secondary} clair : orchestrator.py y écrit du texte blanc (boutons) → peu lisible")
+
+    logo = vi_in.get("logo_url") or bvi.get("logo_url")
+    if _is_local(logo) or (logo and "ui-avatars.com" in logo):
+        notes.append(f"logo non envoyé ({logo[:60]}…) : adresse locale ou monogramme généré")
+        logo = None
+
+    identity = {"app_name": payload["identity"]["app_name"][:30],
+                "tagline": blueprint.get("tagline") or "",
+                "contact": {k: v for k, v in (blueprint.get("contact") or {}).items() if v}}
+    if logo:
+        identity["logo_url"] = logo  # orchestrator.py lit identity.logo_url
+
+    socials = []
+    for platform, url in (blueprint.get("social_links") or {}).items():
+        if platform in SOCIAL_TYPES and url:
+            typ, name = SOCIAL_TYPES[platform]
+            socials.append({"type": typ, "name": name, "url": url})
+        else:
+            notes.append(f"réseau « {platform} » non repris (type de page GoodBarber inconnu ici)")
+    external = []
+    site = (blueprint.get("contact") or {}).get("website")
+    if site:
+        external.append({"name": "Site officiel", "url": site})
+
+    # Contenus : même forme que la nôtre ; on retire ce que GoodBarber refuserait
+    contents_in = payload.get("contents", {})
+    removed_imgs = 0
+
+    def keep_blocks(blocks: list[dict]) -> list[dict]:
+        nonlocal removed_imgs
+        out = []
+        for b in blocks:
+            if b.get("kind") == "photo" and (_is_local(b.get("image")) or str(b.get("image", "")).startswith("data:")):
+                removed_imgs += 1
+                continue
+            out.append(b)
+        return out
+
+    articles = [{**a, "blocks": keep_blocks(a.get("blocks", []))} for a in contents_in.get("articles", [])]
+    events = []
+    for e in contents_in.get("events", []):
+        if e.get("starts_at") and e.get("ends_at"):
+            events.append({**e, "blocks": keep_blocks(e.get("blocks", []))})
+        else:
+            notes.append(f"événement « {e.get('title', '')[:40]} » écarté : dates de début et de fin requises")
+    places = []
+    for p in contents_in.get("places", []):
+        if p.get("address") and p.get("latitude") is not None and p.get("longitude") is not None:
+            places.append({**p, "blocks": keep_blocks(p.get("blocks", []))})
+        else:
+            notes.append(f"lieu « {p.get('title', '')[:40]} » écarté : adresse et coordonnées requises")
+    photos = []
+    for ph in contents_in.get("photos", []):
+        if _is_local(ph.get("image")) or str(ph.get("image", "")).startswith("data:"):
+            removed_imgs += 1
+        else:
+            photos.append(ph)
+    if removed_imgs:
+        notes.append(f"{removed_imgs} image(s) locales retirées (GoodBarber ne peut pas les télécharger : "
+                     "relancer la collecte avec PUBLIC_BASE_URL=<adresse publique>)")
+
+    contents = {"articles": articles, "events": events, "places": places, "photos": photos}
+
+    # Rubriques : nos titres quand la collecte en a donné, sinon des titres génériques
+    titles = {s.get("section_type"): s.get("title") for s in blueprint.get("sections", [])}
+    plan = [("articles", "articles", "article", True, True), ("events", "events", "event", True, True),
+            ("places", "map", "map", True, False), ("photos", "photo_galleries", "photo", True, True)]
+    sections = [{"key": key, "page_type": page, "content_type": ctype,
+                 "title": _clean_title(titles.get(OUR_SECTION_TYPE[key]), key),
+                 "show_in_menu": menu, "show_on_home": home}
+                for key, page, ctype, menu, home in plan if contents[key]]
+
+    out = {
+        "identity": identity,
+        "visual_identity": {
+            "background_hex": background, "surface_hex": "#FFFFFF",
+            "primary_hex": primary, "secondary_hex": secondary,
+            "text_primary_hex": text, "text_secondary_hex": "#4B5563",
+            "menu_bg_hex": primary, "menu_active_hex": secondary,
+            "font_title": bvi.get("font_suggestion"), "font_body": bvi.get("body_font") or bvi.get("font_suggestion"),
+        },
+        "social_and_links": {"socials": socials, "external_links": external},
+        "sections": sections,
+        "contents": contents,
+        "telemetry": payload.get("telemetry", {}),
+    }
+    return out, notes
+
+
+async def deploy(path: Path) -> None:
+    import os
+
+    from mcp import Client, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    from orchestrator import MCP_SERVER_URL
+    from scraping_orchestrator import ScrapingOrchestrator
+
+    npx = "npx.cmd" if os.name == "nt" else "npx"
+    path = path.resolve()
+    os.chdir(path.parent)  # run() écrit deployment_report.json dans le dossier courant : à côté du JSON, pas dans src/
+    async with Client(stdio_client(StdioServerParameters(command=npx, args=["-y", "mcp-remote", MCP_SERVER_URL]))) as client:
+        await ScrapingOrchestrator(client=client).run(str(path), clean_first=True)
+    print(f"Rapport : {path.parent / 'deployment_report.json'}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("payload", type=Path, help="goodbarber_payload.json produit par la collecte")
+    ap.add_argument("blueprint", type=Path, help="blueprint.json produit par la collecte (couleurs, polices, réseaux)")
+    ap.add_argument("--out", type=Path, default=Path("scraped_blueprint.json"))
+    ap.add_argument("--deploy", action="store_true", help="déployer ensuite dans l'app du .env (la VIDE d'abord)")
+    args = ap.parse_args()
+
+    data, notes = convert(json.loads(args.payload.read_text()), json.loads(args.blueprint.read_text()))
+    args.out.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+    c = data["contents"]
+    print(f"✓ {args.out} : « {data['identity']['app_name']} » — {len(c['articles'])} articles, {len(c['events'])} "
+          f"événements, {len(c['places'])} lieux, {len(c['photos'])} photos, {len(data['social_and_links']['socials'])} réseaux")
+    for n in notes:
+        print(f"  ! {n}")
+    if args.deploy:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        asyncio.run(deploy(args.out))
+
+
+if __name__ == "__main__":
+    main()
