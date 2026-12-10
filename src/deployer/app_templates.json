@@ -1,0 +1,16 @@
+{
+  "_aide": "Templates d'application réutilisables. Le JSON d'une app choisit le sien avec \"app_template\": \"<nom>\" (sinon : default). Priorité : design_overrides.sections > template > choix automatique. Valeurs possibles : python ai_app_builder.py --list-styles",
+  "default": "contenu",
+  "templates": {
+    "contenu": {
+      "description": "Apps de contenu / information (ex. Corsica Ferries) : actus, vidéos, carte, présentation.",
+      "home_order": ["articles", "videos", "places"],
+      "sections": {
+        "articles": { "list_template": "Une Grid Visual", "item_template": "ToolBar Down", "home_template": "Slideshow" },
+        "videos":   { "list_template": "Visual Card", "home_template": "Visual Cards" },
+        "places":   { "list_template": "Visual", "home_template": "MapView" },
+        "about":    { "page_template": "Banner" }
+      }
+    }
+  }
+}

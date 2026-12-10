@@ -21,3 +21,9 @@ build/
 .DS_Store
 .vscode/
 .idea/
+
+# Builder GoodBarber : sorties régénérées à chaque déploiement (contiennent des liens d'aperçu temporaires)
+src/deployer/app_plan.json
+src/deployer/deployment_report.json
+src/deployer/ai_deployment_trace.json
+src/deployer/RAPPORT_DEPLOIEMENT.md
