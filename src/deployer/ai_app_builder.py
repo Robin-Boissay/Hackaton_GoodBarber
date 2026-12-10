@@ -32,6 +32,7 @@ from design_director import DesignPlan, apply_overrides, build_tokens, contrast,
 from payload_contract import check_payload, effective_payload, normalize_payload, social_network, video_embed
 from gb_mcp import GBMCP
 from titles import tidy_contents
+from illustrate import illustrate
 
 load_dotenv()
 
@@ -64,6 +65,9 @@ TEXT_LIST_TEMPLATES = ["Enriched Classic", "Enriched", "Split Enriched", "Conden
 MAP_LIST_TEMPLATES = ["Split Enriched"]
 TEXT_ITEM_TEMPLATES = ["ToolBar Down Classic", "ToolBar Up Classic", "Classic"]
 TEXT_HOME_TEMPLATES = ["Enriched", "Condensed", "Une Condensed"]
+# Gabarits d'accueil dont le texte est posé sur la photo (sous un dégradé sombre)
+OVERLAY_TEMPLATES = {"Slideshow", "Immersive", "Immersive Card Banner"}
+MORE_TAB_LABEL = "Plus"
 HOME_TEMPLATES = {
     "visual": ["Visual Cards", "Immersive Card Banner", "Une Story", "Enriched"],
     "editorial": ["Une Story", "Enriched", "Visual Cards"],
@@ -185,6 +189,21 @@ class AppBuilder:
             b.get("kind") == "photo" and b.get("image") for b in it.get("blocks", []) or []))
         return "visual" if with_img == len(items) else ("mixed" if with_img else "text")
 
+    def forced(self, key: str, field: str, mode: str = "visual") -> str | None:
+        """Gabarit imposé pour une rubrique. Une valeur du template d'app (pas du JSON) est écartée quand
+        elle contredit les règles du builder : carte des lieux toujours visible, et pas de gabarit à grande
+        image pour des contenus sans image (sinon cases grises)."""
+        value = ((self.layout.get("templates") or {}).get(key) or {}).get(field)
+        if not value or field not in ((self.layout.get("template_only") or {}).get(key) or []):
+            return value
+        if key == "places" and field == "list_template" and value not in MAP_LIST_TEMPLATES:
+            return None
+        if key == "places" and field == "home_template" and value == "MapView":
+            return value
+        if mode != "visual" and field in ("list_template", "item_template", "home_template"):
+            return None
+        return value
+
     @property
     def modern(self) -> bool:
         return (self.layout.get("ui_preset") or "") == "modern_cards"
@@ -203,6 +222,22 @@ class AppBuilder:
         if "mobile_margin." in item:
             return 16 if item.endswith(("left", "right")) else 8
         return None
+
+    async def _layout_of(self, target: dict[str, Any]) -> str | None:
+        opts = await self.gb.options(target, "layout", fresh=True)
+        return next((o.get("current") for o in opts if isinstance(o.get("current"), str)), None)
+
+    async def _overlay_text(self, target: dict[str, Any]) -> int:
+        """Gabarits où le texte est posé sur la photo (dégradé sombre) : textes clairs.
+        La cible sort de l'audit de contraste, qui comparerait ces textes au fond de l'app et non à la photo."""
+        light = {"titles": "#FFFFFF", "texts": "#F3F4F6", "icons": "#F3F4F6"}
+        opts = await self.gb.options(target, "colors", fresh=True)
+        if not any(o.get("role") == "image_effects" for o in opts):
+            return 0
+        n = await self._apply(target, "colors", lambda o: light.get(o.get("role"))
+                              if o.get("detail") == "color" and not (o.get("item") or "").startswith("header") else None)
+        self.styled.pop(json.dumps(target, sort_keys=True), None)
+        return n
 
     @staticmethod
     def _hide_thumbnail(o: dict[str, Any]) -> bool | None:
@@ -577,7 +612,7 @@ class AppBuilder:
                 continue
             mode = self.image_mode(sec.key)
             lst = {"scope": "page", "page": pid, "part": "list"}
-            forced = (self.layout.get("templates") or {}).get(sec.key, {})
+            forced = {f: self.forced(sec.key, f, mode) for f in ("list_template", "item_template")}
             if sec.key == "places":  # la carte doit toujours être visible, quel que soit le style demandé
                 prefs = MAP_LIST_TEMPLATES
             else:
@@ -634,8 +669,19 @@ class AppBuilder:
                 icon_val = await self._icon(tgt, icon)
                 if icon_val:
                     n += await self.gb.change(tgt, [{"intent": "icons", "item": "item", "value": icon_val}])
+        n += await self._label_more_tab()
         print(f"  ✓ {n} réglages de rubriques/onglets appliqués")
         self._step("style_sections", t0, settings_changed=n)
+
+    async def _label_more_tab(self) -> int:
+        """Onglet « plus » (menu trop long) : GoodBarber lui laisse un libellé technique (« GBPANELAPP_12 »)."""
+        zones = ((await self.gb.app_state()).get("menu") or {}).get("zones") or {}
+        n = 0
+        for it in zones.get("main") or []:
+            if it.get("type") == "more_tab":
+                tgt = {"scope": "menu_item", "item": str(it["id"])}
+                n += await self.gb.change(tgt, [{"intent": "texts", "item": "item.title", "value": MORE_TAB_LABEL}])
+        return n
 
     # ================================================================== 5. accueil
     async def _add_home_block(self, add: dict[str, Any]) -> dict[str, Any] | None:
@@ -706,20 +752,22 @@ class AppBuilder:
             prefs = HOME_TEMPLATES[sec.list_style] if mode == "visual" else TEXT_HOME_TEMPLATES
             if sec.key == "places":
                 prefs = ["MapView", *prefs]  # une vraie carte plutôt qu'une liste de lieux
-            await self._set_layout(blk, prefs, ((self.layout.get("templates") or {}).get(sec.key) or {}).get("home_template"),
+            await self._set_layout(blk, prefs, self.forced(sec.key, "home_template", mode),
                                    f"le bloc d'accueil « {sec.home_title} »")
             if mode == "text":
                 await self._apply(blk, "visibility", self._hide_thumbnail)
             await self.gb.change(blk, [{"intent": "texts", "item": "header.title", "value": sec.home_title}])
-            home_tpl = ((self.layout.get("templates") or {}).get(sec.key) or {}).get("home_template")
+            home_tpl = await self._layout_of(blk)
             count = "6" if sec.key == "photos" else ("5" if home_tpl == "Slideshow" else "3")
             await self._apply(blk, "page_settings", lambda o: count if o.get("detail") == "items.count" else
                               ("Writing date" if o.get("detail") == "items.sort" and sec.key == "articles" else None))
             await self._apply(blk, "colors", self._color_surface)
+            if home_tpl in OVERLAY_TEMPLATES:
+                await self._overlay_text(blk)
             await self._apply(blk, "fonts", self._fonts)
             if self.modern:
                 await self._apply(blk, "style", self._modern_style)
-            print(f"  ✓ bloc « {sec.home_title} »")
+            print(f"  ✓ bloc « {sec.home_title} »" + (f" ({home_tpl})" if home_tpl else ""))
         print(f"  ✓ {added} bloc(s) d'accueil composé(s)")
         self._step("home", t0, blocks=added)
 
@@ -956,6 +1004,11 @@ async def main(payload_path: str, plan_only: bool, reuse_plan: bool, brief: str 
                                                          (payload.get("identity") or {}).get("app_name", ""))
         for n in title_notes:
             print(f"  ✎ Titres — {n}")
+    if os.getenv("ILLUSTRATE", "1") != "0":  # contenus sans photo dans une liste visuelle : sinon case grise
+        logo = (payload.get("visual_identity") or {}).get("logo_url") or (payload.get("identity") or {}).get("logo_url")
+        payload["contents"], img_notes = illustrate(payload.get("contents") or {}, logo)
+        for n in img_notes:
+            print(f"  🖼 Images — {n}")
     print("🎨 Charte fournie par la collecte : " + (json.dumps(style, ensure_ascii=False) if style
           else "aucune -> identité proposée par Gemini"))
 

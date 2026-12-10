@@ -366,6 +366,10 @@ def _with_template(layout: dict[str, Any], payload: dict[str, Any]) -> dict[str,
     merged: dict[str, dict[str, Any]] = {}
     for key, vals in (tpl.get("sections") or {}).items():
         merged[key] = {k: v for k, v in vals.items() if v}
+    # valeurs venues du seul template (pas du JSON) : de simples préférences, que les règles du builder
+    # peuvent écarter (carte toujours visible, pas de grande zone d'image pour des contenus sans image)
+    layout["template_only"] = {k: sorted(set(v) - set((layout.get("templates") or {}).get(k) or {}))
+                               for k, v in merged.items()}
     for key, vals in (layout.get("templates") or {}).items():
         merged.setdefault(key, {}).update(vals)
     layout["templates"] = merged
