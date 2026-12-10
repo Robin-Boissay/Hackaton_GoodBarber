@@ -152,6 +152,21 @@ async def run_summary(run_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="exécution inconnue") from None
 
 
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+
+
+@app.get("/files/{path:path}")
+async def public_file(path: str) -> FileResponse:
+    """Images copiées localement (photos Instagram/Facebook…), référencées dans le JSON GoodBarber.
+    Lecture seule, limitée aux images du dossier output/."""
+    from src.config import OUTPUT_DIR
+    base = OUTPUT_DIR.resolve()
+    target = (base / path).resolve()
+    if base not in target.parents or target.suffix.lower() not in IMAGE_SUFFIXES or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target)
+
+
 @app.get("/api/runs/{run_id}/files/{path:path}")
 async def run_file(run_id: str, path: str) -> FileResponse:
     """Fichiers d'une exécution (lecture seule, sans sortir de son dossier)."""

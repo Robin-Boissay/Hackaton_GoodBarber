@@ -5,18 +5,15 @@ Règles :
   sans mesure (site protégé par une vérification anti-robot), la palette rapide est conservée ;
 - les publications Instagram/Facebook deviennent des actualités, en tête, avec leur image ;
 - les visuels sélectionnés remplacent la galerie rapide ; les images des CDN sociaux, dont les URLs
-  expirent, sont intégrées en data URI depuis la copie locale.
+  expirent, sont référencées par l'adresse de leur copie locale, servie par l'API (route /files/).
 """
 
 from __future__ import annotations
 
-import base64
-import io
 import re
 import unicodedata
 from pathlib import Path
 
-from PIL import Image
 
 from src.models.blueprint import AppBlueprint, AppSection, ContentItem, Provenance
 from src.models.collected import CollectedBundle, CollectedSource
@@ -28,6 +25,7 @@ PHONE = re.compile(r"(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}")
 
 
 # ------------------------------------------------------------------ couleurs
+from src.config import OUTPUT_DIR, PUBLIC_BASE_URL  # noqa: E402
 from src.utils.colors import contrast, distance, luminance  # noqa: E402
 from src.utils.colors import vivid as _vivid  # noqa: E402
 
@@ -59,18 +57,23 @@ def _similar(a: str, b: str) -> bool:
 
 
 # ------------------------------------------------------------------ images
+def local_url(path: Path) -> str | None:
+    """Adresse publique d'un fichier du dossier output/ (servi par la route /files/ de l'API)."""
+    try:
+        rel = path.resolve().relative_to(OUTPUT_DIR.resolve())
+    except ValueError:
+        return None
+    return f"{PUBLIC_BASE_URL}/files/{rel.as_posix()}"
+
+
 def image_ref(img: ImageCandidate, out_dir: Path) -> str:
-    """URL publique stable, sinon data URI depuis la copie locale (CDN sociaux qui expirent)."""
+    """URL publique stable ; pour les CDN sociaux, dont les URLs expirent, l'adresse de la copie locale."""
     if not any(h in img.url for h in EXPIRING) or not img.local_path:
         return img.url
     path = out_dir / img.local_path
     if not path.exists():
         return img.url
-    im = Image.open(path).convert("RGB")
-    im.thumbnail((1200, 1200))
-    buf = io.BytesIO()
-    im.save(buf, "JPEG", quality=82, optimize=True)
-    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    return local_url(path) or img.url
 
 
 def seed_images(bundle: CollectedBundle) -> list[ImageCandidate]:

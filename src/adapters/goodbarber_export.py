@@ -275,8 +275,10 @@ def blueprint_to_goodbarber_payload(
                     )
                 )
 
-    # Galerie photos depuis les images collectées (site + Wikipedia)
-    seen_imgs: set[str] = set()
+    # Galerie photos depuis les images collectées (site + Wikipedia). Les photos des publications Instagram/
+    # Facebook sont déjà dans leur article : on ne les répète pas dans la galerie.
+    seen_imgs: set[str] = {b.image for a in articles[:15] if any(k in a.source_url for k in ("instagram.com", "facebook.com"))
+                           for b in a.blocks if isinstance(b, PhotoBlock)}
     for idx, img_url in enumerate(bundle.images[:12], start=1):
         if img_url and img_url not in seen_imgs and img_url.startswith(("http://", "https://", "data:image/")):
             seen_imgs.add(img_url)

@@ -78,6 +78,12 @@ Interface : `/` tableau de bord (formulaire, progression, aperçu de l'app aux c
 contrat MCP, sources, historique des exécutions dans `output/runs/`) ; `/revue` interface de revue et d'édition
 détaillée (ouvrable sur une exécution : `/revue?run=<id>`).
 
+Images : les photos Instagram/Facebook (adresses qui expirent) sont copiées dans `output/…/media/` et le JSON
+GoodBarber pointe vers leur copie, servie par la route `/files/` du serveur. Pour que GoodBarber puisse les
+télécharger, lancer le serveur avec son adresse publique (tunnel ou hébergement), par exemple :
+`PUBLIC_BASE_URL=https://xxxx.trycloudflare.com .venv/bin/uvicorn src.api:app --port 8000`.
+Sans cela, le contrôle du contrat le signale (images servies par `localhost`).
+
 ## 3. Installation & Configuration
 
 Prérequis : **Python 3.11+** (testé avec Python 3.14).

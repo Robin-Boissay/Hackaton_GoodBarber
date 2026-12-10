@@ -183,6 +183,14 @@ class McpPayload(Strict):
     telemetry: Telemetry
 
 
+def _image_urls(p: McpPayload) -> list[str]:
+    urls = [p.visual_identity.logo_url] if p.visual_identity.logo_url else []
+    for a in p.contents.articles:
+        urls += [b.image for b in a.blocks if isinstance(b, PhotoBlock)]
+    urls += [ph.image for ph in p.contents.photos]
+    return urls
+
+
 def quality_warnings(p: McpPayload) -> list[str]:
     """Points valides au sens du contrat mais à signaler (l'app serait moins convaincante)."""
     w = []
@@ -190,6 +198,10 @@ def quality_warnings(p: McpPayload) -> list[str]:
     for name, items in (("articles", c.articles), ("events", c.events), ("places", c.places), ("photos", c.photos)):
         if not items:
             w.append(f"contents.{name} est vide : la rubrique correspondante sera vide ou absente")
+    local = sorted({u for u in _image_urls(p) if "://localhost" in u or "://127.0.0.1" in u})
+    if local:
+        w.append(f"{len(local)} image(s) servies par ce poste ({local[0].split('/files/')[0]}) : GoodBarber ne pourra "
+                 "pas les télécharger. Définir PUBLIC_BASE_URL avec l'adresse publique du serveur (tunnel, hébergement)")
     for i, a in enumerate(c.articles):
         if not any(isinstance(b, PhotoBlock) for b in a.blocks):
             w.append(f"articles[{i}] « {a.title[:40]} » n'a pas d'image")

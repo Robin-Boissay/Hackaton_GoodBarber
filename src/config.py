@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from dataclasses import dataclass
 from dotenv import load_dotenv
 
@@ -39,6 +40,12 @@ BROWSER_USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebK
                       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 MOBILE_USER_AGENT = ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
                      "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+
+
+# Adresse à laquelle GoodBarber peut télécharger les images copiées localement (route /files/ de l'API).
+# En démo : l'adresse publique du serveur (tunnel ngrok/cloudflared, hébergement…). Par défaut : poste local.
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+OUTPUT_DIR = Path("output")
 
 
 def get_settings() -> Settings:
