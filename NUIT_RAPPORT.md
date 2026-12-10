@@ -1,0 +1,108 @@
+# Rapport de nuit — branche nuit-11-12
+
+**En bref** : les 5 tâches sont faites, testées et commitées (rien n'est poussé). 88 tests verts, sans
+réseau et indépendants du `.env`. 5 reconstructions réelles sur 6 ; l'app de démo 4661763 contient
+Corsica Ferries construite avec le constructeur par défaut (`current_app.txt` = `corsica-ferries-nuit-r1`).
+
+Compteur de reconstructions réelles de l'app 4661763 : 5 / 6
+
+## 1. Fenêtre téléphone — FAIT
+- Commit 9501f57 (avant minuit). Vérifié : 56 tests verts ; captures `nuit-captures/n1-*.png`
+  (popup 440×960, accueil, rubrique, refus de fenêtre).
+
+## 2. ai_app_builder — FAIT (commits 2cbe9f5, 42cd9e9, c13e614)
+- **Réseaux sociaux** : l'export perdait tous les réseaux (YouTube, TikTok, X, LinkedIn…).
+  `identity.social_links` ajouté (champ optionnel du contrat strict, absent si vide → JSON existants
+  inchangés). Ancienne chaîne : TikTok/Threads/WhatsApp en liens sociaux, YouTube/LinkedIn en tuiles.
+- **Titres** (`deployer/titles.py`) : suffixes/préfixes de marque retirés, titres en CAPITALES remis
+  en casse normale (noms propres repris du résumé), sélecteurs d'emoji orphelins retirés, mentions
+  légales / confidentialité / cookies écartées, doublons écartés. `TIDY_TITLES=0` pour désactiver.
+- **Cases grises** : cause principale = le template d'app « contenu » imposait `places → Visual`
+  (grande image vide) et des gabarits visuels même sans images. Ses valeurs sont maintenant des
+  préférences que les règles du builder peuvent écarter (design_overrides reste prioritaire).
+  En plus, `deployer/illustrate.py` donne une photo inutilisée du client aux articles sans photo
+  quand d'autres en ont (jamais le logo). `ILLUSTRATE=0` pour désactiver.
+- **Trouvés en regardant les captures** : texte foncé illisible sur le diaporama d'accueil (→ textes
+  blancs sur les gabarits à texte sur photo) ; onglet « plus » libellé `GBPANELAPP_12` (→ « Plus »).
+- Vérifié : tests (67 verts) + reconstruction n°1 via `POST /api/runs/corsica-ferries-nuit-r1/deploy`
+  (copie de la dernière analyse Corsica Ferries). Captures `nuit-captures/n2-*.png`.
+- Reste : la carte (MapView / Split Enriched) est vide sur les captures sans navigateur visible
+  (tuiles non chargées en headless ?) — à vérifier à l'œil dans l'aperçu réel.
+- Note : `output/` est un lien vers le dossier voisin ; la reconstruction y a créé
+  `output/runs/corsica-ferries-nuit-r1` et mis à jour `current_app.txt` (= app réellement installée).
+
+## 3. Tests — FAIT (commits 142c8e6, 2b365d5)
+- `tests/conftest.py` : chaque test tourne avec `LLM_PROVIDER=none` et des clés d'API vides →
+  `test_goodbarber_export.py` (qui appelait Gemini dès que le `.env` avait une clé) ne dépend plus
+  du `.env`. Vérifié : `pytest -q` **sans** `LLM_PROVIDER` → vert, en ~1 s de moins.
+- `tests/test_deploy.py` (7 tests) : chaîne `_deploy` (builder, legacy, échec), routes deploy /
+  preview / preview/pages, `build_from_run.py` (data URI, rapports), `preview_shots.py` dans Chromium.
+  Tous les fichiers écrits vont dans un dossier temporaire (`RUNS` et `current_app.txt` redirigés).
+- Aussi : `tests/test_titles.py`, `tests/test_illustrate.py`, `tests/test_builder_rules.py`, 2 tests
+  réseaux sociaux. Total : 74 tests verts.
+
+## 4. README — FAIT (commit 3626052)
+- Section « 0. Démarrage rapide » : prérequis (Node.js pour `npx mcp-remote`, Chromium), `.env`
+  (`MCP_SERVER_URL` = app écrasée à chaque envoi, `GEMINI_API_KEY`, `DEPLOYER`, `PUBLIC_BASE_URL`),
+  lancement, parcours dans l'interface (noms de boutons vérifiés), réglages du constructeur, tests.
+  `.env.example` complété (MCP_SERVER_URL, DEPLOYER, TIDY_TITLES, ILLUSTRATE, AI_LABEL, HEADER_USE_LOGO).
+
+## 5. Relecture de l'interface et vitesse — FAIT (commits 42a96b1, e94ab19, bff3a66, 671f439, b89cb69)
+- **Téléphone** : en-tête sur une ligne, plus de défilement horizontal (22 px de trop) — vérifié à
+  390 et 320 px (`nuit-captures/n5-mobile-apres.png`).
+- **Analyse sans site** (essai fictif, serveur hors IA) : la palette proposée était affichée « 5 couleurs
+  extraites » (l'enrichissement relisait les couleurs du monogramme généré) et 3 textes IA étaient
+  listés sous « Ce que nous avons repris ». Corrigé : « Palette thème », « Aucun contenu trouvé en
+  ligne » + « 3 textes de départ rédigés par l'IA ». Étiquette IA rendue lisible (2:1 → 5,6:1).
+- **Messages d'erreur** : échec de création de l'app → cause lisible (données incomplètes, Node absent,
+  connexion GoodBarber refusée, serveur injoignable, IA saturée) au lieu de « voir deploy_mcp.log » ;
+  échec d'analyse → message clair affiché 8 s (au lieu de 2,6 s).
+- **Vitesse** : 40 % du temps = lectures `myapp_get_app` ; gains sûrs faits : contenus par 4 en
+  parallèle (étape ≈ 50 → 28 s), 5 appels refusés supprimés (marges). Envoi total ≈ 180-190 s
+  (les étapes de style restent séquentielles : modifier la même app en parallèle me semble risqué).
+- Reconstructions : n°2 A Muvrella (`output/runs/a-muvrella-nuit-r2`), n°3 Università di Corsica
+  (`output/runs/universita-nuit-r3`, app installée actuellement). Captures `nuit-captures/n5-r*`.
+
+## Après les 5 tâches (même esprit : relecture, cohérence)
+- **Titres dès l'export** (8d7923e) : la page de résultat et le JSON montrent les titres de l'app.
+- **/revue** (6329f8d) : champs qui débordaient sur téléphone ; 404 si `SYNTHESE_RUN.md` manquait.
+- **Chaîne legacy vérifiée** (reconstruction n°4, `DEPLOYER=legacy`, 162 s) : bloc réseaux avec
+  Instagram, Facebook, X, **TikTok** ; tuiles « Chaîne YouTube » et « LinkedIn »
+  (`nuit-captures/n2-legacy-reseaux-tiktok-youtube.png`). Défaut préexistant non corrigé (legacy) :
+  icônes noires sur fond ardoise dans ce bloc, police « Market Pro » refusée.
+- **Cartes vides dans l'aperçu** : ce n'est pas la capture. La page d'aperçu GoodBarber bloque le
+  script Google Maps par sa propre politique de sécurité (CSP, erreur visible dans la console).
+  Rien à faire de notre côté sans contourner leur CSP (exclu).
+
+- **Défaut legacy observé** : après la reconstruction legacy, cartes d'accueil ardoise (#4B5563) avec
+  titres bleu nuit (#262C6C) = illisible. La chaîne legacy ne règle pas `main.color_3/4` de la palette
+  globale et hérite de ceux laissés par les envois précédents. Non corrigé (deviner la sémantique des
+  emplacements coûterait des reconstructions) → voir questions.
+- **App de démo remise au propre** (reconstruction n°5, constructeur par défaut, Corsica Ferries,
+  230 s, 0 refus) : `current_app.txt` = `corsica-ferries-nuit-r1` (copie de ta dernière analyse
+  Corsica Ferries). Captures `nuit-captures/n7-app-installee-*.png`.
+
+## Vitesse : ce qui reste
+Sur un envoi de ≈ 190 s, les 76 lectures d'options et 40 modifications sont des appels séquentiels
+d'≈ 0,8-1 s ; seules 2 lectures étaient redondantes. Pour gagner encore ≈ 40 s, il faudrait styler
+les rubriques / blocs d'accueil en parallèle (cibles différentes de la même app). Pas fait : risque
+de conflits côté GoodBarber la veille de la démo.
+
+## Questions pour Yann
+1. **Cartes vides dans l'aperçu** (CSP de l'aperçu GoodBarber qui bloque Google Maps) : on garde le
+   bloc d'accueil « carte » (vide en démo, correct dans la vraie app) ou on passe les lieux en liste
+   (adresse visible en démo) ? Une ligne à changer : `prefs = ["MapView", *prefs]` dans `step_home`.
+2. **Chaîne legacy** : corriger ses couleurs de cartes (régler `main.color_3/4` de la palette globale) ?
+   Il faudrait 1-2 reconstructions pour vérifier la signification de ces emplacements.
+3. **Réglages par défaut** : `CONTENT_CONCURRENCY=4`, `TIDY_TITLES=1`, `ILLUSTRATE=1` (photo du client
+   donnée aux articles sans photo, ce qui fait qu'une même photo peut revenir). Ça te va pour la démo ?
+4. Les dossiers `output/runs/*-nuit-r*` (copies d'analyses pour les essais) sont dans le dossier
+   `output` partagé : à garder ou supprimer, à toi de voir (je n'ai rien supprimé).
+
+## Comment vérifier rapidement
+```bash
+.venv/bin/python -m pytest -q                       # 88 tests, ~6 s, sans réseau
+git log --oneline 9501f57..nuit-11-12               # les commits de la nuit
+.venv/bin/uvicorn src.api:app --port 8000           # puis ouvrir l'analyse corsica-ferries-nuit-r1
+```
+Captures : `nuit-captures/` (n1 fenêtre téléphone, n2 constructeur, n5 interface, n7 app installée).
