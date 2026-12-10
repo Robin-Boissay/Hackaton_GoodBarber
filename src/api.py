@@ -447,6 +447,25 @@ async def new_preview() -> dict[str, Any]:
     return {"preview": url}
 
 
+@app.get("/api/preview/pages")
+async def preview_pages() -> dict[str, Any]:
+    """Liens d'aperçu frais (1 h) de l'accueil puis de chaque rubrique du menu : [{label, url}].
+
+    Sert la fenêtre « téléphone » de l'interface : la page d'aperçu GoodBarber y est ouverte normalement
+    (fenêtre à part, pas de cadre), et les boutons de rubrique y chargent la page voulue."""
+    proc = await asyncio.create_subprocess_exec(sys.executable, "src/deployer/from_scraping.py", "--preview-pages",
+                                                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    out, _ = await proc.communicate()
+    try:
+        pages = json.loads(out.decode().strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        pages = []
+    pages = [p for p in pages if isinstance(p, dict) and str(p.get("url", "")).startswith("https://")]
+    if not pages:
+        raise HTTPException(status_code=502, detail="aperçu indisponible")
+    return {"pages": pages}
+
+
 @app.get("/api/runs/{run_id}/deploy")
 async def deploy_status(run_id: str) -> dict[str, Any]:
     try:

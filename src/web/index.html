@@ -535,6 +535,11 @@ a{color:var(--gb-slate-2);text-decoration:underline;text-underline-offset:3px}
 .brand-txt{border-left:1px solid var(--line);padding-left:10px}
 
 /* Page de résultat simplifiée */
+.phone-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.phone-nav button{border:1px solid #B9D0E7;background:#fff;color:var(--ink);border-radius:600px;padding:6px 12px;font:600 12.5px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.phone-nav button.on{background:var(--gb-slate-2);border-color:var(--gb-slate-2);color:#fff}
+.phone-msg{margin-top:8px}
+
 .shot-screen{width:100%;max-width:360px;aspect-ratio:402/874;overflow-y:auto;border-radius:44px;box-shadow:var(--shadow-lg);background:#fff;scrollbar-width:none}
 .shot-screen::-webkit-scrollbar{display:none}
 .shot-screen img{display:block;width:100%}
@@ -1404,6 +1409,78 @@ const DEPLOY_STEPS = [[["JSON préparé", "[0/5]"], "Préparation de votre app"]
   [["[2/6]", "[2/4]"], "Rubriques et navigation"], [["[3/6]", "[3/4]"], "Contenus"],
   [["[4/6]", "[5/6]"], "Mise en forme et accueil"], [["Captures"], "Aperçu de votre app"]];
 
+/* ---------- APERÇU INTERACTIF : FENÊTRE AU FORMAT TÉLÉPHONE ----------
+   GoodBarber interdit d'afficher son aperçu dans un cadre ; une fenêtre à part est une navigation
+   normale. La fenêtre est ouverte au moment du clic (sinon le navigateur la bloque), puis on y charge
+   un lien d'aperçu frais ; les boutons de rubrique y chargent la page voulue. */
+const PHONE_W = 440, PHONE_H = 960, LINKS_TTL = 50 * 60 * 1000;
+
+function phoneFeatures() {
+  // à droite de la fenêtre du site si la place le permet, sinon contre le bord droit de l'écran
+  const sx = window.screenX ?? window.screenLeft ?? 0, sy = window.screenY ?? window.screenTop ?? 0;
+  const aw = (screen.availWidth || 1440) + (screen.availLeft || 0);
+  let left = sx + window.outerWidth + 8;
+  if (left + PHONE_W > aw) left = Math.max(screen.availLeft || 0, aw - PHONE_W - 8);
+  const top = Math.max(screen.availTop || 0, sy + 40);
+  return `popup=yes,width=${PHONE_W},height=${PHONE_H},left=${Math.round(left)},top=${Math.round(top)}`;
+}
+
+function phoneMsg(text, isErr) {
+  const m = $("#phoneMsg");
+  if (m) { m.textContent = text || ""; m.classList.toggle("err", !!isErr); }
+}
+
+async function phoneLinks() {
+  if (state.phoneLinks && Date.now() - state.phoneLinksAt < LINKS_TTL) return state.phoneLinks;
+  const r = await api("/api/preview/pages");
+  state.phoneLinks = r.pages; state.phoneLinksAt = Date.now();
+  return state.phoneLinks;
+}
+
+async function openPhoneWindow(index) {
+  let win = state.phoneWin;
+  const reopened = !!win && win.closed;
+  if (!win || win.closed) {
+    win = window.open("", "gbPhone", phoneFeatures());
+    if (!win) {
+      phoneMsg("Votre navigateur a bloqué la fenêtre de l'aperçu. Autorisez les fenêtres pop-up pour ce site, puis réessayez.", true);
+      return;
+    }
+    state.phoneWin = win;
+    try {
+      win.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>Aperçu GoodBarber</title>
+        <body style="margin:0;display:grid;place-items:center;height:100vh;font:15px system-ui;color:#3F4960;background:#F6FBFD">
+        Chargement de votre app GoodBarber…</body>`);
+      win.document.close();
+    } catch (e) { /* fenêtre déjà sur l'aperçu (autre origine) : rien à écrire */ }
+  }
+  phoneMsg("Ouverture de l'aperçu…");
+  try {
+    const links = await phoneLinks();
+    const i = Math.min(index, links.length - 1);
+    win.location.href = links[i].url;
+    win.focus();
+    state.phoneTab = i;
+    phoneMsg(reopened ? "Rubrique ouverte dans une nouvelle fenêtre : vous pouvez fermer la précédente. Dans l'app, la barre d'onglets permet aussi de changer de rubrique."
+                      : "Aperçu ouvert dans une fenêtre à part. Naviguez avec la barre d'onglets de l'app ou les boutons ci-dessus.");
+    renderPhoneNav();
+  } catch (e) {
+    phoneMsg("Aperçu indisponible pour le moment : " + e.message, true);
+  }
+}
+
+function renderPhoneNav() {
+  const nav = $("#phoneNav");
+  if (!nav) return;
+  const links = state.phoneLinks;
+  // l'aperçu GoodBarber isole sa page (Cross-Origin-Opener-Policy) : une fois chargé, le site perd la main
+  // sur la fenêtre (ni réutilisable ni refermable). On garde donc les boutons tant qu'une fenêtre a été ouverte.
+  if (!links || !links.length || !state.phoneWin) { nav.innerHTML = ""; return; }
+  nav.innerHTML = `<span class="hint">Ouvrir une rubrique :</span>` + links.map((l, i) =>
+    `<button type="button" class="${i === state.phoneTab ? "on" : ""}" data-phone="${i}">${esc(l.label)}</button>`).join("");
+  $$("[data-phone]").forEach(btn => btn.onclick = () => openPhoneWindow(+btn.dataset.phone));
+}
+
 async function renderDeploy(start) {
   const box = $("#deployBox"), shots = $("#gbShots"), id = state.runId;
   if (!box || !id) return;
@@ -1428,9 +1505,10 @@ async function renderDeploy(start) {
     ${steps}
     ${d.state === "error" ? `<p class="err">La création n'a pas abouti. Réessayez dans un instant.</p>` : ""}
     <div class="dactions">
-      ${done ? `<button class="btn coral big" id="previewBtn" type="button">Ouvrir l'aperçu interactif</button>` : ""}
+      ${done ? `<button class="btn coral big" id="previewBtn" type="button">Tester l'app (fenêtre téléphone)</button>` : ""}
       <button class="btn ${done ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : "Créer mon app GoodBarber"}</button>
-    </div>`;
+    </div>
+    ${done ? `<div class="phone-nav" id="phoneNav"></div><p class="hint phone-msg" id="phoneMsg"></p>` : ""}`;
   // captures du vrai rendu GoodBarber : un onglet par rubrique (ancien format : liste de fichiers = accueil)
   const groups = (d.shots || []).map(g => typeof g === "string" ? {label: "Accueil", files: [g]} : g)
     .reduce((acc, g) => { const last = acc[acc.length - 1]; if (last && last.label === g.label) last.files.push(...g.files); else acc.push({...g}); return acc; }, []);
@@ -1443,14 +1521,12 @@ async function renderDeploy(start) {
   } else {
     shots.innerHTML = `<div class="shot-empty">${busy ? '<span class="spin"></span><p>Création de votre app…</p>' : "<p>L'aperçu de votre app GoodBarber apparaîtra ici.</p>"}</div>`;
   }
-  $("#deployBtn").onclick = () => { if (!done || confirm("Recréer l'app à partir de cette analyse ?")) renderDeploy(true); };
-  const pb = $("#previewBtn");
-  if (pb) pb.onclick = async () => {
-    pb.disabled = true; pb.textContent = "Ouverture…";
-    try { const p = await api("/api/preview", {method: "POST"}); window.open(p.preview, "_blank", "noopener"); }
-    catch (e) { toast("Aperçu indisponible : " + e.message); }
-    pb.disabled = false; pb.textContent = "Ouvrir l'aperçu interactif";
+  $("#deployBtn").onclick = () => {
+    if (!done || confirm("Recréer l'app à partir de cette analyse ?")) { state.phoneLinks = null; renderDeploy(true); }
   };
+  const pb = $("#previewBtn");
+  if (pb) pb.onclick = () => openPhoneWindow(0);
+  if (done) renderPhoneNav();
   clearTimeout(state.deployTimer);
   if (busy || waiting) state.deployTimer = setTimeout(() => renderDeploy(), 2000);
 }
