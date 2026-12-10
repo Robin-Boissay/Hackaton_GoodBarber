@@ -76,6 +76,7 @@ class ExtractedPage(BaseModel):
     image_titles: dict[str, str] = Field(default_factory=dict)  # visuel → titre (légende, texte alternatif)
     emails: list[str] = Field(default_factory=list)
     phones: list[str] = Field(default_factory=list)
+    addresses: list[str] = Field(default_factory=list)  # adresses postales publiées par le site
     social_links: dict[str, str] = Field(default_factory=dict)
     rss_feeds: list[str] = Field(default_factory=list)
     stylesheet_urls: list[str] = Field(default_factory=list)

@@ -48,3 +48,26 @@ def test_svg_logo_colours():
            '<path style="fill:#001a70" d=""/><path fill="#fff" d=""/><path fill="#000000" d=""/></svg>')
     assert svg_colors(svg) == ["#FF5E11", "#001A70"]
     assert svg_colors(b"\x89PNG...") == []
+
+
+def test_generic_names_and_addresses():
+    from src.utils.matching import find_addresses, is_generic_name, same_place
+    assert is_generic_name("La trattoria") and is_generic_name("Le Bistrot")
+    assert not is_generic_name("A Muvrella Randonnées") and not is_generic_name("EDF")
+    # données embarquées d'un site Nuxt (wie.sh)
+    assert find_addresses('"0495540248","6 Cr Paoli, 20250 Corte",["Reactive"') == ["6 Cr Paoli, 20250 Corte"]
+    assert find_addresses("12 RUE DE LA REPUBLIQUE 71300 MONTCEAU-LES-MINES Site web") == \
+        ["12 RUE DE LA REPUBLIQUE, 71300 MONTCEAU-LES-MINES"]
+    assert same_place("6 Cr Paoli, 20250 Corte", "12 RUE DE LA REPUBLIQUE 71300 MONTCEAU") is False
+    assert same_place("6 Cr Paoli, 20250 Corte", "6 COURS PAOLI 20250 CORTE") is True
+
+
+def test_embedded_contacts_on_javascript_site():
+    from src.collectors.web_extractor import parse_html_page
+    html = ('<html><head><title>La Trattoria</title></head><body><div id="app"></div><script type="application/json">'
+            '["la-trattoria","https://www.instagram.com/la_trattoria_corte/","latrattoriacorte@orange.fr",'
+            '"0495540248","6 Cr Paoli, 20250 Corte"]</script></body></html>')
+    p = parse_html_page("https://wie.sh/la-trattoria/", html)
+    assert p.addresses == ["6 Cr Paoli, 20250 Corte"]
+    assert p.emails == ["latrattoriacorte@orange.fr"] and p.phones == ["0495540248"]
+    assert p.social_links["instagram"].startswith("https://www.instagram.com/la_trattoria_corte")

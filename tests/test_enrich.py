@@ -151,3 +151,23 @@ def test_goodbarber_like_site(tmp_path: Path) -> None:
                             "text_color": "#111111", "provenance": {"origin": "collected", "source_urls": ["https://x"]}}})
     apply_enrichment(bp, CollectedBundle(query_label="GoodBarber"), EnrichmentResult(out_dir=str(tmp_path), design=d))
     assert (bp.visual_identity.primary_color, bp.visual_identity.secondary_color) == ("#FE6C75", "#1C2A39")
+
+
+def test_pastel_button_gives_way_to_readable_brand_colour(tmp_path: Path) -> None:
+    """La Trattoria (wie.sh) : un bouton rose pâle et un bouton bordeaux, même poids → bordeaux."""
+    from src.enrich.visual import summarize
+    from src.models.blueprint import AppBlueprint
+    raw = {"header_bg": "rgb(255, 255, 255)", "heading_color": "rgb(44, 31, 26)", "body_bg": "rgb(249, 249, 249)",
+           "text_color": "rgb(67, 63, 83)", "heading_font": "Cormorant Garamond", "body_font": "Poppins",
+           "accents": [], "links": [],
+           "buttons": [{"bg": "rgb(248, 216, 201)", "color": "#7a1c1c", "border": "", "borderw": 0, "radius": "8px"},
+                       {"bg": "rgb(122, 28, 28)", "color": "#fff", "border": "", "borderw": 0, "radius": "8px"}]}
+    d = summarize(raw, "https://wie.sh/la-trattoria/")
+    bp = AppBlueprint.model_validate({
+        "app_name": "La trattoria", "entity_type": "entreprise", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#F8D8C9", "secondary_color": "#7A1C1C", "background_color": "#FFFFFF",
+                            "text_color": "#111111", "provenance": {"origin": "collected", "source_urls": ["https://x"]}}})
+    apply_enrichment(bp, CollectedBundle(query_label="La trattoria"), EnrichmentResult(out_dir=str(tmp_path), design=d))
+    assert bp.visual_identity.primary_color == "#7A1C1C"
+    assert bp.visual_identity.secondary_color != "#7A1C1C"

@@ -9,6 +9,7 @@ Exemples réels évités :
 from __future__ import annotations
 
 import re
+from itertools import takewhile
 import unicodedata
 
 STOP = {
@@ -66,3 +67,61 @@ def decode_cfemail(hexstr: str) -> str:
         return "".join(chr(int(hexstr[i:i + 2], 16) ^ key) for i in range(2, len(hexstr), 2))
     except ValueError:
         return ""
+
+
+# Adresse postale française : « 6 Cr Paoli, 20250 Corte », « 12 rue de la République 71300 Montceau-les-Mines »
+FR_ADDRESS = re.compile(
+    r"\b(\d{1,4}(?:\s?(?:bis|ter|b))?,?\s+[A-Za-zÀ-ÿ'’][A-Za-zÀ-ÿ0-9'’. -]{2,60}?),?\s+((?:0[1-9]|[1-8]\d|9[0-8]|2[AB])\d{3})"
+    r"\s+([A-ZÀ-Ýa-zà-ÿ][A-Za-zÀ-ÿ'’ -]{1,40}[A-Za-zÀ-ÿ])\b"
+)
+POSTCODE = re.compile(r"\b((?:0[1-9]|[1-8]\d|9[0-8])\d{3})\b")
+
+# Mots qui désignent un TYPE de commerce : un nom fait seulement de ces mots (« La Trattoria », « Le Café ») est
+# porté par des centaines d'établissements. Il faut alors un indice de lieu pour reconnaître le bon.
+GENERIC_BUSINESS_WORDS = {
+    "restaurant", "trattoria", "pizzeria", "brasserie", "bistrot", "bistro", "cafe", "bar", "creperie", "auberge",
+    "hotel", "boulangerie", "patisserie", "boucherie", "charcuterie", "epicerie", "fromagerie", "traiteur", "cave",
+    "pharmacie", "garage", "salon", "coiffure", "coiffeur", "institut", "beaute", "spa", "fleuriste", "librairie",
+    "boutique", "atelier", "cabinet", "camping", "gite", "chambre", "hote", "taverne", "osteria", "cantina",
+    "snack", "kebab", "sushi", "burger", "grill", "comptoir", "marche", "pressing", "taxi", "ecole", "club",
+    "plage", "paillote", "glacier", "tabac", "presse", "opticien", "immobilier", "agence", "residence",
+}
+
+
+def is_generic_name(name: str | None) -> bool:
+    """« La trattoria », « Le Bistrot », « Pizzeria » : nom de catégorie plutôt que nom propre."""
+    t = tokens(name)
+    return bool(t) and t <= GENERIC_BUSINESS_WORDS
+
+
+def find_addresses(text: str | None, limit: int = 3) -> list[str]:
+    """Adresses postales françaises complètes (numéro, voie, code postal, commune) trouvées dans un texte."""
+    out: list[str] = []
+    for m in FR_ADDRESS.finditer(text or ""):
+        street, cp, city = (" ".join(g.split()) for g in m.groups())
+        words = city.split()  # « MONTCEAU-LES-MINES Site » : la commune s'arrête quand la casse change
+        upper = words[0].isupper()
+        city = " ".join([words[0], *[w for w in takewhile(
+            lambda w: w.isupper() == upper and (upper or w[:1].isupper() or w in ("de", "la", "sur", "en", "les")),
+            words[1:3])]])
+        if re.search(r"\d{5}", street) or len(street.split()) > 9:
+            continue
+        addr = f"{street}, {cp} {city}"
+        if addr not in out:
+            out.append(addr)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def postcode_of(text: str | None) -> str | None:
+    m = POSTCODE.search(text or "")
+    return m.group(1) if m else None
+
+
+def same_place(addr_a: str | None, addr_b: str | None) -> bool | None:
+    """Même département (2 premiers chiffres du code postal) ? None si l'un des deux n'a pas de code postal."""
+    a, b = postcode_of(addr_a), postcode_of(addr_b)
+    if not a or not b:
+        return None
+    return a[:2] == b[:2]

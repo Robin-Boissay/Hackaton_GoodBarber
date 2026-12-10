@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from typing import Any, Coroutine, TypeVar
 from urllib.parse import urlparse
 
@@ -23,7 +24,9 @@ from src.config import BROWSER_USER_AGENT, Settings
 from src.models.collected import CollectedBundle, CollectedSource
 from src.models.input import InputQuery
 from src.utils.cache import TTLCache
-from src.utils.matching import mentions_entity, same_entity
+from src.utils.matching import (
+    GENERIC_BUSINESS_WORDS, is_generic_name, mentions_entity, postcode_of, same_entity, same_place, tokens,
+)
 
 T = TypeVar("T")
 PER_SOURCE_TIMEOUT_SEC = 4.5
@@ -101,6 +104,19 @@ def _reject_homonym(res: tuple, name: str, label_key: str) -> tuple:
     if same_entity(name, label):
         return res
     return None, src.model_copy(update={"status": "skipped", "error": f"homonyme écarté : {label}"})
+
+
+def _skip(res: tuple, reason: str) -> tuple:
+    rec, src = res
+    if rec is None or src is None:
+        return res
+    return None, src.model_copy(update={"status": "skipped", "error": reason})
+
+
+def _city_of(address: str | None) -> str | None:
+    """« 6 Cr Paoli, 20250 Corte » → « Corte »."""
+    m = re.search(r"\b\d{5}\s+(.+)$", address or "")
+    return m.group(1).replace("Cedex", "").strip() if m else None
 
 
 def _protect_sole_trader(rec) -> None:
@@ -195,6 +211,10 @@ async def collect_all_sources(
         wiki_res = _reject_homonym(wiki_res, entity_name, "title")
         wikidata_res = _reject_homonym(wikidata_res, entity_name, "label")
         adresse_res = _reject_homonym(adresse_res, entity_name, "label")  # géocodage du nom, pas d'une adresse
+        generic = is_generic_name(entity_name)
+        if generic:  # « La trattoria » : Wikipédia décrit la catégorie (« Trattoria »), pas l'établissement
+            wiki_res = _skip(wiki_res, "nom générique : l'article décrit la catégorie, pas l'établissement")
+            wikidata_res = _skip(wikidata_res, "nom générique : l'entité décrit la catégorie, pas l'établissement")
         gnews_items_raw, gnews_src_raw = gnews_res
         gnews_kept = [it for it in gnews_items_raw if mentions_entity(entity_name, f"{it.title} {it.summary}")]
         if gnews_items_raw and len(gnews_kept) < len(gnews_items_raw) and gnews_src_raw is not None:
@@ -273,6 +293,62 @@ async def collect_all_sources(
                 break
         if not matched_by_siret and sirene_res[0] is not None:
             sirene_res = _reject_homonym(sirene_res, entity_name, "nom_complet")
+
+        # Lieu publié par le site (ou donné dans la description) : écarte les homonymes situés ailleurs.
+        # Pour un nom générique (« La trattoria »), une fiche sans lien avec ce lieu est écartée d'office.
+        site_addresses = _dedup([a for pages, _, _, _ in crawl_results for p in pages for a in p.addresses])
+        place_ref = site_addresses[0] if site_addresses else (query.description or "")
+        place_cp = postcode_of(place_ref)
+        city = _city_of(site_addresses[0]) if site_addresses else None
+        place_words = (tokens(city) if city else tokens(query.description) - GENERIC_BUSINESS_WORDS) - tokens(entity_name)
+
+        def place_ok(addr: str | None) -> bool:
+            sp = same_place(place_ref, addr)
+            if sp is not None:
+                return sp
+            return not generic or bool(place_words & tokens(addr))
+
+        if not matched_by_siret and sirene_res[0] is not None:
+            sd = sirene_res[0].structured_data
+            where = " ".join(filter(None, [str(sd.get("adresse") or ""), str(sd.get("code_postal") or ""),
+                                           str(sd.get("commune") or "")]))
+            if not place_ok(where):
+                sirene_res = _skip(sirene_res, f"homonyme écarté (autre lieu) : {sd.get('nom_complet')}, {where}")
+        if not matched_by_siret and sirene_res[0] is None and place_cp:
+            cand = await _with_timeout(
+                fetch_sirene_company(search_terms, client, cache=ttl_cache, code_postal=place_cp), empty_od)
+            if cand[0] is not None:
+                sd = cand[0].structured_data
+                if same_entity(entity_name, " ".join([sd.get("nom_complet") or "", *sd.get("enseignes", [])])):
+                    sd["identifie_par"] = f"nom + code postal {place_cp} publié sur le site"
+                    sirene_res = cand
+        def keep_if_here(res: tuple) -> tuple:
+            rec = res[0] if res else None
+            if rec is None:
+                return res
+            label_ = str(rec.structured_data.get("label") or rec.structured_data.get("display_name") or "")
+            return res if place_ok(label_) else _skip(res, f"homonyme écarté (autre lieu) : {label_[:80]}")
+
+        adresse_res, osm_res = keep_if_here(adresse_res), keep_if_here(osm_res)
+        # Adresse publiée par le site : géocodée (API Adresse), c'est elle qui place l'établissement sur la carte
+        if site_addresses and adresse_res[0] is None:
+            geo = await _with_timeout(fetch_api_adresse_fr(site_addresses[0], client, cache=ttl_cache), empty_od)
+            if geo[0] is not None and same_place(site_addresses[0], str(geo[0].structured_data.get("label") or "")):
+                adresse_res = geo
+
+        # Presse : pour un nom générique, seuls les articles qui citent aussi le lieu parlent de l'établissement
+        if generic:
+            items, src = gnews_res
+            if city and not any(place_words & tokens(f"{it.title} {it.summary}") for it in items):
+                items, src = await _with_timeout(
+                    fetch_google_news_rss(f'"{entity_name}" {city}', client, lang=query.language, max_items=5,
+                                          cache=ttl_cache), (items, src))
+            kept = [it for it in items if mentions_entity(entity_name, f"{it.title} {it.summary}")
+                    and place_words & tokens(f"{it.title} {it.summary}")]
+            if src is not None and len(kept) < len(items):
+                src = src.model_copy(update={"snippet": f"{len(kept)}/{len(items)} articles citent l'établissement "
+                                                        f"et son lieu ; les autres (homonymes) sont écartés"})
+            gnews_res = (kept, src)
         _protect_sole_trader(sirene_res[0])
 
         # Vérifier si une chaîne YouTube a été détectée (Wikidata ou site web) pour charger son flux RSS gratuit
@@ -381,7 +457,7 @@ async def collect_all_sources(
 
     bundle.contact_emails = _dedup(all_emails)
     bundle.contact_phones = _dedup(all_phones)
-    bundle.addresses = _dedup(bundle.addresses)
+    bundle.addresses = _dedup([a for p in bundle.pages for a in p.addresses] + bundle.addresses)
     if query.logo_url and query.logo_url.strip().startswith(("http://", "https://")):
         all_logos.insert(0, query.logo_url.strip())
     bundle.logo_candidates = _dedup(all_logos)

@@ -112,7 +112,10 @@ def facebook(b: Browser, url: str) -> SocialProfile:
             lines = [l.strip() for l in body[i + 5:i + 700].split("\n") if l.strip()]
             stop = next((k for k, l in enumerate(lines) if l in ("Photos", "Toutes les photos", "Confidentialité")),
                         len(lines))
-            prof.details = lines[:stop][:8]
+            # infos qui changent selon l'heure ou propres à Facebook : sans intérêt figées dans l'app
+            volatile = re.compile(r"^(actuellement (ouvert|fermé)|ouvert maintenant|fermé( maintenant)?|"
+                                  r"ouvre (à|bientôt)|ferme (à|bientôt)|page\s*·)", re.I)
+            prof.details = [l for l in lines[:stop] if not volatile.match(l)][:8]
             prof.bio = prof.details[0] if prof.details else None
         for p in page.evaluate(FB_POSTS_JS)[:MAX_POSTS]:
             text = re.sub(r"…?\s*En voir plus$", "", p["text"].strip()).strip()

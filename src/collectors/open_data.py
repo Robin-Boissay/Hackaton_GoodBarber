@@ -26,11 +26,15 @@ async def fetch_sirene_company(
     client: httpx.AsyncClient,
     *,
     cache: TTLCache | None = None,
+    code_postal: str | None = None,
 ) -> tuple[OpenDataRecord | None, CollectedSource]:
-    """Interroge l'API officielle Recherche d'entreprises (data.gouv.fr / DINUM, 7 req/s)."""
+    """Interroge l'API officielle Recherche d'entreprises (data.gouv.fr / DINUM, 7 req/s).
+    code_postal : restreint aux entreprises ayant un établissement à ce code postal (noms courants)."""
     url = f"https://recherche-entreprises.api.gouv.fr/search?q={quote(query)}&page=1&per_page=1"
+    if code_postal:
+        url += f"&code_postal={code_postal}"
     if cache is not None:
-        cached = cache.get("sirene", query)
+        cached = cache.get("sirene", f"{query}|{code_postal or ''}")
         if cached is not None:
             rec = OpenDataRecord(**cached)
             return rec, CollectedSource(
@@ -75,7 +79,7 @@ async def fetch_sirene_company(
             structured_data=structured,
         )
         if cache is not None:
-            cache.set("sirene", query, record.model_dump(), ttl_seconds=CACHE_TTL_24H)
+            cache.set("sirene", f"{query}|{code_postal or ''}", record.model_dump(), ttl_seconds=CACHE_TTL_24H)
         return record, CollectedSource(
             url=url,
             category="open_data_sirene",

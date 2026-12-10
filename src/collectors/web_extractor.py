@@ -14,7 +14,7 @@ from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
 
-from src.utils.matching import decode_cfemail, sirens_in_text
+from src.utils.matching import decode_cfemail, find_addresses, sirens_in_text
 from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)  # flux RSS lus avec html.parser
@@ -353,6 +353,50 @@ def parse_html_page(url: str, html: str) -> ExtractedPage:
     for phone in PHONE_RE.findall(full_text):
         phones.add(_clean_text(phone))
 
+    # Adresses : JSON-LD (LocalBusiness, Restaurant…), puis texte visible
+    addresses: list[str] = []
+    for item in json_ld_items:
+        raw_addr = item.get("address")
+        if isinstance(raw_addr, list) and raw_addr:
+            raw_addr = raw_addr[0]
+        if isinstance(raw_addr, dict):
+            parts = [raw_addr.get("streetAddress"), " ".join(filter(None, [str(raw_addr.get("postalCode") or ""),
+                                                                          str(raw_addr.get("addressLocality") or "")]))]
+            a = ", ".join(str(p).strip() for p in parts if p and str(p).strip())
+            if a and a not in addresses:
+                addresses.append(a)
+        elif isinstance(raw_addr, str) and raw_addr.strip() and raw_addr.strip() not in addresses:
+            addresses.append(raw_addr.strip())
+    for a in find_addresses(full_text):
+        if a not in addresses:
+            addresses.append(a)
+
+    # Sites construits en JavaScript (Nuxt, Next, Wix…) : le texte visible est vide, mais les fiches
+    # (adresse, téléphone, e-mail, réseaux) sont dans les données embarquées de la page.
+    embedded = " ".join(
+        s.string or "" for s in BeautifulSoup(html, "html.parser").find_all("script")
+        if (s.get("type") or "").lower() in ("", "application/json", "text/javascript") and s.string
+        and len(s.string) < 400_000
+    )
+    if embedded:
+        for a in find_addresses(embedded.replace('","', '" , "')):
+            if a not in addresses:
+                addresses.append(a)
+        for mail in EMAIL_RE.findall(embedded):
+            ml = mail.lower()
+            if (not ml.endswith((".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif", ".js", ".css"))
+                    and not any(k in ml for k in ("sentry", "example.", "@2x", "wixpress", "domain.com"))):
+                emails.add(ml)
+        if not phones:
+            for phone in PHONE_RE.findall(embedded)[:3]:
+                phones.add(_clean_text(phone))
+        for link in re.findall(r"https?:(?:\\u002F|/){2}[^\s\"'<>]+", embedded):
+            link = link.replace("\\u002F", "/")
+            platform = _detect_social_platform(link)
+            if platform and platform not in social_links and not any(
+                    k in link for k in ("/sharer", "/share", "/intent", "/plugins", "/dialog", "/embed")):
+                social_links[platform] = link.rstrip("/\\")
+
     # Prioriser les liens internes utiles
     def _link_score(link_url: str) -> int:
         # chemins encodés (« pr%C3%A9sentation ») : on décode et on retire les accents avant de comparer
@@ -382,6 +426,7 @@ def parse_html_page(url: str, html: str) -> ExtractedPage:
         images=images[:15],
         emails=sorted(emails)[:5],
         phones=sorted(phones)[:5],
+        addresses=addresses[:3],
         legal_ids=sirens_in_text(full_text),
         social_links=social_links,
         rss_feeds=rss_feeds[:3],

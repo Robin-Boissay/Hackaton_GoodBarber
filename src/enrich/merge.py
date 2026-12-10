@@ -98,7 +98,16 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         vivid = [c for c in d.colors if _vivid(c.hex)]
         # une couleur vue sur l'en-tête ou les boutons porte la marque ; vue seulement sur les titres ou
         # les liens, elle ne remplace pas la couleur du logo (ex. titres ambrés vs logo orange)
-        strong = [c.hex for c in vivid if c.role in ("header", "button") or c.weight >= 4]
+        strong_s = [c for c in vivid if c.role in ("header", "button") or c.weight >= 4]
+        # Une teinte pastel (illisible en fond de barre avec texte blanc) cède la place à une couleur lisible
+        # au moins à moitié aussi présente. Ex. La Trattoria : bouton rose pâle #F8D8C9 vs bouton bordeaux #7A1C1C.
+        if strong_s and contrast(strong_s[0].hex, "#FFFFFF") < 2:
+            readable = next((c for c in strong_s[1:] if contrast(c.hex, "#FFFFFF") >= 3
+                             and c.weight >= strong_s[0].weight / 2), None)
+            if readable:
+                strong_s.remove(readable)
+                strong_s.insert(0, readable)
+        strong = [c.hex for c in strong_s]
         before = vi.primary_color
         if strong:
             vi.primary_color = strong[0].upper()
