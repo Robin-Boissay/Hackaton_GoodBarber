@@ -236,3 +236,14 @@ def test_deploy_failure_reason_is_readable(tmp_path: Path, out: str, err: str, e
     (tmp_path / "deploy.log").write_text(out, encoding="utf-8")
     (tmp_path / "deploy_mcp.log").write_text(err, encoding="utf-8")
     assert expected in api_mod._deploy_failure_reason(tmp_path)
+
+
+def test_analysis_failure_message_is_readable(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def boom(*_a, **_kw):
+        raise RuntimeError("Client error '403 Forbidden' for url 'https://x'\nTraceback…")
+
+    monkeypatch.setattr(api_mod, "_start", boom)
+    r = TestClient(api_mod.app).post("/api/runs", json={"name": "X"})
+    assert r.status_code == 500
+    detail = r.json()["detail"]
+    assert detail.startswith("L'analyse n'a pas pu aboutir (Client error '403 Forbidden'") and "Traceback" not in detail

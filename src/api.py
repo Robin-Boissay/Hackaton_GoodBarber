@@ -308,7 +308,9 @@ async def start_run(
     try:
         run_id = await _start(query, enrich, social, confirmed=confirmed)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        detail = str(exc).strip().splitlines()[0][:200] if str(exc).strip() else type(exc).__name__
+        raise HTTPException(status_code=500, detail=f"L'analyse n'a pas pu aboutir ({detail}). Vérifiez le nom ou "
+                                                    "ajoutez l'adresse du site, puis réessayez.") from exc
     return runs.summarize(run_id)
 
 

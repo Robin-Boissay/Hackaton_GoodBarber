@@ -857,12 +857,12 @@ let state = {
   browserAvailable: true,
 };
 
-function toast(msg) {
+function toast(msg, ms = 2600) {
   const el = $("#toast");
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove("show"), 2600);
+  el._t = setTimeout(() => el.classList.remove("show"), ms);
 }
 
 function showView(id) {
@@ -1337,7 +1337,7 @@ async function launchGeneration(query, confirmedNote) {
     loadHistory();
   } catch (err) {
     clearInterval(state.loadTimer);
-    toast("Erreur : " + err.message);
+    toast(err.message || "L'analyse n'a pas pu aboutir. Réessayez dans un instant.", 8000);  // assez long pour être lu
     showView("home");
   }
 }
