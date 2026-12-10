@@ -160,6 +160,14 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
     if real_logo:
         vi.logo_url = result.logo_candidates[0]
         changes.append("logo repris de l'en-tête du site (au lieu du favicon ou d'un monogramme)")
+    elif weak_logo:
+        social_avatar = next(
+            (prof.avatar for prof in result.social if prof.avatar and prof.avatar.startswith(("http://", "https://"))),
+            None,
+        )
+        if social_avatar:
+            vi.logo_url = social_avatar
+            changes.append("logo repris de la photo de profil Instagram/Facebook (commerce sans site web)")
 
     if d is None and result.logo_colors and (real_logo or not (_vivid(vi.secondary_color)
                                                                and distance(vi.secondary_color, vi.primary_color) > 0.3)):

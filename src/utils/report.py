@@ -59,6 +59,24 @@ def render_markdown_report(blueprint: AppBlueprint) -> str:
     for url in m.sources_failed[:10]:
         lines.append(f"- [ÉCHEC] {url}")
 
+    if blueprint.verification is not None:
+        v = blueprint.verification
+        lines.extend(["", "## 4 bis. Audit & Vérification de pertinence (Gemini)"])
+        if v.ran:
+            score_str = f"`{v.relevance_score}/100`" if v.relevance_score is not None else "n/a"
+            lines.append(f"- **Score de pertinence :** {score_str}")
+            lines.append(f"- **Synthèse :** {v.summary}")
+            if v.actions:
+                lines.append(f"- **Ajustements & filtrages appliqués ({len(v.actions)}) :**")
+                for act in v.actions:
+                    lines.append(f"  - `[{act.action}]` ({act.target}) **{act.item_label}** — {act.reason}")
+            else:
+                lines.append("- **Ajustements :** Aucun élément hors-sujet détecté.")
+            for w in v.warnings:
+                lines.append(f"- ⚠️ {w}")
+        else:
+            lines.append(f"- *{v.summary or 'Vérification IA non exécutée.'}*")
+
     lines.extend(
         [
             "",

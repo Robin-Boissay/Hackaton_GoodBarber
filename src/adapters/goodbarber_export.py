@@ -98,13 +98,33 @@ def _title_from_url(url: str) -> str | None:
     return text[:1].upper() + text[1:]
 
 
+VALID_GB_SECTORS: tuple[SectorType, ...] = (
+    "collectivite_tourisme",
+    "restaurant",
+    "ecommerce",
+    "association",
+    "media",
+    "other_content",
+)
+
+
 def _infer_goodbarber_sector(blueprint: AppBlueprint, bundle: CollectedBundle) -> SectorType:
-    # 1. code NAF de la fiche SIRENE (le plus fiable)
+    # 0. Si le vérificateur Gemini a validé explicitement un secteur, on lui fait confiance en priorité
+    if (
+        blueprint.verification
+        and blueprint.verification.ran
+        and blueprint.suggested_sector in VALID_GB_SECTORS
+    ):
+        return blueprint.suggested_sector  # type: ignore[return-value]
+    # 1. code NAF de la fiche SIRENE (très fiable pour les entreprises françaises)
     for rec in bundle.open_data:
         naf = str(rec.structured_data.get("activite_principale") or "") if rec.category == "open_data_sirene" else ""
         for prefixes, sector in NAF_SECTOR:
             if naf.startswith(prefixes):
                 return sector
+    # 2. Secteur proposé par le collecteur Gemini
+    if blueprint.suggested_sector in VALID_GB_SECTORS:
+        return blueprint.suggested_sector  # type: ignore[return-value]
     sector = _infer_sector_from_words(blueprint, bundle)
     if sector == "other_content":
         blob = " ".join([blueprint.activity_summary, blueprint.tagline, *(p.meta_description for p in bundle.pages[:3])]).lower()
@@ -229,6 +249,9 @@ def blueprint_to_goodbarber_payload(
             for item in sec.items:
                 loc = item.location or {}
                 starts = _normalize_iso_date(item.date_iso)
+                ends = _normalize_iso_date(item.end_date_iso) if item.end_date_iso else starts
+                if datetime.fromisoformat(ends) < datetime.fromisoformat(starts):
+                    ends = starts
                 ev_lat = loc.get("lat") if isinstance(loc.get("lat"), (int, float)) else (bundle.coordinates or {}).get("lat")
                 ev_addr = str(loc.get("address")) if loc.get("address") else blueprint.contact.get("address")
                 if ev_lat is None or not ev_addr:
@@ -240,7 +263,7 @@ def blueprint_to_goodbarber_payload(
                         title=item.title[:250],
                         summary=(item.summary or item.body[:180]).replace("\n", " ").strip(),
                         starts_at=starts,
-                        ends_at=starts,
+                        ends_at=ends,
                         all_day=False,
                         address=str(loc.get("address")) if loc.get("address") else blueprint.contact.get("address"),
                         latitude=float(loc["lat"]) if isinstance(loc.get("lat"), (int, float)) else (bundle.coordinates["lat"] if bundle.coordinates else None),
@@ -320,6 +343,8 @@ def blueprint_to_goodbarber_payload(
     }
     if "4_enrichment" in step_durs:
         timings["enrichment"] = step_durs["4_enrichment"]
+    if "5_verify_relevance" in step_durs:
+        timings["verification"] = step_durs["5_verify_relevance"]
 
     telemetry = GoodBarberTelemetry(
         sources_consulted=sources_consulted,

@@ -19,6 +19,7 @@ from src.models.goodbarber_payload import GoodBarberPayload
 from src.models.input import InputQuery
 from src.planner.branding import build_visual_identity
 from src.planner.synthesizer import infer_entity_type, synthesize_blueprint
+from src.planner.verifier import verify_and_clean_blueprint
 from src.utils.metrics import MetricsTracker
 from src.utils.report import render_markdown_report
 
@@ -30,7 +31,7 @@ def enrichment_dir_for(blueprint: AppBlueprint, base: Path = Path("output/enrich
 
 async def enrich_blueprint(
     blueprint: AppBlueprint, bundle: CollectedBundle, out_dir: Path, *, with_social: bool = True, on_step=None,
-    as_visitor: bool = False,
+    as_visitor: bool = False, query: Optional[InputQuery] = None, settings: Optional[Settings] = None,
 ) -> list[str]:
     """Passe lente (navigateur) : DA mesurée, réseaux sociaux, visuels. Modifie blueprint/bundle en place."""
     from src.enrich.merge import apply_enrichment, seed_images
@@ -45,6 +46,14 @@ async def enrich_blueprint(
         )
         changes = apply_enrichment(blueprint, bundle, result)
         changes += [f"non disponible : {e}" for e in result.errors]
+        # Ré-auditer après enrichissement si Gemini est actif (pour filtrer d'éventuels posts/visuels hors-sujet)
+        cfg = settings or get_settings()
+        if query is not None and cfg.gemini_active and cfg.gemini_enable_verifier:
+            tv = time.perf_counter()
+            vrep = await verify_and_clean_blueprint(query, blueprint, bundle, cfg)
+            blueprint.metrics.duration_by_step_sec["5_verify_relevance"] = round(time.perf_counter() - tv, 3)
+            if vrep.ran and vrep.actions:
+                changes.append(f"audit Gemini post-enrichissement : {len(vrep.actions)} ajustement(s) (score {vrep.relevance_score}/100)")
     except Exception as exc:  # noqa: BLE001 - la version rapide reste valable
         blueprint.enrichment = "failed"
         changes = [f"enrichissement impossible : {exc.__class__.__name__} : {str(exc)[:160]}"]
@@ -66,15 +75,16 @@ async def run_data_pipeline(
     enrich: bool = False,
     enrich_dir: Optional[Path] = None,
     with_social: bool = True,
+    verify: bool = True,
 ) -> tuple[AppBlueprint, CollectedBundle, str]:
-    """Exécute la chaîne complète Data -> AppBlueprint + Synthèse Markdown."""
+    """Exécute la chaîne complète Data -> AppBlueprint -> Vérification Gemini -> Synthèse Markdown."""
     cfg = settings or get_settings()
     tracker = MetricsTracker()
     tracker.add_human_intervention(f"Saisie initiale de la cible : '{query.display_label()}'.")
     for note in human_interventions or []:
         tracker.add_human_intervention(note)
 
-    # 1. Collecte multi-sources
+    # 1. Collecte hybride (Gemini Search Grounding + APIs sûres : site officiel, SIRENE, API Adresse, YouTube RSS)
     with tracker.step("1_collect_multi_sources"):
         bundle = await collect_all_sources(query, cfg, offline_bundle=offline_bundle)
         tracker.record_bundle_sources(bundle)
@@ -89,7 +99,7 @@ async def run_data_pipeline(
             async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(cfg.http_timeout_seconds)) as client:
                 visual_identity = await build_visual_identity(bundle, entity_type_guess, client=client)
 
-    # 3. Synthèse IA / Heuristique + séparation stricte Collecté vs Généré
+    # 3. Synthèse / Assemblage AppBlueprint + séparation stricte Collecté vs Généré
     with tracker.step("3_synthesize_blueprint"):
         blueprint = await synthesize_blueprint(
             query=query,
@@ -99,14 +109,26 @@ async def run_data_pipeline(
             settings=cfg,
         )
 
+    # 4. Enrichissement optionnel (≈ 20-40 s, navigateur) : DA mesurée, réseaux sociaux, visuels
+    if enrich and offline_bundle is None:
+        await enrich_blueprint(
+            blueprint,
+            bundle,
+            enrich_dir or enrichment_dir_for(blueprint),
+            with_social=with_social,
+            as_visitor=query.authorized_site,
+            query=None,  # la vérification finale tourne juste après à l'étape 5
+            settings=cfg,
+        )
+
+    # 5. Vérification finale de pertinence par Gemini (Appel Gemini #2)
+    if verify and cfg.gemini_active and cfg.gemini_enable_verifier:
+        with tracker.step("5_verify_relevance"):
+            await verify_and_clean_blueprint(query, blueprint, bundle, cfg)
+
     tracker.finalize()
     blueprint.metrics = tracker.metrics
     blueprint.recount_provenance()
-
-    # 4. Enrichissement optionnel (≈ 20-40 s, navigateur) : DA mesurée, réseaux sociaux, visuels
-    if enrich and offline_bundle is None:
-        await enrich_blueprint(blueprint, bundle, enrich_dir or enrichment_dir_for(blueprint), with_social=with_social,
-                               as_visitor=query.authorized_site)
 
     report_md = render_markdown_report(blueprint)
 

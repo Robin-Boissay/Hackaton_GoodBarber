@@ -7,11 +7,17 @@ import json
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
+import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
+from pydantic import BaseModel, Field
 
 from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload, validate_against_contract
+from src.collectors.open_data import fetch_sirene_company
+from src.collectors.search import discover_web_sources
+from src.config import get_settings
 from src.models.blueprint import AppBlueprint
 from src.models.goodbarber_payload import GoodBarberPayload
 from src.models.input import InputQuery
@@ -35,13 +41,91 @@ async def health() -> dict[str, str]:
 @app.get("/api/status")
 async def status() -> dict[str, Any]:
     """Mode d'analyse et disponibilité de l'enrichissement (navigateur Playwright)."""
-    from src.config import get_settings
     try:
         import playwright.sync_api  # noqa: F401
         browser = True
     except ImportError:
         browser = False
-    return {"llm": get_settings().llm_provider or "none", "browser": browser, "busy": ENRICH_SLOTS.locked()}
+    cfg = get_settings()
+    search_provider = (
+        "tavily" if cfg.tavily_api_key else
+        "serper" if cfg.serper_api_key else
+        "brave" if cfg.brave_search_api_key else
+        "fallback"
+    )
+    return {
+        "llm": cfg.effective_llm_provider,
+        "model": cfg.gemini_model if cfg.gemini_active else None,
+        "search": search_provider,
+        "browser": browser,
+        "busy": ENRICH_SLOTS.locked(),
+    }
+
+
+class DiscoverRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=160)
+    description: str | None = None
+
+
+_KIND_META: dict[str, tuple[int, str, str]] = {
+    "web_search": (0, "site_officiel", "Site officiel"),
+    "social": (1, "reseau_social", "Réseau social"),
+    "directory": (2, "fiche", "Fiche / Annuaire"),
+    "wikipedia": (3, "encyclopedie", "Wikipédia"),
+    "press": (4, "presse", "Presse"),
+}
+
+
+@app.post("/api/discover")
+async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
+    """Pré-recherche rapide (~1s) pour l'étape de vérification « Est-ce bien celle-ci ? »."""
+    cfg = get_settings()
+    terms = " ".join(part.strip() for part in (req.query, req.description or "") if part and part.strip())
+    headers = {"User-Agent": cfg.user_agent, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
+
+    async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(6.0), follow_redirects=True) as client:
+        web_task = discover_web_sources(terms, client, cfg, limit=8)
+        sirene_task = fetch_sirene_company(req.query.strip(), client)
+        web_hits, sirene_res = await asyncio.gather(web_task, sirene_task, return_exceptions=True)
+
+    candidates: list[dict[str, Any]] = []
+    seen_domains: set[str] = set()
+    if isinstance(web_hits, list):
+        ranked = sorted(
+            [h for h in web_hits if h.status == "ok" and h.url.startswith(("http://", "https://"))],
+            key=lambda h: _KIND_META.get(h.category, (9, "web", "Lien"))[0],
+        )
+        for h in ranked:
+            parsed = urlparse(h.url)
+            domain = parsed.netloc.lower().removeprefix("www.")
+            if not domain or domain in seen_domains:
+                continue
+            seen_domains.add(domain)
+            _, kind, badge = _KIND_META.get(h.category, (9, "web", "Site web"))
+            clean_url = f"{parsed.scheme}://{parsed.netloc}" if kind == "site_officiel" and len(parsed.path) <= 1 else h.url
+            candidates.append(
+                {
+                    "title": (h.title or domain)[:110],
+                    "url": clean_url,
+                    "domain": domain,
+                    "snippet": (h.snippet or "")[:190],
+                    "kind": kind,
+                    "badge": badge,
+                }
+            )
+            if len(candidates) >= 4:
+                break
+
+    sirene_hint: dict[str, Any] | None = None
+    if isinstance(sirene_res, tuple) and sirene_res[0] is not None:
+        sd = sirene_res[0].structured_data
+        sirene_hint = {
+            "name": sd.get("nom_complet"),
+            "city": " ".join(filter(None, [str(sd.get("code_postal") or ""), str(sd.get("commune") or "").title()])).strip() or None,
+            "naf": sd.get("activite_principale"),
+        }
+
+    return {"query": req.query.strip(), "candidates": candidates, "sirene_hint": sirene_hint}
 
 
 @app.get("/api/presets")
@@ -92,7 +176,7 @@ ENRICH_STEPS = ("direction_artistique", "reseaux_sociaux", "visuels")
 
 
 async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social: bool,
-                      as_visitor: bool = False) -> None:
+                      as_visitor: bool = False, query: InputQuery | None = None) -> None:
     steps = {k: "waiting" for k in ENRICH_STEPS if with_social or k != "reseaux_sociaux"}
     runs.write_status(run_id, enrichment="queued", steps=steps)
     async with ENRICH_SLOTS:
@@ -104,7 +188,7 @@ async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social:
 
         try:
             changes = await enrich_blueprint(blueprint, bundle, runs.run_dir(run_id), with_social=with_social,
-                                             on_step=on_step, as_visitor=as_visitor)
+                                             on_step=on_step, as_visitor=as_visitor, query=query)
             runs.save_outputs(run_id, blueprint, bundle)
             runs.write_status(run_id, enrichment=blueprint.enrichment, changes=changes,
                               steps={k: "done" for k in steps})
@@ -112,8 +196,9 @@ async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social:
             runs.write_status(run_id, enrichment="failed", changes=[f"{exc.__class__.__name__} : {exc}"])
 
 
-async def _start(query: InputQuery, enrich: bool, social: bool) -> str:
-    blueprint, bundle, _ = await run_data_pipeline(query)
+async def _start(query: InputQuery, enrich: bool, social: bool, confirmed: str | None = None) -> str:
+    human_notes = [confirmed] if confirmed and confirmed.strip() else None
+    blueprint, bundle, _ = await run_data_pipeline(query, human_interventions=human_notes)
     run_id = runs.new_run_id(query.name or query.display_label())
     runs.write_status(run_id, name=query.name or query.display_label(), created=time.time(),
                       query=query.model_dump(), enrichment="queued" if enrich else "none")
@@ -121,20 +206,41 @@ async def _start(query: InputQuery, enrich: bool, social: bool) -> str:
     if enrich:
         task = asyncio.create_task(_enrich_run(run_id, blueprint.model_copy(deep=True),
                                                bundle.model_copy(deep=True), social,
-                                               query.authorized_site))
+                                               query.authorized_site, query))
         _BACKGROUND.add(task)
         task.add_done_callback(_BACKGROUND.discard)
     return run_id
 
 
 @app.post("/api/runs")
-async def start_run(query: InputQuery, enrich: bool = True, social: bool = True) -> dict[str, Any]:
+async def start_run(
+    query: InputQuery,
+    enrich: bool = True,
+    social: bool = True,
+    confirmed: str | None = None,
+) -> dict[str, Any]:
     """Version rapide immédiate + enrichissement en arrière-plan. Renvoie le résumé du tableau de bord."""
     try:
-        run_id = await _start(query, enrich, social)
+        run_id = await _start(query, enrich, social, confirmed=confirmed)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return runs.summarize(run_id)
+
+
+class PayloadEditRequest(BaseModel):
+    goodbarber_payload: dict[str, Any]
+    human_interventions: list[str] = Field(default_factory=list)
+
+
+@app.put("/api/runs/{run_id}/payload")
+async def update_run_payload(run_id: str, body: PayloadEditRequest) -> dict[str, Any]:
+    """Sauvegarde les retouches effectuées dans le Studio GoodBarber et re-valide le contrat MCP."""
+    try:
+        return runs.save_edited_payload(run_id, body.goodbarber_payload, body.human_interventions)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/runs")

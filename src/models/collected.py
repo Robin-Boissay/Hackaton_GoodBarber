@@ -11,6 +11,7 @@ SourceCategory = Literal[
     "manifest",
     "rss",
     "social",
+    "gemini_search",
     "open_data_sirene",
     "open_data_adresse",
     "open_data_osm",
@@ -51,8 +52,21 @@ class EventRecord(BaseModel):
     end_date: Optional[str] = None
     location_name: Optional[str] = None
     address: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     url: Optional[str] = None
     image_url: Optional[str] = None
+    source_url: str
+
+
+class PlaceRecord(BaseModel):
+    name: str
+    description: str = ""
+    address: str
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    phone: Optional[str] = None
+    website: Optional[str] = None
     source_url: str
 
 
@@ -101,6 +115,7 @@ class CollectedBundle(BaseModel):
     rss_items: list[RSSItem] = Field(default_factory=list)
     youtube_videos: list[RSSItem] = Field(default_factory=list)
     events: list[EventRecord] = Field(default_factory=list)
+    places: list[PlaceRecord] = Field(default_factory=list)
     open_data: list[OpenDataRecord] = Field(default_factory=list)
     press_articles: list[CollectedSource] = Field(default_factory=list)
     social_links: dict[str, str] = Field(default_factory=dict)
@@ -113,3 +128,4 @@ class CollectedBundle(BaseModel):
     fonts: list[str] = Field(default_factory=list)
     images: list[str] = Field(default_factory=list)
     image_titles: dict[str, str] = Field(default_factory=dict)  # visuel → titre (légende, texte alternatif)
+    gemini_profile: Optional[dict[str, Any]] = None  # synthèse & métadonnées issues du collecteur Gemini

@@ -10,6 +10,13 @@ from urllib.parse import urlparse
 import httpx
 
 from src.collectors.feeds import fetch_google_news_rss, fetch_youtube_rss
+from src.collectors.gemini_collector import (
+    extract_with_gemini_from_sources,
+    fetch_with_gemini,
+    gemini_articles_to_rss,
+    gemini_events_to_records,
+    gemini_places_to_records,
+)
 from src.collectors.open_data import (
     fetch_api_adresse_fr,
     fetch_osm_location,
@@ -21,7 +28,7 @@ from src.collectors.open_data import (
 from src.collectors.search import discover_web_sources
 from src.collectors.web_extractor import crawl_website
 from src.config import BROWSER_USER_AGENT, Settings
-from src.models.collected import CollectedBundle, CollectedSource
+from src.models.collected import CollectedBundle, CollectedSource, EventRecord, PlaceRecord
 from src.models.input import InputQuery
 from src.utils.cache import TTLCache
 from src.utils.matching import (
@@ -157,6 +164,491 @@ def _pick_primary_website(
     return None
 
 
+async def _geocode_address(
+    address: str,
+    client: httpx.AsyncClient,
+    cache: TTLCache,
+) -> tuple[float | None, float | None, str | None, CollectedSource | None]:
+    """Géocode une adresse réelle via API Adresse (France, 50 req/s) puis fallback OSM Nominatim."""
+    empty_od = (None, CollectedSource(url="timeout://geocode", category="open_data_adresse", status="failed", error="timeout"))
+    geo_rec, geo_src = await _with_timeout(fetch_api_adresse_fr(address, client, cache=cache), empty_od)
+    if geo_rec is not None and geo_rec.structured_data.get("lat") is not None:
+        sd = geo_rec.structured_data
+        # Vérifier la cohérence si un code postal est présent dans l'adresse source
+        if same_place(address, str(sd.get("label") or "")) is not False:
+            return float(sd["lat"]), float(sd["lng"]), str(sd.get("label") or address), geo_src
+    # Fallback OSM Nominatim (utile pour les adresses hors France ou lieux-dits)
+    osm_rec, osm_src = await _with_timeout(fetch_osm_location(address, client, cache=cache), empty_od)
+    if osm_rec is not None and osm_rec.structured_data.get("lat") is not None:
+        sd = osm_rec.structured_data
+        return float(sd["lat"]), float(sd["lng"]), str(sd.get("display_name") or address), osm_src
+    return None, None, None, geo_src
+
+
+CONFLICTING_CITIES = frozenset(
+    tokens(
+        "paris lyon marseille toulouse bordeaux lille nice nantes strasbourg montpellier "
+        "rennes reims toulon grenoble dijon angers nimes ajaccio bastia calvi bonifacio "
+        "corte sartene bruxelles geneve lausanne montreal londres madrid rome"
+    )
+)
+
+
+def _location_tokens(desc: str | None, entity_name: str) -> set[str]:
+    if not desc or not desc.strip():
+        return set()
+    return (tokens(desc) - GENERIC_BUSINESS_WORDS) - tokens(entity_name)
+
+
+def _text_conflicts_location(blob: str, loc_tokens: set[str], loc_ref: str) -> bool:
+    """True si un texte/site appartient manifestement à une autre ville/zone que la localisation demandée."""
+    if not loc_tokens and not postcode_of(loc_ref):
+        return False
+    bt = tokens(blob)
+    if loc_tokens and (loc_tokens & bt):
+        return False
+    if same_place(loc_ref, blob) is False:
+        return True
+    other_cities = (bt & CONFLICTING_CITIES) - loc_tokens
+    return bool(other_cities)
+
+
+def _filter_hits_by_location(
+    hits: list[CollectedSource],
+    loc_tokens: set[str],
+    loc_ref: str,
+) -> tuple[list[CollectedSource], list[CollectedSource]]:
+    """Sépare les résultats cohérents géographiquement des homonymes d'une autre ville (ex. Paris vs Corte)."""
+    if not loc_tokens and not postcode_of(loc_ref):
+        return hits, []
+    kept: list[CollectedSource] = []
+    skipped: list[CollectedSource] = []
+    for h in hits:
+        if h.status != "ok":
+            kept.append(h)
+            continue
+        blob = f"{h.title or ''} {h.snippet or ''} {h.url}"
+        if _text_conflicts_location(blob, loc_tokens, loc_ref):
+            skipped.append(
+                h.model_copy(update={"status": "skipped", "error": "homonyme géographique écarté (autre ville)"})
+            )
+        else:
+            kept.append(h)
+    return kept, skipped
+
+
+def _site_crawl_conflicts_location(pages: list[Any], loc_tokens: set[str], loc_ref: str) -> bool:
+    """Vérifie après crawl d'un site découvert automatiquement qu'il ne correspond pas à une autre ville."""
+    if not pages or (not loc_tokens and not postcode_of(loc_ref)):
+        return False
+    for p in pages:
+        for addr in p.addresses:
+            if same_place(loc_ref, addr) is False:
+                return True
+    blob = " ".join(
+        [
+            *(p.title for p in pages[:2]),
+            *(p.meta_description for p in pages[:2]),
+            *(para for p in pages[:2] for para in p.paragraphs[:4]),
+            *(addr for p in pages for addr in p.addresses[:3]),
+        ]
+    )
+    return _text_conflicts_location(blob, loc_tokens, loc_ref)
+
+
+async def _collect_gemini_hybrid(
+    query: InputQuery,
+    settings: Settings,
+    ttl_cache: TTLCache,
+) -> tuple[CollectedBundle | None, list[CollectedSource]]:
+    """Mode hybride : Appel Gemini #1 (ou Tavily + Extraction Gemini) + APIs sûres (Site web, SIRENE, API Adresse, YouTube RSS)."""
+    label = query.display_label()
+    entity_name = query.name or label
+    desc = (query.description or "").strip()
+    # Point 1 : inclure la ville/description dans la recherche UNIQUEMENT si elle est renseignée
+    search_terms = " ".join(
+        part.strip()
+        for part in [
+            query.name or "",
+            desc,
+            *[r for r in query.references[:2] if not r.strip().startswith("http")],
+        ]
+        if part and part.strip()
+    ) or label
+    given_social = [u.strip() for u in [*query.urls, *query.references] if u.strip().startswith("http") and _is_social(u)]
+    user_site_urls = [u.strip() for u in query.urls if u.strip().startswith(("http://", "https://")) and not _is_social(u)]
+
+    # Point 3 : si commerce sans site web officiel (coché ou réseaux sociaux fournis sans site web), ne jamais greffer de site homonyme
+    skip_auto_website = bool(query.no_official_website) or (bool(given_social) and not user_site_urls)
+    loc_tokens = _location_tokens(desc, entity_name)
+
+    ua = BROWSER_USER_AGENT if query.authorized_site else settings.user_agent
+    headers = {"User-Agent": ua, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
+    timeout = httpx.Timeout(min(settings.http_timeout_seconds, 6.0))
+    empty_od = (None, CollectedSource(url="timeout://open_data", category="open_data_sirene", status="failed", error="timeout"))
+
+    async with httpx.AsyncClient(headers=headers, timeout=timeout, follow_redirects=True) as client:
+        # Point 1 : si une ville/description est renseignée, résoudre son code postal via API Adresse pour filtrer SIRENE
+        hint_cp: str | None = postcode_of(desc) if desc else None
+        if desc and not hint_cp:
+            geo_hint, _ = await _with_timeout(fetch_api_adresse_fr(desc, client, cache=ttl_cache), empty_od, timeout=2.5)
+            if geo_hint is not None:
+                sd_geo = geo_hint.structured_data
+                if (sd_geo.get("score") or 0) >= 0.55 and sd_geo.get("postcode"):
+                    hint_cp = str(sd_geo["postcode"])
+
+        loc_ref = f"{hint_cp} {desc}".strip() if (desc and hint_cp and hint_cp not in desc) else desc
+        sirene_query = entity_name if hint_cp else search_terms
+
+        has_search_api = bool(settings.tavily_api_key or settings.serper_api_key or settings.brave_search_api_key)
+        user_crawl_tasks = [
+            _with_timeout(
+                crawl_website(u, client, max_pages=settings.max_pages_per_site),
+                ([], [], [], [CollectedSource(url=u, category="website", status="failed", error="timeout")]),
+                timeout=max(settings.http_timeout_seconds, 6.0),
+            )
+            for u in user_site_urls[:2]
+        ]
+
+        extra_sources: list[CollectedSource] = []
+        search_hits: list[CollectedSource] = []
+
+        if has_search_api:
+            # Option 1 (prioritaire si TAVILY/SERPER/BRAVE configuré) :
+            # Recherche web fiable (ex. Tavily gratuit) + SIRENE (filtré par code postal si ville renseignée) + crawl immédiat -> Extraction Gemini 3.5 Flash-Lite
+            phase_a = await asyncio.gather(
+                _with_timeout(discover_web_sources(search_terms, client, settings, limit=8), [], timeout=10.0),
+                _with_timeout(fetch_sirene_company(sirene_query, client, cache=ttl_cache, code_postal=hint_cp), empty_od),
+                *user_crawl_tasks,
+            )
+            raw_hits = phase_a[0]
+            sirene_res = phase_a[1]
+            crawl_results = list(phase_a[2:])
+
+            # Point 4 : écarter les homonymes géographiques des résultats de recherche avant crawl et extraction
+            search_hits, skipped_geo_hits = _filter_hits_by_location(raw_hits, loc_tokens, loc_ref)
+            extra_sources.extend(search_hits)
+            extra_sources.extend(skipped_geo_hits)
+
+            # Si un site officiel n'est PAS exclu (Point 3), vérifier la cohérence géographique (Point 4) avant de le crawler
+            discovered_site: str | None = None
+            if not skip_auto_website:
+                cand_site = _pick_primary_website(query, search_hits)
+                if cand_site and cand_site not in user_site_urls:
+                    cand_hit = next((h for h in search_hits if h.url == cand_site), None)
+                    # Si une ville est renseignée et que d'autres fiches la mentionnent mais pas ce site web, prudence
+                    has_local_hits = bool(loc_tokens) and any(
+                        h.status == "ok" and (loc_tokens & tokens(f"{h.title or ''} {h.snippet or ''} {h.url}"))
+                        for h in search_hits
+                    )
+                    site_mentions_loc = not loc_tokens or (
+                        cand_hit is not None
+                        and bool(loc_tokens & tokens(f"{cand_hit.title or ''} {cand_hit.snippet or ''} {cand_hit.url}"))
+                    )
+                    if not (has_local_hits and not site_mentions_loc):
+                        discovered_site = cand_site
+
+            if discovered_site and discovered_site not in user_site_urls:
+                site_crawl = await _with_timeout(
+                    crawl_website(discovered_site, client, max_pages=settings.max_pages_per_site),
+                    ([], [], [], [CollectedSource(url=discovered_site, category="website", status="failed", error="timeout")]),
+                    timeout=max(settings.http_timeout_seconds, 6.0),
+                )
+                # Point 4 (contrôle post-crawl) : rejeter le site auto-découvert s'il est dans une autre ville
+                if _site_crawl_conflicts_location(site_crawl[0], loc_tokens, loc_ref):
+                    extra_sources.append(
+                        CollectedSource(
+                            url=discovered_site,
+                            category="website",
+                            status="skipped",
+                            error="site homonyme géographique écarté après vérification",
+                        )
+                    )
+                    discovered_site = None
+                else:
+                    crawl_results.append(site_crawl)
+
+            crawled_pages = [p for pages, _, _, _ in crawl_results for p in pages]
+            od_list = [sirene_res[0]] if sirene_res[0] is not None else []
+            gem_res = await extract_with_gemini_from_sources(query, crawled_pages, search_hits, od_list, settings)
+            if not gem_res.ok or gem_res.data is None:
+                return None, extra_sources + gem_res.sources
+        else:
+            # Phase A : Gemini Search Grounding + SIRENE + crawl immédiat des URLs déjà fournies par l'utilisateur
+            phase_a = await asyncio.gather(
+                fetch_with_gemini(query, settings),
+                _with_timeout(fetch_sirene_company(sirene_query, client, cache=ttl_cache, code_postal=hint_cp), empty_od),
+                *user_crawl_tasks,
+            )
+            gem_res = phase_a[0]
+            sirene_res = phase_a[1]
+            crawl_results = list(phase_a[2:])
+
+            # Si Google Search Grounding renvoie 429 (clé Gemini Free Tier) mais l'utilisateur a fourni une URL ou un SIRENE local :
+            # extraction Gemini Free Tier directement depuis le site crawlé + SIRENE
+            if not gem_res.ok or gem_res.data is None:
+                extra_sources.extend(gem_res.sources)
+                if user_site_urls or sirene_res[0] is not None:
+                    crawled_pages = [p for pages, _, _, _ in crawl_results for p in pages]
+                    od_list = [sirene_res[0]] if sirene_res[0] is not None else []
+                    gem_res = await extract_with_gemini_from_sources(query, crawled_pages, [], od_list, settings)
+                    if not gem_res.ok or gem_res.data is None:
+                        return None, extra_sources + gem_res.sources
+                else:
+                    return None, extra_sources
+
+        gem = gem_res.data
+        if skip_auto_website:
+            primary_site = None
+        else:
+            auto_site = gem.official_website or _pick_primary_website(query, search_hits)
+            # Ne pas reprendre un site déjà écarté comme homonyme géographique
+            skipped_urls = {s.url.rstrip("/") for s in extra_sources if s.status == "skipped"}
+            if auto_site and auto_site.rstrip("/") in skipped_urls:
+                auto_site = None
+            primary_site = user_site_urls[0] if user_site_urls else auto_site
+
+        # Phase B : Crawl du site officiel découvert par Gemini (logo, CSS, images, RSS, JSON-LD, SIRET)
+        already_crawled = {p.url.rstrip("/") for pages, _, _, _ in crawl_results for p in pages} | {
+            u.rstrip("/") for u in user_site_urls
+        }
+        if primary_site and primary_site.rstrip("/") not in already_crawled:
+            site_crawl = await _with_timeout(
+                crawl_website(primary_site, client, max_pages=settings.max_pages_per_site),
+                ([], [], [], [CollectedSource(url=primary_site, category="website", status="failed", error="timeout")]),
+                timeout=max(settings.http_timeout_seconds, 6.0),
+            )
+            if not user_site_urls and _site_crawl_conflicts_location(site_crawl[0], loc_tokens, loc_ref):
+                extra_sources.append(
+                    CollectedSource(
+                        url=primary_site,
+                        category="website",
+                        status="skipped",
+                        error="site homonyme géographique écarté après vérification",
+                    )
+                )
+                primary_site = None
+            else:
+                crawl_results.append(site_crawl)
+
+        # SIRET publié dans les mentions légales du site -> fiche SIRENE exacte sans homonyme
+        site_sirens = _dedup([s for pages, _, _, _ in crawl_results for p in pages for s in p.legal_ids])
+        current_siren = sirene_res[0].structured_data.get("siren") if sirene_res[0] else None
+        matched_by_siret = False
+        for siren in site_sirens[:3]:
+            if siren == current_siren:
+                matched_by_siret = True
+                break
+            cand = await _with_timeout(fetch_sirene_company(siren, client, cache=ttl_cache), empty_od)
+            sd = cand[0].structured_data if cand[0] is not None else {}
+            if sd.get("siren") != siren:
+                continue
+            if same_entity(entity_name, " ".join([sd.get("nom_complet") or "", *sd.get("enseignes", [])])) \
+                    or str(sd.get("nature_juridique")) == "1000":
+                sd["identifie_par"] = "SIRET publié sur le site"
+                sirene_res, matched_by_siret = cand, True
+                break
+        if not matched_by_siret and sirene_res[0] is not None:
+            sirene_res = _reject_homonym(sirene_res, entity_name, "nom_complet")
+
+        site_addresses = _dedup([a for pages, _, _, _ in crawl_results for p in pages for a in p.addresses])
+        all_candidate_addresses = _dedup(site_addresses + ([gem.contact.address] if gem.contact.address else []))
+        place_ref = all_candidate_addresses[0] if all_candidate_addresses else loc_ref
+        place_cp = postcode_of(place_ref) or hint_cp
+        generic = is_generic_name(entity_name)
+        city = _city_of(all_candidate_addresses[0]) if all_candidate_addresses else None
+        place_words = (tokens(city) if city else tokens(query.description) - GENERIC_BUSINESS_WORDS) - tokens(entity_name)
+
+        def place_ok(addr: str | None) -> bool:
+            sp = same_place(place_ref, addr)
+            if sp is not None:
+                return sp
+            return not generic or bool(place_words & tokens(addr))
+
+        if not matched_by_siret and sirene_res[0] is not None:
+            sd = sirene_res[0].structured_data
+            where = " ".join(filter(None, [str(sd.get("adresse") or ""), str(sd.get("code_postal") or ""),
+                                           str(sd.get("commune") or "")]))
+            if not place_ok(where):
+                sirene_res = _skip(sirene_res, f"homonyme écarté (autre lieu) : {sd.get('nom_complet')}, {where}")
+        if not matched_by_siret and sirene_res[0] is None and place_cp:
+            cand = await _with_timeout(
+                fetch_sirene_company(search_terms, client, cache=ttl_cache, code_postal=place_cp), empty_od
+            )
+            if cand[0] is not None:
+                sd = cand[0].structured_data
+                if same_entity(entity_name, " ".join([sd.get("nom_complet") or "", *sd.get("enseignes", [])])):
+                    sd["identifie_par"] = f"nom + code postal {place_cp}"
+                    sirene_res = cand
+        _protect_sole_trader(sirene_res[0])
+
+        # Géocodage déterministe exact (API Adresse + fallback Nominatim) pour adresse principale, lieux & événements
+        fallback_src_url = primary_site or (gem_res.grounding_urls[0]["url"] if gem_res.grounding_urls else f"gemini://google_search/{settings.gemini_model}")
+        gem_places: list[PlaceRecord] = gemini_places_to_records(gem, fallback_src_url)
+        gem_events: list[EventRecord] = gemini_events_to_records(gem, fallback_src_url)
+
+        geo_sources: list[CollectedSource] = []
+        primary_coords: dict[str, float] | None = None
+        if sirene_res[0] and sirene_res[0].structured_data.get("latitude") and sirene_res[0].structured_data.get("longitude"):
+            primary_coords = {
+                "lat": float(sirene_res[0].structured_data["latitude"]),
+                "lng": float(sirene_res[0].structured_data["longitude"]),
+            }
+
+        # Géocoder l'adresse principale publiée si pas de coordonnées (ou adresse site différente)
+        if all_candidate_addresses:
+            lat, lng, _, gsrc = await _geocode_address(all_candidate_addresses[0], client, ttl_cache)
+            if gsrc is not None:
+                geo_sources.append(gsrc)
+            if lat is not None and lng is not None:
+                primary_coords = {"lat": lat, "lng": lng}
+
+        # Géocoder en parallèle les lieux et événements remontés par Gemini
+        async def _geo_place(pl: PlaceRecord) -> PlaceRecord:
+            lat, lng, _, gsrc = await _geocode_address(pl.address, client, ttl_cache)
+            if gsrc is not None:
+                geo_sources.append(gsrc)
+            if lat is not None and lng is not None:
+                return pl.model_copy(update={"latitude": lat, "longitude": lng})
+            return pl
+
+        async def _geo_event(ev: EventRecord) -> EventRecord:
+            if not ev.address:
+                return ev
+            lat, lng, _, gsrc = await _geocode_address(ev.address, client, ttl_cache)
+            if gsrc is not None:
+                geo_sources.append(gsrc)
+            if lat is not None and lng is not None:
+                return ev.model_copy(update={"latitude": lat, "longitude": lng})
+            return ev
+
+        if gem_places:
+            gem_places = list(await asyncio.gather(*[_geo_place(p) for p in gem_places[:6]]))
+        if gem_events:
+            gem_events = list(await asyncio.gather(*[_geo_event(e) for e in gem_events[:6]]))
+
+        # YouTube RSS (sûr et gratuit) si détecté sur le site ou via Gemini
+        yt_target: str | None = gem.social_links.get("youtube")
+        if not yt_target:
+            for pages, _, _, _ in crawl_results:
+                for p in pages:
+                    if "youtube" in p.social_links:
+                        yt_target = p.social_links["youtube"]
+                        break
+                if yt_target:
+                    break
+        yt_items, yt_src = (
+            await _with_timeout(
+                fetch_youtube_rss(yt_target, client, max_items=5, cache=ttl_cache),
+                ([], CollectedSource(url=yt_target, category="rss", status="failed", error="timeout")),
+            )
+            if yt_target
+            else ([], None)
+        )
+
+    bundle = CollectedBundle(query_label=label, primary_website=primary_site)
+    bundle.sources.extend(extra_sources)
+    bundle.sources.extend(gem_res.sources)
+    bundle.sources.extend(geo_sources)
+    if sirene_res[1] is not None:
+        bundle.sources.append(sirene_res[1])
+    if sirene_res[0] is not None:
+        bundle.open_data.append(sirene_res[0])
+        sd = sirene_res[0].structured_data
+        if sd.get("adresse"):
+            bundle.addresses.append(str(sd["adresse"]))
+    if yt_src is not None:
+        bundle.sources.append(yt_src)
+        bundle.youtube_videos.extend(yt_items)
+
+    # Comptes sociaux : saisie utilisateur > site officiel > Tavily/recherche > Gemini
+    for u in given_social:
+        bundle.social_links[_social_platform(u)] = u
+    for hit in search_hits:
+        if hit.status == "ok" and hit.category == "social":
+            bundle.social_links.setdefault(_social_platform(hit.url), hit.url)
+
+    for pages, rss_items, events, crawl_sources in crawl_results:
+        bundle.pages.extend(pages)
+        bundle.rss_items.extend(rss_items)
+        bundle.events.extend(events)
+        bundle.sources.extend(crawl_sources)
+
+    # Agrégation des articles, événements et lieux issus de Gemini
+    bundle.rss_items.extend(gemini_articles_to_rss(gem, fallback_src_url))
+    bundle.events.extend(gem_events)
+    bundle.places.extend(gem_places)
+
+    # Fusion signaux contacts / visuels / sociaux
+    all_emails: list[str] = []
+    all_phones: list[str] = []
+    all_logos: list[str] = []
+    all_colors: list[str] = []
+    all_fonts: list[str] = []
+    all_images: list[str] = []
+
+    for page in bundle.pages:
+        all_emails.extend(page.emails)
+        all_phones.extend(page.phones)
+        all_logos.extend(page.logo_candidates)
+        all_colors.extend(page.css_colors)
+        all_fonts.extend(page.fonts)
+        all_images.extend(page.images)
+        bundle.image_titles.update(page.image_titles)
+        for platform, link in page.social_links.items():
+            bundle.social_links.setdefault(platform, link)
+
+    for platform, link in gem.social_links.items():
+        bundle.social_links.setdefault(platform, link)
+
+    if gem.contact.email:
+        all_emails.append(gem.contact.email)
+    if gem.contact.phone:
+        all_phones.append(gem.contact.phone)
+    if gem.contact.address:
+        bundle.addresses.insert(0, gem.contact.address)
+
+    bundle.contact_emails = _dedup(all_emails)
+    bundle.contact_phones = _dedup(all_phones)
+    bundle.addresses = _dedup(site_addresses + bundle.addresses)
+    bundle.coordinates = primary_coords
+
+    if query.logo_url and query.logo_url.strip().startswith(("http://", "https://")):
+        all_logos.insert(0, query.logo_url.strip())
+    bundle.logo_candidates = _dedup(all_logos)
+    bundle.css_colors = _dedup(all_colors)
+    bundle.fonts = _dedup(all_fonts)
+    bundle.rss_items = _dedup_rss_items(bundle.rss_items)
+
+    # Profil éditorial & métriques Gemini conservés pour le synthétiseur (évite un appel LLM redondant)
+    bundle.gemini_profile = {
+        "app_name": gem.app_name,
+        "entity_type": gem.entity_type,
+        "sector": gem.sector,
+        "tagline": gem.tagline,
+        "activity_summary": gem.activity_summary,
+        "about_paragraphs": gem.about_paragraphs,
+        "target_audiences": gem.target_audiences,
+        "tone": gem.tone,
+        "welcome_title": gem.welcome_title,
+        "welcome_body": gem.welcome_body,
+        "opening_hours": gem.contact.opening_hours,
+        "grounding_urls": [g["url"] for g in gem_res.grounding_urls],
+        "llm_usage": gem_res.llm_usage,
+    }
+
+    # Validation rapide HEAD des images pour éviter les photos cassées dans GoodBarber
+    deduped_imgs = _dedup(all_images)
+    if deduped_imgs:
+        async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(2.5), follow_redirects=True) as img_client:
+            validated = await _validate_image_urls(deduped_imgs, img_client, max_valid=10)
+            bundle.images = validated or deduped_imgs[:6]
+    else:
+        bundle.images = []
+
+    return bundle, []
+
+
 async def collect_all_sources(
     query: InputQuery,
     settings: Settings,
@@ -164,11 +656,35 @@ async def collect_all_sources(
     offline_bundle: CollectedBundle | None = None,
     cache: TTLCache | None = None,
 ) -> CollectedBundle:
-    """Lance toutes les collectes en parallèle avec timeouts stricts et cache TTL."""
+    """Lance la collecte hybride (Gemini Search + APIs sûres), ou le mode fallback sans clé API."""
     if offline_bundle is not None:
         return offline_bundle
 
     ttl_cache = cache or TTLCache()
+    extra_failed_sources: list[CollectedSource] = []
+
+    # 1. Mode prioritaire : Gemini Google Search Grounding + APIs sûres (site web, SIRENE, API Adresse, YouTube RSS)
+    if settings.gemini_active and settings.gemini_enable_search_collector:
+        hybrid_bundle, failed_sources = await _collect_gemini_hybrid(query, settings, ttl_cache)
+        if hybrid_bundle is not None:
+            return hybrid_bundle
+        extra_failed_sources.extend(failed_sources)
+        if not settings.legacy_noisy_apis_fallback:
+            return CollectedBundle(query_label=query.display_label(), sources=extra_failed_sources)
+
+    # 2. Fallback historique (sans clé Gemini ou si Gemini est indisponible)
+    bundle = await _collect_legacy(query, settings, ttl_cache)
+    if extra_failed_sources:
+        bundle.sources = extra_failed_sources + bundle.sources
+    return bundle
+
+
+async def _collect_legacy(
+    query: InputQuery,
+    settings: Settings,
+    ttl_cache: TTLCache,
+) -> CollectedBundle:
+    """Collecte historique Open Data + recherche web (utilisée si Gemini est désactivé ou indisponible)."""
     label = query.display_label()
     search_terms = " ".join(
         part.strip()

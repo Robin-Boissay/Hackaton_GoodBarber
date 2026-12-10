@@ -31,6 +31,7 @@ class ContentItem(BaseModel):
     body: str
     image_url: Optional[str] = None
     date_iso: Optional[str] = None
+    end_date_iso: Optional[str] = None
     location: Optional[dict[str, str | float]] = None
     external_url: Optional[str] = None
     tags: list[str] = Field(default_factory=list)
@@ -102,11 +103,27 @@ class GenerationMetrics(BaseModel):
     human_interventions: list[str] = Field(default_factory=list)
 
 
+class VerificationAction(BaseModel):
+    target: str  # article | event | place | photo | social | identity
+    item_label: str
+    action: Literal["removed", "updated", "flagged"]
+    reason: str
+
+
+class VerificationReport(BaseModel):
+    ran: bool = False
+    relevance_score: Optional[int] = Field(default=None, ge=0, le=100)
+    summary: str = ""
+    actions: list[VerificationAction] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
 class AppBlueprint(BaseModel):
     schema_version: str = "1.0.0"
     enrichment: Literal["none", "done", "failed"] = "none"
     app_name: str
     entity_type: EntityType
+    suggested_sector: Optional[str] = None
     tagline: str
     activity_summary: str
     target_audiences: list[str]
@@ -117,6 +134,7 @@ class AppBlueprint(BaseModel):
     visual_identity: VisualIdentity
     sections: list[AppSection]
     metrics: GenerationMetrics
+    verification: Optional[VerificationReport] = None
 
     def recount_provenance(self) -> None:
         """Recalcule les compteurs collecté / généré / hybride sur tous les items."""

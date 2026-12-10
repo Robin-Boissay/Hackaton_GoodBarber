@@ -32,6 +32,23 @@ DIRECTORY_HINTS = (
     "visit-corsica",
     "service-public.fr",
     "infogreffe",
+    "komoot",
+    "visorando",
+    "alltrails",
+    "petitfute",
+    "routard.com",
+    "booking.com",
+    "airbnb.",
+    "getyourguide",
+    "viator.com",
+    "mappy.com",
+    "118712.fr",
+    "helloasso.com",
+    "verif.com",
+    "manageo.fr",
+    "cylex",
+    "hoodspot.fr",
+    "justacote.com",
 )
 SOCIAL_HINTS = (
     "instagram.com",
@@ -73,7 +90,8 @@ async def _search_tavily(query: str, api_key: str, client: httpx.AsyncClient, li
                 url=u,
                 category=classify_discovered_url(u),
                 title=item.get("title"),
-                snippet=(item.get("content") or "")[:250],
+                snippet=(item.get("content") or "")[:800],
+                label="tavily",
                 status="ok",
             )
         )
@@ -131,6 +149,10 @@ async def _search_brave(query: str, api_key: str, client: httpx.AsyncClient, lim
 async def _search_duckduckgo_html(query: str, client: httpx.AsyncClient, limit: int) -> list[CollectedSource]:
     url = f"https://html.duckduckgo.com/html/?q={quote_plus(query)}"
     resp = await client.get(url, follow_redirects=True)
+    if resp.status_code == 202 or "anomaly-modal" in resp.text or "challenge" in resp.text[:2000].lower():
+        raise RuntimeError(
+            "DuckDuckGo a bloqué la requête (HTTP 202 anti-robot) — renseignez TAVILY_API_KEY (gratuit, 1000 req/mois) ou fournissez l'URL du site."
+        )
     resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
     out: list[CollectedSource] = []

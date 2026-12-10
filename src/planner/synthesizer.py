@@ -141,11 +141,19 @@ STARTER_KIT_TEMPLATES: dict[EntityType, list[tuple[str, str]]] = {
 
 def assess_data_richness(bundle: CollectedBundle) -> Literal["rich", "partial", "empty"]:
     """Évalue automatiquement la richesse des données collectées pour activer ou non le mode Starter Kit."""
-    has_web_text = any(bool(p.paragraphs) for p in bundle.pages)
-    has_extra = bool(bundle.open_data or bundle.rss_items or bundle.events or bundle.press_articles or bundle.social_links)
+    gem = bundle.gemini_profile or {}
+    has_web_text = any(bool(p.paragraphs) for p in bundle.pages) or bool(gem.get("about_paragraphs"))
+    has_extra = bool(
+        bundle.open_data
+        or bundle.rss_items
+        or bundle.events
+        or bundle.places
+        or bundle.press_articles
+        or bundle.social_links
+    )
     if has_web_text and has_extra:
         return "rich"
-    if not bundle.pages and not bundle.open_data and not bundle.rss_items and not bundle.press_articles:
+    if not has_web_text and not bundle.pages and not has_extra:
         return "empty"
     return "partial"
 
@@ -158,8 +166,13 @@ def build_recommended_human_questions(
     """Liste explicitement les quelques informations factuelles à confirmer (zéro hallucination)."""
     questions: list[str] = []
     if data_richness == "empty":
+        failed_reasons = [s.error for s in bundle.sources if s.status == "failed" and s.error]
+        if any("429" in r or "Free Tier" in r for r in failed_reasons):
+            questions.append(
+                "Gemini Google Search est bloqué en HTTP 429 sur le Free Tier (quota = 0) : fournissez l'URL du site web, ajoutez une clé TAVILY_API_KEY gratuite (1 000 req/mois sans CB) dans .env, ou activez la facturation sur Google AI Studio."
+            )
         questions.append(
-            "Présence en ligne quasi inexistante : confirmez le secteur d'activité et 1 à 2 phrases clés sur votre offre."
+            "Aucune source publique fiable trouvée pour ce nom : vérifiez l'orthographe ou ajoutez l'URL du site officiel / une courte description."
         )
     if not bundle.addresses and not bundle.contact_emails and not bundle.contact_phones:
         questions.append("Ajoutez vos coordonnées officielles (adresse, téléphone ou email) si vous souhaitez une rubrique Contact/Carte.")
@@ -226,9 +239,10 @@ def _build_sections(
     welcome_title: str,
     welcome_body: str,
     extra_ideas: list[dict[str, Any]],
+    app_name_override: str | None = None,
 ) -> list[AppSection]:
     sections: list[AppSection] = []
-    app_name = query.display_label()
+    app_name = app_name_override or query.display_label()
 
     # 1. Accueil (généré / synthétisé à partir de la compréhension)
     home_items = [
@@ -261,7 +275,7 @@ def _build_sections(
         )
     )
 
-    # 2. À propos (priorité aux données collectées : site officiel + Wikipedia + SIRENE)
+    # 2. À propos (priorité aux données collectées : site officiel + Gemini Search sourcé + Open Data)
     about_items: list[ContentItem] = []
     if bundle.pages:
         home_page = bundle.pages[0]
@@ -282,6 +296,26 @@ def _build_sections(
                     ),
                 )
             )
+
+    gem = bundle.gemini_profile or {}
+    gem_about = gem.get("about_paragraphs") or []
+    gem_urls = [u for u in (gem.get("grounding_urls") or []) if isinstance(u, str) and u.startswith(("http://", "https://"))]
+    if gem_about:
+        about_origin: Literal["collected", "generated", "hybrid"] = "collected" if gem_urls else "generated"
+        about_items.append(
+            ContentItem(
+                title=f"Présentation de {app_name}",
+                summary=str(gem.get("tagline") or "")[:160] or None,
+                body="\n\n".join(str(p) for p in gem_about[:3]),
+                external_url=bundle.primary_website or (gem_urls[0] if gem_urls else None),
+                provenance=Provenance(
+                    origin=about_origin,
+                    source_urls=gem_urls[:3] if about_origin == "collected" else [],
+                    source_types=["gemini_search"],
+                    note="Présentation collectée et sourcée via Gemini Google Search Grounding.",
+                ),
+            )
+        )
 
     for rec in bundle.open_data:
         if rec.summary:
@@ -401,25 +435,35 @@ def _build_sections(
             )
         )
 
-    # 4. Agenda / Événements (si JSON-LD Event trouvés)
+    # 4. Agenda / Événements (JSON-LD Event ou collectés via Gemini Search + géocodés)
     if bundle.events:
-        event_items = [
-            ContentItem(
-                title=ev.name,
-                body=ev.description or f"Événement organisé par {app_name}.",
-                date_iso=ev.start_date,
-                image_url=ev.image_url,
-                external_url=ev.url,
-                location={"name": ev.location_name or "", "address": ev.address or ""} if (ev.location_name or ev.address) else None,
-                provenance=Provenance(
-                    origin="collected",
-                    source_urls=[ev.source_url],
-                    source_types=["website"],
-                    note="Événement extrait depuis les données structurées Schema.org (JSON-LD).",
-                ),
+        event_items: list[ContentItem] = []
+        for ev in bundle.events[:8]:
+            ev_loc: dict[str, str | float] = {}
+            if ev.location_name:
+                ev_loc["name"] = ev.location_name
+            if ev.address:
+                ev_loc["address"] = ev.address
+            if ev.latitude is not None and ev.longitude is not None:
+                ev_loc["lat"] = ev.latitude
+                ev_loc["lng"] = ev.longitude
+            event_items.append(
+                ContentItem(
+                    title=ev.name,
+                    body=ev.description or f"Événement organisé par {app_name}.",
+                    date_iso=ev.start_date,
+                    end_date_iso=ev.end_date,
+                    image_url=ev.image_url,
+                    external_url=ev.url,
+                    location=ev_loc or None,
+                    provenance=Provenance(
+                        origin="collected",
+                        source_urls=[ev.source_url],
+                        source_types=["website", "gemini_search"],
+                        note="Événement collecté (site officiel / Gemini Search) et géocodé.",
+                    ),
+                )
             )
-            for ev in bundle.events[:8]
-        ]
         sections.append(
             AppSection(
                 id="events",
@@ -431,7 +475,7 @@ def _build_sections(
                 provenance=Provenance(
                     origin="collected",
                     source_urls=[e.source_url for e in bundle.events[:3]],
-                    source_types=["website"],
+                    source_types=["website", "gemini_search"],
                 ),
             )
         )
@@ -472,55 +516,96 @@ def _build_sections(
             )
         )
 
-    # 5. Carte & Infos pratiques (si adresse ou coordonnées GPS trouvées)
-    if bundle.addresses or bundle.coordinates or bundle.contact_emails or bundle.contact_phones:
-        loc_dict: dict[str, str | float] = {}
-        if bundle.addresses:
-            loc_dict["address"] = bundle.addresses[0]
-        if bundle.coordinates:
-            loc_dict["lat"] = bundle.coordinates["lat"]
-            loc_dict["lng"] = bundle.coordinates["lng"]
+    # 5. Carte & Infos pratiques (si adresse, lieux multiples ou coordonnées GPS trouvées)
+    if bundle.addresses or bundle.coordinates or bundle.places or bundle.contact_emails or bundle.contact_phones:
+        map_items: list[ContentItem] = []
+        opening_hours = (bundle.gemini_profile or {}).get("opening_hours")
 
-        contact_lines = []
-        if bundle.addresses:
-            contact_lines.append(f"Adresse : {bundle.addresses[0]}")
-        if bundle.contact_phones:
-            contact_lines.append(f"Téléphone : {bundle.contact_phones[0]}")
-        if bundle.contact_emails:
-            contact_lines.append(f"Email : {bundle.contact_emails[0]}")
-        if bundle.primary_website:
-            contact_lines.append(f"Site web : {bundle.primary_website}")
+        if bundle.addresses or bundle.coordinates or bundle.contact_emails or bundle.contact_phones:
+            loc_dict: dict[str, str | float] = {}
+            if bundle.addresses:
+                loc_dict["address"] = bundle.addresses[0]
+            if bundle.coordinates:
+                loc_dict["lat"] = bundle.coordinates["lat"]
+                loc_dict["lng"] = bundle.coordinates["lng"]
 
-        source_urls = [
-            s.url
-            for s in bundle.sources
-            if s.status == "ok" and s.category in ("website", "open_data_sirene", "open_data_osm")
-        ][:3]
+            contact_lines = []
+            if bundle.addresses:
+                contact_lines.append(f"Adresse : {bundle.addresses[0]}")
+            if bundle.contact_phones:
+                contact_lines.append(f"Téléphone : {bundle.contact_phones[0]}")
+            if bundle.contact_emails:
+                contact_lines.append(f"Email : {bundle.contact_emails[0]}")
+            if opening_hours:
+                contact_lines.append(f"Horaires : {opening_hours}")
+            if bundle.primary_website:
+                contact_lines.append(f"Site web : {bundle.primary_website}")
+
+            source_urls = [
+                s.url
+                for s in bundle.sources
+                if s.status == "ok" and s.category in ("website", "open_data_sirene", "open_data_adresse", "open_data_osm", "gemini_search")
+            ][:3]
+            map_items.append(
+                ContentItem(
+                    title=f"Nous trouver — {app_name}",
+                    body="\n".join(contact_lines),
+                    location=loc_dict or None,
+                    external_url=bundle.primary_website,
+                    provenance=Provenance(
+                        origin="collected" if source_urls else "generated",
+                        source_urls=source_urls,
+                        source_types=["website", "open_data_sirene", "open_data_adresse"],
+                        note="Coordonnées croisées entre site officiel, Gemini Search et géocodage officiel.",
+                    ),
+                )
+            )
+
+        seen_place_addrs = {bundle.addresses[0].lower().strip()} if bundle.addresses else set()
+        for pl in bundle.places[:6]:
+            if pl.address.lower().strip() in seen_place_addrs:
+                continue
+            seen_place_addrs.add(pl.address.lower().strip())
+            pl_loc: dict[str, str | float] = {"address": pl.address}
+            if pl.latitude is not None and pl.longitude is not None:
+                pl_loc["lat"] = pl.latitude
+                pl_loc["lng"] = pl.longitude
+            pl_lines = [pl.description] if pl.description else []
+            pl_lines.append(f"Adresse : {pl.address}")
+            if pl.phone:
+                pl_lines.append(f"Téléphone : {pl.phone}")
+            if pl.website:
+                pl_lines.append(f"Site web : {pl.website}")
+            map_items.append(
+                ContentItem(
+                    title=pl.name,
+                    summary=pl.description[:160] if pl.description else None,
+                    body="\n".join(pl_lines),
+                    location=pl_loc,
+                    external_url=pl.website or pl.source_url,
+                    provenance=Provenance(
+                        origin="collected",
+                        source_urls=[pl.source_url],
+                        source_types=["gemini_search", "open_data_adresse"],
+                        note="Lieu collecté via Gemini Search et géocodé via API Adresse/OSM.",
+                    ),
+                )
+            )
+
+        has_any_coords = bool(bundle.coordinates or any(p.latitude is not None for p in bundle.places))
+        sec_source_urls = [u for it in map_items for u in it.provenance.source_urls][:5]
         sections.append(
             AppSection(
                 id="map_contact",
                 title="Infos pratiques & Carte",
-                section_type="map" if bundle.coordinates else "contact",
-                goodbarber_suggested_type="cms_map" if bundle.coordinates else "contact",
+                section_type="map" if has_any_coords else "contact",
+                goodbarber_suggested_type="cms_map" if has_any_coords else "contact",
                 rationale="Facilite la localisation GPS et la prise de contact directe depuis le mobile.",
-                items=[
-                    ContentItem(
-                        title=f"Nous trouver — {app_name}",
-                        body="\n".join(contact_lines),
-                        location=loc_dict or None,
-                        external_url=bundle.primary_website,
-                        provenance=Provenance(
-                            origin="collected" if source_urls else "generated",
-                            source_urls=source_urls,
-                            source_types=["website", "open_data_sirene", "open_data_osm"],
-                            note="Coordonnées croisées entre site officiel et Open Data (SIRENE / OSM).",
-                        ),
-                    )
-                ],
+                items=map_items,
                 provenance=Provenance(
-                    origin="collected" if source_urls else "generated",
-                    source_urls=source_urls,
-                    source_types=["website", "open_data"],
+                    origin="collected" if sec_source_urls else "generated",
+                    source_urls=sec_source_urls,
+                    source_types=["website", "open_data", "gemini_search"],
                 ),
             )
         )
@@ -633,39 +718,70 @@ async def synthesize_blueprint(
     settings: Settings,
 ) -> AppBlueprint:
     """Produit le AppBlueprint final en combinant faits collectés et synthèse IA (ou heuristique)."""
-    app_name = query.display_label()
+    gem = bundle.gemini_profile or {}
+    app_name = str(gem.get("app_name") or "").strip() or query.display_label()
     inferred_type = infer_entity_type(query, bundle)
     default_audiences, default_tone = _default_audiences_and_tone(inferred_type)
 
+    data_richness = assess_data_richness(bundle)
     llm_data: dict[str, Any] = {}
     llm_resp = None
-    try:
-        llm_resp = await call_llm_json(
-            SYSTEM_PROMPT,
-            _build_bundle_digest_for_llm(query, bundle),
-            settings,
-        )
-    except Exception:
-        llm_resp = None
 
-    if llm_resp is not None:
-        llm_data = llm_resp.data
-        metrics.llm_provider = llm_resp.provider
-        metrics.llm_model = llm_resp.model
-        metrics.llm_input_tokens += llm_resp.input_tokens
-        metrics.llm_output_tokens += llm_resp.output_tokens
-        metrics.estimated_cost_usd = round(metrics.estimated_cost_usd + llm_resp.estimated_cost_usd, 6)
-    else:
+    # Si l'appel Gemini #1 (Collecteur/Extracteur) a déjà fourni le profil éditorial, on économise un appel LLM !
+    if gem and (gem.get("activity_summary") or gem.get("tagline")):
+        llm_data = {
+            "entity_type": gem.get("entity_type"),
+            "tagline": gem.get("tagline"),
+            "activity_summary": gem.get("activity_summary"),
+            "target_audiences": gem.get("target_audiences"),
+            "tone": gem.get("tone"),
+            "welcome_title": gem.get("welcome_title"),
+            "welcome_body": gem.get("welcome_body"),
+            "extra_section_ideas": [],
+        }
+        usage = gem.get("llm_usage") or {}
+        if usage:
+            metrics.llm_provider = str(usage.get("provider") or "gemini")
+            metrics.llm_model = str(usage.get("model") or settings.gemini_model)
+            metrics.llm_input_tokens += int(usage.get("input_tokens") or 0)
+            metrics.llm_output_tokens += int(usage.get("output_tokens") or 0)
+            metrics.estimated_cost_usd = round(
+                metrics.estimated_cost_usd + float(usage.get("estimated_cost_usd") or 0.0), 6
+            )
+    elif data_richness == "empty":
+        # GARDE-FOU ZÉRO HALLUCINATION : aucune source réelle trouvée → on n'appelle PAS le LLM pour inventer une activité !
         metrics.llm_provider = "none"
-        metrics.llm_model = "heuristic-fallback"
+        metrics.llm_model = "no-source-data"
+    else:
+        try:
+            llm_resp = await call_llm_json(
+                SYSTEM_PROMPT,
+                _build_bundle_digest_for_llm(query, bundle),
+                settings,
+            )
+        except Exception:
+            llm_resp = None
 
-    entity_type: EntityType = llm_data.get("entity_type") if llm_data.get("entity_type") in (
-        "entreprise",
-        "collectivite",
-        "association",
-        "personnalite",
-        "autre",
-    ) else inferred_type
+        if llm_resp is not None:
+            llm_data = llm_resp.data
+            metrics.llm_provider = llm_resp.provider
+            metrics.llm_model = llm_resp.model
+            metrics.llm_input_tokens += llm_resp.input_tokens
+            metrics.llm_output_tokens += llm_resp.output_tokens
+            metrics.estimated_cost_usd = round(metrics.estimated_cost_usd + llm_resp.estimated_cost_usd, 6)
+        else:
+            metrics.llm_provider = "none"
+            metrics.llm_model = "heuristic-fallback"
+
+    valid_types = ("entreprise", "collectivite", "association", "personnalite", "autre")
+    if query.entity_type_hint:
+        entity_type: EntityType = query.entity_type_hint
+    elif llm_data.get("entity_type") in valid_types:
+        entity_type = llm_data["entity_type"]
+    else:
+        entity_type = inferred_type
+
+    suggested_sector = str(gem.get("sector") or "").strip() or None
 
     tagline = str(llm_data.get("tagline") or "").strip() or (
         (bundle.pages[0].meta_description[:88] if bundle.pages and bundle.pages[0].meta_description else None)
@@ -696,6 +812,7 @@ async def synthesize_blueprint(
         welcome_title=welcome_title,
         welcome_body=welcome_body,
         extra_ideas=extra_ideas if isinstance(extra_ideas, list) else [],
+        app_name_override=app_name,
     )
 
     contact = {
@@ -703,6 +820,7 @@ async def synthesize_blueprint(
         "phone": bundle.contact_phones[0] if bundle.contact_phones else None,
         "address": bundle.addresses[0] if bundle.addresses else None,
         "website": bundle.primary_website,
+        "opening_hours": gem.get("opening_hours"),
     }
 
     metrics.data_richness = assess_data_richness(bundle)
@@ -713,6 +831,7 @@ async def synthesize_blueprint(
     blueprint = AppBlueprint(
         app_name=app_name,
         entity_type=entity_type,
+        suggested_sector=suggested_sector,
         tagline=tagline,
         activity_summary=activity_summary,
         target_audiences=list(target_audiences),

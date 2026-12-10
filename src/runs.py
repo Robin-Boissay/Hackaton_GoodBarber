@@ -59,8 +59,10 @@ def save_outputs(run_id: str, blueprint: AppBlueprint, bundle: CollectedBundle) 
     (d / "goodbarber_payload.json").write_text(
         json.dumps(payload.model_dump(exclude_none=True), ensure_ascii=False, indent=2), encoding="utf-8")
     (d / "SYNTHESE_RUN.md").write_text(render_markdown_report(blueprint), encoding="utf-8")
+    source_errors = {s.url: s.error for s in bundle.sources if s.error}
     write_status(run_id, contract=contract, website=bundle.primary_website,
-                 social_links=dict(bundle.social_links), pages=len(bundle.pages))
+                 social_links=dict(bundle.social_links), pages=len(bundle.pages),
+                 source_errors=source_errors)
     return contract
 
 
@@ -102,11 +104,49 @@ def summarize(run_id: str) -> dict[str, Any]:
         "gallery": [p["image"] for p in c.get("photos", [])][:12],
         "provenance": {"collected": m.collected_items_count, "generated": m.generated_items_count,
                        "hybrid": m.hybrid_items_count},
+        "data_richness": m.data_richness,
+        "human_interventions": m.human_interventions,
+        "llm_usage": {
+            "provider": m.llm_provider,
+            "model": m.llm_model,
+            "input_tokens": m.llm_input_tokens,
+            "output_tokens": m.llm_output_tokens,
+            "estimated_cost_usd": m.estimated_cost_usd,
+        },
         "timings": m.duration_by_step_sec, "total_sec": m.total_duration_sec,
         "contract": st.get("contract"), "changes": st.get("changes", []), "steps": st.get("steps", {}),
         "questions": m.recommended_human_questions,
-        "sources": gb.get("telemetry", {}).get("sources_consulted", []),
+        "verification": bp.verification.model_dump() if bp.verification else None,
+        "goodbarber_payload": gb,
+        "sources": [
+            {**src, "error": (st.get("source_errors") or {}).get(src.get("target"))}
+            for src in gb.get("telemetry", {}).get("sources_consulted", [])
+        ],
         "pages": st.get("pages"),
         "files": {k: f"/api/runs/{run_id}/files/{v}" for k, v in {
             "payload": "goodbarber_payload.json", "blueprint": "blueprint.json", "report": "SYNTHESE_RUN.md"}.items()},
     }
+
+
+def save_edited_payload(run_id: str, payload_data: dict[str, Any], human_interventions: list[str] | None = None) -> dict[str, Any]:
+    """Sauvegarde les retouches faites dans le Studio GoodBarber et re-valide contre le contrat MCP."""
+    from src.models.goodbarber_payload import GoodBarberPayload
+
+    d = run_dir(run_id)
+    if not d.exists():
+        raise ValueError("exécution inconnue")
+    validated = GoodBarberPayload.model_validate(payload_data)
+    contract = validate_against_contract(validated)
+    (d / "goodbarber_payload.json").write_text(
+        json.dumps(validated.model_dump(exclude_none=True), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    if human_interventions is not None and (d / "blueprint.json").exists():
+        bp = AppBlueprint.model_validate_json((d / "blueprint.json").read_text(encoding="utf-8"))
+        for note in human_interventions:
+            if note and note not in bp.metrics.human_interventions:
+                bp.metrics.human_interventions.append(note)
+        (d / "blueprint.json").write_text(bp.model_dump_json(indent=2), encoding="utf-8")
+        (d / "SYNTHESE_RUN.md").write_text(render_markdown_report(bp), encoding="utf-8")
+    write_status(run_id, contract=contract)
+    return {"contract": contract, "goodbarber_payload": validated.model_dump(exclude_none=True)}

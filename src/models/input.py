@@ -40,6 +40,10 @@ class InputQuery(BaseModel):
         description="Le client autorise l'outil à consulter son site comme un navigateur ordinaire "
         "(utile quand le site refuse les robots : feuilles de style, logo et polices en 403).",
     )
+    no_official_website: bool = Field(
+        default=False,
+        description="L'entité n'a pas de site web officiel (réseaux sociaux uniquement) : empêche d'associer un site web homonyme.",
+    )
 
     @model_validator(mode="after")
     def validate_at_least_one_input(self) -> "InputQuery":

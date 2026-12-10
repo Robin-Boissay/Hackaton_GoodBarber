@@ -40,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--full", action="store_true",
                         help="enrichissement (≈ 20-40 s, navigateur) : DA mesurée, Instagram/Facebook, visuels")
-    parser.add_argument("--no-social", action="store_true", help="avec --full : sans Instagram/Facebook")
+    parser.add_argument("--no-social", action="store_true", help="avec --full : désactiver Instagram/Facebook")
     parser.add_argument("--authorized-site", action="store_true",
                         help="le client autorise l'accès à son site : consulté comme avec un Chrome ordinaire")
     parser.add_argument("--out", type=Path, default=Path("output/blueprint.json"), help="Fichier JSON AppBlueprint interne")
@@ -122,6 +122,11 @@ async def _main_async(args: argparse.Namespace) -> None:
             print(f"   - {e}")
     for w in (warnings + report["warnings"])[:8]:
         print(f"   ! {w}")
+    if blueprint.verification and blueprint.verification.ran:
+        v = blueprint.verification
+        print(f"\n[AUDIT GEMINI] Pertinence : {v.relevance_score}/100 — {v.summary}")
+        for act in v.actions[:8]:
+            print(f"   - [{act.action}] ({act.target}) {act.item_label} : {act.reason}")
     print(f"\n[OK] Payload binôme GoodBarber : {args.goodbarber_out}")
     print(f"[OK] Blueprint interne         : {args.out}")
     print(f"[OK] Synthèse Markdown         : {args.report}")
