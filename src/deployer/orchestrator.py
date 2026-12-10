@@ -417,12 +417,21 @@ class GoodBarberOrchestrator:
                     }
                     for p in items[:15]
                 ]
-                res = await self.call_tool("content_add", {
-                    "type": "photo",
-                    "section_id": sec_id,
-                    "photos": photos_payload
-                })
-                self.report["created_items"].append({"type": "photo_batch", "count": len(photos_payload), "res": res})
+                # GoodBarber accepte au plus 10 photos par appel : au-delà, tout le lot est refusé
+                published = 0
+                for k in range(0, len(photos_payload), 10):
+                    batch = photos_payload[k:k + 10]
+                    res = await self.call_tool("content_add", {
+                        "type": "photo",
+                        "section_id": sec_id,
+                        "photos": batch
+                    })
+                    if err := self._is_refused(res):
+                        self.report["warnings"].append(f"Photos {k + 1}-{k + len(batch)} refusées : {err[:200]}")
+                    else:
+                        published += len(batch)
+                    self.report["created_items"].append({"type": "photo_batch", "count": len(batch), "res": res})
+                photos_payload = photos_payload[:published]
                 print(f"  ✓ {len(photos_payload)} photo(s) publiée(s) dans '{sec_title}'")
 
             elif cat_id:
