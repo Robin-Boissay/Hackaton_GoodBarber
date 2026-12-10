@@ -44,6 +44,40 @@ Entrée (Nom / Description / URLs / Références)
 
 ---
 
+## 2 bis. Version fusionnée (branche `Scrapping_Yann`) : deux vitesses
+
+| Passe | Durée | Ce qu'elle apporte |
+|---|---|---|
+| **Rapide** (asyncio, HTTP) | ≈ 2-5 s | site, SIRENE, API Adresse, Wikipedia, Wikidata, Google News, YouTube, service-public, palette CSS/logo |
+| **Enrichissement** (navigateur Playwright, en arrière-plan) | ≈ 20-40 s | DA mesurée sur le site affiché (couleurs de l'en-tête et des boutons, polices, arrondis, captures), aperçu public Instagram/Facebook, sélection des visuels (logos, badges et doublons écartés, copies locales) |
+
+La version rapide est affichée tout de suite, puis complétée automatiquement.
+
+**Garde-fous ajoutés à la passe rapide** (`src/utils/matching.py`, `src/collectors/orchestrator.py`) :
+- homonymes écartés : Wikipedia, Wikidata, API Adresse et OSM ne sont gardés que si leur libellé correspond au nom
+  (ex. « A Muvrella Randonnées » ne donne plus « Lac du Ceppu » ni « La Randonnée, 53970 Montigné-le-Brillant ») ;
+- Google News filtré sur les articles qui citent vraiment l'entité ;
+- SIRET lu dans les mentions légales du site → fiche SIRENE exacte (et pas celle de l'agence web qui a fait le site) ;
+- entreprise individuelle : l'adresse du siège (souvent un domicile) n'est pas publiée, seulement la commune ;
+- type et secteur déduits du code NAF avant les mots-clés ; e-mails masqués par Cloudflare décodés.
+
+**Contrat MCP de l'équipe** : `contracts/mcp_example.json`, validé strictement par `src/models/mcp_contract.py`
+(nom ≤ 30 caractères, dates avec fuseau, résumés sans HTML, une vignette par article, aucun champ hors contrat).
+Un lieu ou un événement sans adresse ni coordonnées est écarté avec un avertissement : rien n'est inventé.
+
+**Mémoire** : chaque Chromium pèse ≈ 350-400 Mo. `ENRICH_MAX_BROWSERS` (défaut 2 ≈ 0,8 Go ; 1 ≈ 0,5 Go mais
+≈ 10 s de plus ; 3 ≈ 1,4 Go) ; une seule passe lente à la fois côté serveur. La passe rapide tient en ≈ 75 Mo.
+
+```bash
+pip install -r requirements.txt && playwright install chromium     # enrichissement
+.venv/bin/python -m src.cli --name "Corsica Ferries" --full          # CLI : rapide + enrichissement
+.venv/bin/uvicorn src.api:app --port 8000                            # interface : http://localhost:8000
+```
+
+Interface : `/` tableau de bord (formulaire, progression, aperçu de l'app aux couleurs du client, capture du site,
+contrat MCP, sources, historique des exécutions dans `output/runs/`) ; `/revue` interface de revue et d'édition
+détaillée (ouvrable sur une exécution : `/revue?run=<id>`).
+
 ## 3. Installation & Configuration
 
 Prérequis : **Python 3.11+** (testé avec Python 3.14).

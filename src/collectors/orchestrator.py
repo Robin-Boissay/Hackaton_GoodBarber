@@ -79,6 +79,19 @@ async def _validate_image_urls(
     return valid[:max_valid]
 
 
+SOCIAL_HOST_HINTS = ("instagram.com", "facebook.com", "fb.com", "x.com", "twitter.com", "tiktok.com",
+                     "youtube.com", "linkedin.com", "tripadvisor.")
+
+
+def _is_social(url: str) -> bool:
+    return any(h in urlparse(url).netloc.lower() for h in SOCIAL_HOST_HINTS)
+
+
+def _social_platform(url: str) -> str:
+    host = urlparse(url).netloc.lower().removeprefix("www.").removeprefix("fr.").removeprefix("m.")
+    return {"fb": "facebook", "twitter": "x"}.get(host.split(".")[0], host.split(".")[0])
+
+
 def _reject_homonym(res: tuple, name: str, label_key: str) -> tuple:
     """Écarte un résultat Open Data dont le libellé ne correspond pas au nom recherché."""
     rec, src = res
@@ -116,7 +129,7 @@ def _pick_primary_website(
     service_public_site: str | None = None,
 ) -> str | None:
     for u in query.urls:
-        if u.strip().startswith(("http://", "https://")):
+        if u.strip().startswith(("http://", "https://")) and not _is_social(u):
             return u.strip()
     if service_public_site and service_public_site.startswith(("http://", "https://")):
         return service_public_site
@@ -143,9 +156,10 @@ async def collect_all_sources(
     label = query.display_label()
     search_terms = " ".join(
         part.strip()
-        for part in [query.name or "", *query.references[:2]]
+        for part in [query.name or "", *[r for r in query.references[:2] if not r.strip().startswith("http")]]
         if part and part.strip()
     ) or label
+    given_social = [u.strip() for u in [*query.urls, *query.references] if u.strip().startswith("http") and _is_social(u)]
 
     headers = {"User-Agent": settings.user_agent, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
     timeout = httpx.Timeout(min(settings.http_timeout_seconds, 6.0))
@@ -209,7 +223,7 @@ async def collect_all_sources(
             urls_to_crawl.append(primary_site)
         for extra in query.urls:
             clean = extra.strip()
-            if clean.startswith(("http://", "https://")) and clean not in urls_to_crawl:
+            if clean.startswith(("http://", "https://")) and clean not in urls_to_crawl and not _is_social(clean):
                 urls_to_crawl.append(clean)
 
         has_coords_already = bool(
@@ -283,6 +297,8 @@ async def collect_all_sources(
         )
 
     bundle = CollectedBundle(query_label=label, primary_website=primary_site)
+    for u in given_social:  # comptes indiqués par l'utilisateur : prioritaires sur ceux découverts
+        bundle.social_links[_social_platform(u)] = u
 
     # Agrégation des sources découvertes
     for src in discovered:

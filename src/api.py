@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-import uuid
+import time
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,7 @@ from src.models.blueprint import AppBlueprint
 from src.models.goodbarber_payload import GoodBarberPayload
 from src.models.input import InputQuery
 from src.pipeline import enrich_blueprint, enrichment_dir_for, run_data_pipeline
-from src.utils.report import render_markdown_report
+from src import runs
 
 PRESETS_PATH = Path(__file__).resolve().parent.parent / "presets" / "demo_cases.json"
 
@@ -30,6 +30,18 @@ app = FastAPI(
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/status")
+async def status() -> dict[str, Any]:
+    """Mode d'analyse et disponibilité de l'enrichissement (navigateur Playwright)."""
+    from src.config import get_settings
+    try:
+        import playwright.sync_api  # noqa: F401
+        browser = True
+    except ImportError:
+        browser = False
+    return {"llm": get_settings().llm_provider or "none", "browser": browser, "busy": ENRICH_SLOTS.locked()}
 
 
 @app.get("/api/presets")
@@ -71,80 +83,117 @@ async def generate_blueprint(query: InputQuery) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ deux vitesses
-# POST /api/jobs : la version rapide (≈ 3-5 s) est renvoyée tout de suite ; l'enrichissement (navigateur,
-# ≈ 20-40 s) continue en arrière-plan et se lit sur GET /api/jobs/{id}. Une seule passe lente à la fois
-# (chaque navigateur ≈ 350-400 Mo de RAM).
-JOBS: dict[str, dict[str, Any]] = {}
+# POST /api/runs : la version rapide (≈ 2-5 s) est enregistrée et renvoyée tout de suite ; l'enrichissement
+# (navigateur, ≈ 20-40 s) continue en arrière-plan dans le même dossier output/runs/<id>/. Une seule passe
+# lente à la fois : chaque navigateur pèse ≈ 350-400 Mo de RAM.
 ENRICH_SLOTS = asyncio.Semaphore(1)
 _BACKGROUND: set[asyncio.Task] = set()  # référence forte : une tâche non référencée peut être interrompue
+ENRICH_STEPS = ("direction_artistique", "reseaux_sociaux", "visuels")
 
 
-def _export(blueprint: AppBlueprint, bundle) -> dict[str, Any]:
-    warnings: list[str] = []
-    gb = blueprint_to_goodbarber_payload(blueprint, bundle, warnings=warnings)
-    contract = validate_against_contract(gb)
-    contract["warnings"] = warnings + contract["warnings"]
-    return {"goodbarber_payload": gb.model_dump(exclude_none=True), "blueprint": blueprint.model_dump(),
-            "report_markdown": render_markdown_report(blueprint), "contract": contract}
-
-
-async def _enrich_job(job_id: str, blueprint: AppBlueprint, bundle, with_social: bool) -> None:
-    job = JOBS[job_id]
+async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social: bool) -> None:
+    steps = {k: "waiting" for k in ENRICH_STEPS if with_social or k != "reseaux_sociaux"}
+    runs.write_status(run_id, enrichment="queued", steps=steps)
     async with ENRICH_SLOTS:
-        job["status"] = "running"
-        out_dir = enrichment_dir_for(blueprint, Path("output/enrich")) / job_id
-        job["out_dir"] = str(out_dir)
+        runs.write_status(run_id, enrichment="running", enrich_started=time.time())
+
+        def on_step(key: str, state: str) -> None:  # appelé depuis les fils du navigateur
+            steps[key] = state
+            runs.write_status(run_id, steps=dict(steps))
+
         try:
-            job["changes"] = await enrich_blueprint(blueprint, bundle, out_dir, with_social=with_social)
-            job["result"] = _export(blueprint, bundle)
-            job["status"] = "done" if blueprint.enrichment == "done" else "failed"
-            Path("output").mkdir(exist_ok=True)
-            Path("output/goodbarber_payload.json").write_text(
-                json.dumps(job["result"]["goodbarber_payload"], ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception as exc:  # noqa: BLE001
-            job["status"], job["changes"] = "failed", [f"{exc.__class__.__name__} : {exc}"]
+            changes = await enrich_blueprint(blueprint, bundle, runs.run_dir(run_id), with_social=with_social,
+                                             on_step=on_step)
+            runs.save_outputs(run_id, blueprint, bundle)
+            runs.write_status(run_id, enrichment=blueprint.enrichment, changes=changes,
+                              steps={k: "done" for k in steps})
+        except Exception as exc:  # noqa: BLE001 - la version rapide reste valable
+            runs.write_status(run_id, enrichment="failed", changes=[f"{exc.__class__.__name__} : {exc}"])
 
 
-@app.post("/api/jobs")
-async def start_job(query: InputQuery, enrich: bool = True, social: bool = True) -> dict[str, Any]:
-    """Version rapide immédiate + enrichissement en arrière-plan."""
-    try:
-        blueprint, bundle, _ = await run_data_pipeline(
-            query,
-            out_json_path=Path("output/latest_blueprint.json"),
-            out_goodbarber_path=Path("output/goodbarber_payload.json"),
-            out_report_path=Path("output/SYNTHESE_RUN.md"),
-        )
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
-    job_id = uuid.uuid4().hex[:10]
-    JOBS[job_id] = {"status": "queued" if enrich else "none", "changes": [], "result": None}
+async def _start(query: InputQuery, enrich: bool, social: bool) -> str:
+    blueprint, bundle, _ = await run_data_pipeline(query)
+    run_id = runs.new_run_id(query.name or query.display_label())
+    runs.write_status(run_id, name=query.name or query.display_label(), created=time.time(),
+                      query=query.model_dump(), enrichment="queued" if enrich else "none")
+    runs.save_outputs(run_id, blueprint, bundle)
     if enrich:
-        task = asyncio.create_task(_enrich_job(job_id, blueprint.model_copy(deep=True), bundle.model_copy(deep=True), social))
+        task = asyncio.create_task(_enrich_run(run_id, blueprint.model_copy(deep=True),
+                                               bundle.model_copy(deep=True), social))
         _BACKGROUND.add(task)
         task.add_done_callback(_BACKGROUND.discard)
-    return {"job_id": job_id, "enrichment": JOBS[job_id]["status"], **_export(blueprint, bundle)}
+    return run_id
 
 
-@app.get("/api/jobs/{job_id}")
-async def job_state(job_id: str) -> dict[str, Any]:
-    job = JOBS.get(job_id)
-    if job is None:
-        raise HTTPException(status_code=404, detail="tâche inconnue")
-    return {"status": job["status"], "changes": job["changes"], **(job["result"] or {})}
+@app.post("/api/runs")
+async def start_run(query: InputQuery, enrich: bool = True, social: bool = True) -> dict[str, Any]:
+    """Version rapide immédiate + enrichissement en arrière-plan. Renvoie le résumé du tableau de bord."""
+    try:
+        run_id = await _start(query, enrich, social)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return runs.summarize(run_id)
 
 
-@app.get("/api/jobs/{job_id}/files/{path:path}")
-async def job_file(job_id: str, path: str) -> FileResponse:
-    """Captures et visuels de l'enrichissement (lecture seule, dans le dossier de la tâche)."""
-    job = JOBS.get(job_id)
-    if job is None or not job.get("out_dir"):
-        raise HTTPException(status_code=404)
-    base = Path(job["out_dir"]).resolve()
+@app.get("/api/runs")
+async def list_runs() -> list[dict[str, Any]]:
+    return runs.list_runs()
+
+
+@app.get("/api/runs/{run_id}")
+async def run_summary(run_id: str) -> dict[str, Any]:
+    try:
+        if not runs.run_dir(run_id).exists():
+            raise ValueError
+        return runs.summarize(run_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="exécution inconnue") from None
+
+
+@app.get("/api/runs/{run_id}/files/{path:path}")
+async def run_file(run_id: str, path: str) -> FileResponse:
+    """Fichiers d'une exécution (lecture seule, sans sortir de son dossier)."""
+    try:
+        base = runs.run_dir(run_id).resolve()
+    except ValueError:
+        raise HTTPException(status_code=404) from None
     target = (base / path).resolve()
     if base not in target.parents or not target.is_file():
         raise HTTPException(status_code=404)
     return FileResponse(target)
+
+
+# Compatibilité avec l'interface de revue (/revue) : mêmes données au format blueprint / payload
+def _legacy(run_id: str) -> dict[str, Any]:
+    d = runs.run_dir(run_id)
+    st = runs.read_status(run_id)
+    bp = json.loads((d / "blueprint.json").read_text(encoding="utf-8"))
+    return {"job_id": run_id, "enrichment": st.get("enrichment", "none"),
+            "status": {"queued": "queued", "running": "running"}.get(st.get("enrichment"), st.get("enrichment")),
+            "changes": st.get("changes", []), "contract": st.get("contract"), "blueprint": bp,
+            "goodbarber_payload": json.loads((d / "goodbarber_payload.json").read_text(encoding="utf-8")),
+            "report_markdown": (d / "SYNTHESE_RUN.md").read_text(encoding="utf-8")}
+
+
+@app.post("/api/jobs")
+async def start_job(query: InputQuery, enrich: bool = True, social: bool = True) -> dict[str, Any]:
+    try:
+        return _legacy(await _start(query, enrich, social))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.get("/api/jobs/{job_id}")
+async def job_state(job_id: str) -> dict[str, Any]:
+    try:
+        return _legacy(job_id)
+    except (ValueError, FileNotFoundError):
+        raise HTTPException(status_code=404, detail="tâche inconnue") from None
+
+
+@app.get("/api/jobs/{job_id}/files/{path:path}")
+async def job_file(job_id: str, path: str) -> FileResponse:
+    return await run_file(job_id, path)
 
 
 REVIEW_UI_HTML = """<!doctype html>
@@ -481,6 +530,21 @@ REVIEW_UI_HTML = """<!doctype html>
       }, 1500);
     }
 
+    // Ouverture d'une exécution existante depuis le tableau de bord : /revue?run=<id>
+    (async () => {
+      const runId = new URLSearchParams(location.search).get('run');
+      if (!runId) return;
+      const r = await fetch('/api/jobs/' + encodeURIComponent(runId));
+      if (!r.ok) return;
+      const j = await r.json();
+      lastBlueprint = j.blueprint; lastGbPayload = j.goodbarber_payload; lastReportMd = j.report_markdown;
+      humanLog = [...(lastBlueprint.metrics.human_interventions || [])];
+      document.getElementById('name').value = lastBlueprint.app_name;
+      bindEditorFields(); renderActiveTab(); showContract(j.contract);
+      document.getElementById('resultArea').style.display = 'block';
+      document.getElementById('status').textContent = 'Exécution ' + runId + ' chargée';
+    })();
+
     function bindEditorFields() {
       const m = lastBlueprint.metrics;
       const gb = lastGbPayload;
@@ -683,5 +747,12 @@ REVIEW_UI_HTML = """<!doctype html>
 
 
 @app.get("/", response_class=HTMLResponse)
+async def dashboard_ui() -> str:
+    """Interface principale : formulaire, progression des deux vitesses, tableau de bord, historique."""
+    return (Path(__file__).resolve().parent / "web" / "index.html").read_text(encoding="utf-8")
+
+
+@app.get("/revue", response_class=HTMLResponse)
 async def review_ui() -> str:
+    """Interface de revue humaine détaillée (édition des contenus avant export)."""
     return REVIEW_UI_HTML

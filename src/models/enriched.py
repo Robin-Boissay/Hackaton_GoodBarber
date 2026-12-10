@@ -66,6 +66,7 @@ class EnrichmentResult(BaseModel):
     website: Optional[str] = None
     design: Optional[DesignSample] = None
     logo_candidates: list[str] = Field(default_factory=list)  # logos vus sur la page affichée
+    logo_colors: list[str] = Field(default_factory=list)  # couleurs dominantes vives du logo
     images: list[ImageCandidate] = Field(default_factory=list)  # sélectionnées, triées par score
     social: list[SocialProfile] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)

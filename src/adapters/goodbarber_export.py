@@ -68,7 +68,34 @@ def _normalize_iso_date(raw: str | None) -> str:
     return dt.isoformat(timespec="seconds")
 
 
+NAF_SECTOR: list[tuple[tuple[str, ...], SectorType]] = [
+    (("56",), "restaurant"),
+    (("47", "45", "46"), "ecommerce"),
+    (("55", "79", "50.10", "50.30", "51.10", "49.39", "93.19", "93.21", "93.29", "91"), "collectivite_tourisme"),
+    (("58", "59", "60", "63.1", "63.9"), "media"),
+    (("94",), "association"),
+    (("84",), "collectivite_tourisme"),
+]
+TOURISM_WORDS = ("randonn", "excursion", "visite guid", "séjour", "hôtel", "hotel", "camping", "gîte", "ferry",
+                 "croisière", "plongée", "canyoning", "kayak", "musée", "patrimoine")
+
+
 def _infer_goodbarber_sector(blueprint: AppBlueprint, bundle: CollectedBundle) -> SectorType:
+    # 1. code NAF de la fiche SIRENE (le plus fiable)
+    for rec in bundle.open_data:
+        naf = str(rec.structured_data.get("activite_principale") or "") if rec.category == "open_data_sirene" else ""
+        for prefixes, sector in NAF_SECTOR:
+            if naf.startswith(prefixes):
+                return sector
+    sector = _infer_sector_from_words(blueprint, bundle)
+    if sector == "other_content":
+        blob = " ".join([blueprint.activity_summary, blueprint.tagline, *(p.meta_description for p in bundle.pages[:3])]).lower()
+        if any(w in blob for w in TOURISM_WORDS):
+            return "collectivite_tourisme"
+    return sector
+
+
+def _infer_sector_from_words(blueprint: AppBlueprint, bundle: CollectedBundle) -> SectorType:
     blob = " ".join(
         [
             blueprint.app_name,

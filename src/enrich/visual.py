@@ -137,6 +137,14 @@ def summarize(raw: dict, url: str) -> DesignSample:
     )
 
 
+HIDE_ADS_JS = r"""
+() => { for (const el of document.querySelectorAll(
+  'iframe[src*="googlesyndication"], iframe[src*="doubleclick"], iframe[id^="google_ads"], ins.adsbygoogle, ' +
+  '[id*="google_ads"], [class*="adsbygoogle"], [id^="div-gpt-ad"], [class*="advert"], [id*="advert"]'))
+  el.style.setProperty("display", "none", "important"); }
+"""
+
+
 def measure_site(b: Browser, url: str, out_dir: Path) -> tuple[DesignSample | None, list[ImageCandidate], list[str], str | None]:
     """Mesure la DA de la page d'accueil affichée. Renvoie (design, images vues, logos vus, erreur)."""
     shots = out_dir / "shots"
@@ -149,6 +157,7 @@ def measure_site(b: Browser, url: str, out_dir: Path) -> tuple[DesignSample | No
         dismiss_cookies_patiently(page)  # bandeaux qui apparaissent en retard
         raw = page.evaluate(MEASURE_JS)
         design = summarize(raw, page.url)
+        page.evaluate(HIDE_ADS_JS)  # publicités tierces : elles ne font pas partie de la DA du client
         page.mouse.move(1, 1)  # pas d'effet de survol sur la capture
         page.evaluate("window.scrollTo(0, 0)")
         page.wait_for_timeout(400)
@@ -179,6 +188,7 @@ def measure_site(b: Browser, url: str, out_dir: Path) -> tuple[DesignSample | No
     try:
         mpage = open_page(mctx, url)
         dismiss_cookies_patiently(mpage)
+        mpage.evaluate(HIDE_ADS_JS)
         mpage.evaluate("window.scrollTo(0, 0)")
         mpage.wait_for_timeout(400)
         mpage.screenshot(path=str(shots / "site_mobile.png"))

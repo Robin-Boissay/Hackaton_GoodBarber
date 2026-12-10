@@ -6,6 +6,7 @@ import asyncio
 import json
 import re
 import unicodedata
+import warnings
 import xml.etree.ElementTree as ET
 from collections import Counter
 from typing import Any
@@ -14,7 +15,9 @@ from urllib.parse import unquote, urljoin, urlparse
 import httpx
 
 from src.utils.matching import decode_cfemail, sirens_in_text
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+
+warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)  # flux RSS lus avec html.parser
 
 from src.models.collected import (
     CollectedSource,

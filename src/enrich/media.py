@@ -135,3 +135,25 @@ def select_images(cands: list[ImageCandidate], out_dir: Path, exclude: set[str] 
     for c in kept[KEEP:]:
         (out_dir / c.local_path).unlink(missing_ok=True)
     return kept[:KEEP]
+
+
+def logo_colors(url: str, n: int = 4) -> list[str]:
+    """Couleurs dominantes non neutres d'un logo (fond transparent ignoré)."""
+    try:
+        r = _session().get(url, timeout=15)
+        img = Image.open(io.BytesIO(r.content)).convert("RGBA")
+    except Exception:  # noqa: BLE001
+        return []
+    img.thumbnail((128, 128))
+    raw = img.tobytes()
+    px = [tuple(raw[i:i + 3]) for i in range(0, len(raw), 4) if raw[i + 3] > 200]
+    if not px:
+        return []
+    q = Image.new("RGB", (len(px), 1))
+    q.putdata(px)
+    pal = q.quantize(colors=8).convert("RGB").getcolors(1 << 16) or []
+    out = []
+    for _, (r_, g, b) in sorted(pal, reverse=True):
+        if max(r_, g, b) - min(r_, g, b) >= 40:  # assez saturée : pas un blanc, gris ou noir
+            out.append("#%02x%02x%02x" % (r_, g, b))
+    return out[:n]

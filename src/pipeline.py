@@ -29,7 +29,7 @@ def enrichment_dir_for(blueprint: AppBlueprint, base: Path = Path("output/enrich
 
 
 async def enrich_blueprint(
-    blueprint: AppBlueprint, bundle: CollectedBundle, out_dir: Path, *, with_social: bool = True
+    blueprint: AppBlueprint, bundle: CollectedBundle, out_dir: Path, *, with_social: bool = True, on_step=None
 ) -> list[str]:
     """Passe lente (navigateur) : DA mesurée, réseaux sociaux, visuels. Modifie blueprint/bundle en place."""
     from src.enrich.merge import apply_enrichment, seed_images
@@ -39,7 +39,7 @@ async def enrich_blueprint(
     try:
         result = await asyncio.to_thread(
             run_enrichment, bundle.primary_website, dict(bundle.social_links), seed_images(bundle), out_dir,
-            with_social=with_social,
+            with_social=with_social, on_step=on_step, logo_url=blueprint.visual_identity.logo_url,
         )
         changes = apply_enrichment(blueprint, bundle, result)
         changes += [f"non disponible : {e}" for e in result.errors]

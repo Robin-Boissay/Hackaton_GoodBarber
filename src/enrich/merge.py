@@ -126,7 +126,7 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         if strong:
             vi.primary_color = strong[0].upper()
             changes.append(f"couleur principale mesurée sur le site : {before} → {vi.primary_color}")
-        pool = [c.hex for c in vivid] + [before, vi.secondary_color, *bundle.css_colors]
+        pool = [c.hex for c in vivid] + [*result.logo_colors, before, vi.secondary_color, *bundle.css_colors]
         vi.secondary_color = next((c.upper() for c in pool if _vivid(c) and distance(c, vi.primary_color) > 0.25),
                                   vi.secondary_color)
         if d.body_bg:
@@ -150,6 +150,12 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         vi.logo_url = result.logo_candidates[0]
         changes.append("logo repris de l'en-tête du site (au lieu du favicon ou d'un monogramme)")
 
+    if d is None and result.logo_colors:
+        # site protégé : pas de DA mesurée ; l'accent vient du logo plutôt que du CSS (souvent bruité)
+        accent = next((c.upper() for c in result.logo_colors if distance(c, vi.primary_color) > 0.25), None)
+        if accent and accent != vi.secondary_color:
+            changes.append(f"accent repris du logo : {vi.secondary_color} → {accent}")
+            vi.secondary_color = accent
     if distance(vi.secondary_color, vi.primary_color) < 0.15:  # deux fois la même couleur : accent à revoir
         alt = next((c.upper() for c in bundle.css_colors if _vivid(c) and distance(c, vi.primary_color) > 0.25), None)
         if alt:

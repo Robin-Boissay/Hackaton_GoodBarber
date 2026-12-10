@@ -22,12 +22,16 @@ from pathlib import Path
 from src.models.enriched import EnrichmentResult, ImageCandidate
 
 
-def _timed(result: EnrichmentResult, key: str, fn, *args):
+def _timed(result: EnrichmentResult, key: str, fn, *args, on_step=None):
+    if on_step:
+        on_step(key, "running")
     t0 = time.perf_counter()
     try:
         return fn(*args)
     finally:
         result.timings[key] = round(time.perf_counter() - t0, 1)
+        if on_step:
+            on_step(key, "done")
 
 
 def _design(result: EnrichmentResult, website: str, out_dir: Path):
@@ -44,7 +48,10 @@ def run_enrichment(
     out_dir: Path,
     *,
     with_social: bool = True,
+    on_step=None,
+    logo_url: str | None = None,
 ) -> EnrichmentResult:
+    """on_step(clé, "running"|"done") : suivi de progression (direction_artistique, reseaux_sociaux, visuels)."""
     result = EnrichmentResult(website=website, out_dir=str(out_dir))
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
@@ -57,9 +64,10 @@ def run_enrichment(
     t0 = time.perf_counter()
     max_browsers = max(1, int(os.getenv("ENRICH_MAX_BROWSERS", "2")))
     with ThreadPoolExecutor(max_workers=min(2, max_browsers)) as ex:
-        f_design = ex.submit(_timed, result, "direction_artistique", _design, result, website, out_dir) if website else None
-        f_social = (ex.submit(_timed, result, "reseaux_sociaux", collect_social, social_links, max(1, max_browsers - 1))
-                    if with_social else None)
+        f_design = (ex.submit(_timed, result, "direction_artistique", _design, result, website, out_dir, on_step=on_step)
+                    if website else None)
+        f_social = (ex.submit(_timed, result, "reseaux_sociaux", collect_social, social_links, max(1, max_browsers - 1),
+                              on_step=on_step) if with_social else None)
         if f_design is not None:
             try:
                 design, images, logos, error = f_design.result()
@@ -80,7 +88,11 @@ def run_enrichment(
         seed_images += [ImageCandidate(url=p.image, source=prof.network, alt=p.text[:150],  # type: ignore[arg-type]
                                        context=f"publication {p.url}") for p in prof.posts if p.image]
 
-    from src.enrich.media import select_images
-    result.images = _timed(result, "visuels", select_images, seed_images, out_dir, set(result.logo_candidates))
+    from src.enrich.media import logo_colors, select_images
+    logo = (result.logo_candidates or [None])[0] or logo_url
+    if logo and logo.startswith("http"):
+        result.logo_colors = logo_colors(logo)
+    result.images = _timed(result, "visuels", select_images, seed_images, out_dir, set(result.logo_candidates),
+                           on_step=on_step)
     result.timings["total"] = round(time.perf_counter() - t0, 1)
     return result
