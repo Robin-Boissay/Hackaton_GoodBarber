@@ -1,0 +1,42 @@
+{
+  "authorizationServerUrl": "https://mcp.goodbarber.dev/v2",
+  "resourceMetadataUrl": "https://mcp.goodbarber.dev/.well-known/oauth-protected-resource/v2/mcp",
+  "resourceMetadata": {
+    "resource": "https://mcp.goodbarber.dev/v2/mcp",
+    "authorization_servers": [
+      "https://mcp.goodbarber.dev/v2"
+    ],
+    "scopes_supported": [
+      "myapp:read",
+      "myapp:write"
+    ],
+    "bearer_methods_supported": [
+      "header"
+    ]
+  },
+  "authorizationServerMetadata": {
+    "issuer": "https://mcp.goodbarber.dev/v2",
+    "authorization_endpoint": "https://mcp.goodbarber.dev/v2/authorize",
+    "token_endpoint": "https://mcp.goodbarber.dev/v2/token",
+    "registration_endpoint": "https://mcp.goodbarber.dev/v2/register",
+    "response_types_supported": [
+      "code"
+    ],
+    "grant_types_supported": [
+      "authorization_code",
+      "refresh_token"
+    ],
+    "token_endpoint_auth_methods_supported": [
+      "none"
+    ],
+    "revocation_endpoint": "https://mcp.goodbarber.dev/v2/revoke",
+    "revocation_endpoint_auth_methods_supported": [
+      "none"
+    ],
+    "code_challenge_methods_supported": [
+      "S256"
+    ],
+    "client_id_metadata_document_supported": true,
+    "authorization_response_iss_parameter_supported": true
+  }
+}

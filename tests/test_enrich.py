@@ -24,7 +24,10 @@ def distance_ok(a: str, b: str) -> bool:
 
 
 @pytest.mark.asyncio
-async def test_measured_design_and_social_posts_are_merged(tmp_path: Path) -> None:
+async def test_measured_design_and_social_posts_are_merged(tmp_path: Path, monkeypatch) -> None:
+    import src.enrich.merge as merge
+    monkeypatch.setattr(merge, "OUTPUT_DIR", tmp_path)
+    monkeypatch.setattr(merge, "PUBLIC_BASE_URL", "https://demo.example")
     bundle = CollectedBundle(query_label="A Muvrella", primary_website="https://a.example",
                              pages=[ExtractedPage(url="https://a.example", title="A Muvrella",
                                                   paragraphs=["Randonnées en Corse."])],
@@ -52,8 +55,9 @@ async def test_measured_design_and_social_posts_are_merged(tmp_path: Path) -> No
     assert vi.background_color == "#2B2828" and vi.font_suggestion == "Trebuchet MS"
     news = next(s for s in bp.sections if s.section_type == "articles")
     assert news.items[0].title == "Bavella · sortie"
-    assert news.items[0].image_url.startswith("data:image/jpeg")  # URL Instagram expirante → image intégrée
-    assert bundle.images[0].startswith("data:image/") and bp.enrichment == "done"
+    # URL Instagram expirante → adresse de la copie locale, servie par l'API (et non l'image encodée)
+    assert news.items[0].image_url == "https://demo.example/files/p.jpg"
+    assert bundle.images[0] == "https://demo.example/files/p.jpg" and bp.enrichment == "done"
     assert any("publications" in c for c in changes)
 
 

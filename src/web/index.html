@@ -631,6 +631,7 @@ pre.json-box{
   <!-- VUE 4 : GOODBARBER STUDIO -->
   <section id="view-studio" class="view">
     <div class="studio-banner" id="studioBanner"></div>
+    <div class="studio-deploy" id="deployBox" style="margin:10px 0"></div>
     <div id="enrichStripWrap"></div>
     <div class="studio-grid">
       <div class="phone-col">
@@ -1102,6 +1103,35 @@ function renderStudio() {
   renderRightTab();
 }
 
+/* ---------- ENVOI VERS L'APP GOODBARBER (MCP) ---------- */
+async function renderDeploy(start) {
+  const box = $("#deployBox"), id = state.runId;
+  if (!box || !id) return;
+  let d;
+  try {
+    d = await api(`/api/runs/${encodeURIComponent(id)}/deploy`, start ? {method: "POST"} : undefined);
+  } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (state.runId !== id) return;
+  const enr = (state.summary.status || {}).enrichment, busy = d.state === "running";
+  const blocked = state.edited ? "Enregistrez d'abord vos retouches." : (enr === "queued" || enr === "running") ? "Attendez la fin de l'affinage." : "";
+  const res = d.state === "done" ? `<span>✓ App installée${d.preview ? ` · <a href="${esc(d.preview)}" target="_blank" rel="noopener"><b>Ouvrir l'aperçu</b></a> (1 h)` : ""}</span>`
+    : d.state === "error" ? `<span class="err">Échec : ${esc(d.error || "")}</span>` : "";
+  box.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn sm dark" id="deployBtn" type="button" ${busy || blocked ? "disabled" : ""}>${busy ? "Envoi en cours (≈ 2 min)…" : "Envoyer vers GoodBarber"}</button>
+      <button class="btn sm" id="previewBtn" type="button">Nouvel aperçu de l'app</button>
+      <small>${esc(blocked || "Vide l'app GoodBarber du .env puis y installe cette exécution.")}</small> ${res}</div>
+    ${d.log.length ? `<details ${busy ? "open" : ""}><summary>Journal de l'envoi</summary><pre style="max-height:240px;overflow:auto;white-space:pre-wrap;font-size:12px">${esc(d.log.join("\n"))}</pre></details>` : ""}`;
+  $("#deployBtn").onclick = () => { if (confirm("Vider l'app GoodBarber et y installer cette exécution ?")) renderDeploy(true); };
+  $("#previewBtn").onclick = async () => {
+    const b = $("#previewBtn"); b.disabled = true; b.textContent = "Génération…";
+    try { const p = await api("/api/preview", {method: "POST"}); window.open(p.preview, "_blank", "noopener"); }
+    catch (e) { toast("Aperçu indisponible : " + e.message); }
+    b.disabled = false; b.textContent = "Nouvel aperçu de l'app";
+  };
+  clearTimeout(state.deployTimer);
+  if (busy) state.deployTimer = setTimeout(() => renderDeploy(), 2000);
+}
+
 function renderBanner() {
   const s = state.summary, gb = state.payload, c = s.contract, v = s.verification;
   const logo = gb.visual_identity.logo_url;
@@ -1132,6 +1162,7 @@ function renderBanner() {
     </div>`;
   const saveBtn = $("#saveEditsBtn");
   if (saveBtn) saveBtn.onclick = persistEdits;
+  renderDeploy();
 }
 
 function renderEnrichStrip() {

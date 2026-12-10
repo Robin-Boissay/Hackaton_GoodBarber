@@ -1,0 +1,302 @@
+{
+  "app": {
+    "id": "4661777",
+    "name": "Corte Tourisme & Patrimoine",
+    "menu_type": "tab_bar",
+    "trial_until": "2027-01-10"
+  },
+  "pages": [
+    {
+      "id": "79736015",
+      "name": "Home",
+      "type": "home",
+      "published": true,
+      "in_menu": false,
+      "folder": null,
+      "position": null,
+      "menu_items": [
+        "1796897796721"
+      ],
+      "layouts": {}
+    },
+    {
+      "id": "79736029",
+      "name": "Terms and conditions of sale",
+      "type": "terms",
+      "published": true,
+      "in_menu": false,
+      "folder": null,
+      "position": 1,
+      "menu_items": [],
+      "header": "app",
+      "layouts": {}
+    },
+    {
+      "id": "79736030",
+      "name": "Privacy policy",
+      "type": "terms",
+      "published": true,
+      "in_menu": false,
+      "folder": null,
+      "position": 2,
+      "menu_items": [],
+      "header": "app",
+      "layouts": {}
+    },
+    {
+      "id": "79736438",
+      "name": "Actualités",
+      "type": "articles",
+      "published": true,
+      "in_menu": true,
+      "folder": null,
+      "position": 1,
+      "menu_items": [
+        "1796903934339"
+      ],
+      "header": "app",
+      "layouts": {
+        "list": "Enriched Classic",
+        "item_page": "ToolBar Slide"
+      }
+    },
+    {
+      "id": "79736441",
+      "name": "Agenda",
+      "type": "events",
+      "published": true,
+      "in_menu": true,
+      "folder": null,
+      "position": 2,
+      "menu_items": [
+        "1796903942480"
+      ],
+      "header": "app",
+      "layouts": {
+        "list": "Classic Bullet",
+        "item_page": "Classic"
+      }
+    },
+    {
+      "id": "79736444",
+      "name": "Carte & Lieux",
+      "type": "map",
+      "published": true,
+      "in_menu": true,
+      "folder": null,
+      "position": 3,
+      "menu_items": [
+        "1796903949579"
+      ],
+      "header": "app",
+      "layouts": {
+        "list": "Split Enriched",
+        "item_page": "ToolBar Up Classic"
+      }
+    },
+    {
+      "id": "79736447",
+      "name": "Galerie",
+      "type": "photo_galleries",
+      "published": true,
+      "in_menu": true,
+      "folder": null,
+      "position": 4,
+      "menu_items": [
+        "1796903956374"
+      ],
+      "header": "app",
+      "layouts": {
+        "list": "Visual Card"
+      }
+    }
+  ],
+  "menu": {
+    "type": "tab_bar",
+    "description": "Tabs at the bottom of the screen, in the classic style.",
+    "zones": {
+      "main": [
+        {
+          "id": "1796897796721",
+          "label": "Home",
+          "type": "link",
+          "page": "79736015"
+        },
+        {
+          "id": "1796903934339",
+          "label": "Actualités",
+          "type": "link",
+          "page": "79736438"
+        },
+        {
+          "id": "1796903942480",
+          "label": "Agenda",
+          "type": "link",
+          "page": "79736441"
+        },
+        {
+          "id": "1796903949579",
+          "label": "Carte & Lieux",
+          "type": "link",
+          "page": "79736444"
+        },
+        {
+          "id": "1796903956374",
+          "label": "Galerie",
+          "type": "link",
+          "page": "79736447"
+        }
+      ]
+    }
+  },
+  "home_blocks": [
+    {
+      "id": "79736016",
+      "name": "Link",
+      "type": "navigation",
+      "published": true,
+      "page": null,
+      "header_title": "Header"
+    },
+    {
+      "id": "79736020",
+      "name": "Social links",
+      "type": "social",
+      "published": true,
+      "page": null,
+      "header_title": "Header"
+    },
+    {
+      "id": "79736439",
+      "name": "Actualités",
+      "type": "content",
+      "published": true,
+      "page": "79736438",
+      "header_title": "Actualités"
+    },
+    {
+      "id": "79736440",
+      "name": "Actualités",
+      "type": "content",
+      "published": true,
+      "page": "79736438",
+      "header_title": "Actualités"
+    },
+    {
+      "id": "79736442",
+      "name": "Agenda",
+      "type": "content",
+      "published": true,
+      "page": "79736441",
+      "header_title": "Agenda"
+    },
+    {
+      "id": "79736443",
+      "name": "Agenda",
+      "type": "content",
+      "published": true,
+      "page": "79736441",
+      "header_title": "Agenda"
+    },
+    {
+      "id": "79736445",
+      "name": "Carte & Lieux",
+      "type": "content",
+      "published": true,
+      "page": "79736444",
+      "header_title": "Carte & Lieux"
+    },
+    {
+      "id": "79736446",
+      "name": "Carte & Lieux",
+      "type": "content",
+      "published": true,
+      "page": "79736444",
+      "header_title": "Carte & Lieux"
+    },
+    {
+      "id": "79736448",
+      "name": "Galerie",
+      "type": "content",
+      "published": true,
+      "page": "79736447",
+      "header_title": "Galerie"
+    },
+    {
+      "id": "79736449",
+      "name": "Galerie",
+      "type": "content",
+      "published": true,
+      "page": "79736447",
+      "header_title": "Galerie"
+    }
+  ],
+  "screens": [
+    {
+      "item": "walkthrough",
+      "label": "Walkthrough"
+    }
+  ],
+  "recent_changes": [
+    {
+      "change_id": "617618",
+      "sentence": "Added a widget to the home.",
+      "at": "2026-12-10T12:59:18",
+      "undoable": true
+    },
+    {
+      "change_id": "617617",
+      "sentence": "Added the page “Galerie”.",
+      "at": "2026-12-10T12:59:16",
+      "undoable": true
+    },
+    {
+      "change_id": "617614",
+      "sentence": "Added a widget to the home.",
+      "at": "2026-12-10T12:59:11",
+      "undoable": true
+    },
+    {
+      "change_id": "617613",
+      "sentence": "Added the page “Carte & Lieux”.",
+      "at": "2026-12-10T12:59:08",
+      "undoable": true
+    },
+    {
+      "change_id": "617612",
+      "sentence": "Added a widget to the home.",
+      "at": "2026-12-10T12:59:04",
+      "undoable": true
+    },
+    {
+      "change_id": "617611",
+      "sentence": "Added the page “Agenda”.",
+      "at": "2026-12-10T12:59:01",
+      "undoable": true
+    },
+    {
+      "change_id": "617609",
+      "sentence": "Added a widget to the home.",
+      "at": "2026-12-10T12:58:56",
+      "undoable": true
+    },
+    {
+      "change_id": "617608",
+      "sentence": "Added the page “Actualités”.",
+      "at": "2026-12-10T12:58:53",
+      "undoable": true
+    },
+    {
+      "change_id": "617607",
+      "sentence": "Name of the app: “Scorp” → “Corte Tourisme & Patrimoine”.",
+      "at": "2026-12-10T12:58:49",
+      "undoable": true
+    },
+    {
+      "change_id": "617093",
+      "sentence": "Link image of the home block “79736016”: no image.",
+      "at": "2026-12-10T12:01:53",
+      "undoable": true
+    }
+  ]
+}

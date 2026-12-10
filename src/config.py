@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from dataclasses import dataclass, field
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# Adresse à laquelle GoodBarber peut télécharger les images copiées localement (route /files/ de l'API).
+# Facultatif : le déploiement MCP envoie aussi ces images directement (data URI). Par défaut : poste local.
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+OUTPUT_DIR = Path("output")
 
 
 def _env_str(name: str, default: str) -> str:

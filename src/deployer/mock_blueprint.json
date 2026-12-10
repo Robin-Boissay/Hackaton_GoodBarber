@@ -1,0 +1,260 @@
+{
+  "identity": {
+    "app_name": "Museu di a Corsica",
+    "tagline": "Musée de la Corse & Citadelle de Corti — Collectivité de Corse",
+    "contact": {
+      "address": "Musée de la Corse – La Citadelle – 20250 CORTI",
+      "phone": "+33 (0)4 95 45 25 45",
+      "email": "museudiacorsica@isula.corsica",
+      "website": "https://www.museudiacorsica.corsica/"
+    }
+  },
+  "visual_identity": {
+    "background_hex": "#F6F5F2",
+    "surface_hex": "#FFFFFF",
+    "primary_hex": "#18181B",
+    "secondary_hex": "#9E1B32",
+    "text_primary_hex": "#111827",
+    "text_secondary_hex": "#4B5563",
+    "menu_bg_hex": "#18181B",
+    "menu_active_hex": "#E11D48",
+    "font_title": "Montserrat",
+    "font_body": "Open Sans"
+  },
+  "social_and_links": {
+    "socials": [
+      {
+        "type": "facebook_link",
+        "name": "Facebook",
+        "url": "https://www.facebook.com/museedelacorse"
+      },
+      {
+        "type": "instagram_link",
+        "name": "Instagram",
+        "url": "https://www.instagram.com/museedelacorse"
+      },
+      {
+        "type": "x_link",
+        "name": "X (Twitter)",
+        "url": "https://x.com/museedelacorse"
+      }
+    ],
+    "external_links": [
+      {
+        "name": "Infos Pratiques & Tarifs",
+        "url": "https://www.museudiacorsica.corsica/pratique/"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "key": "articles",
+      "page_type": "articles",
+      "content_type": "article",
+      "title": "Expositions & Musée",
+      "show_in_menu": true,
+      "show_on_home": true
+    },
+    {
+      "key": "events",
+      "page_type": "events",
+      "content_type": "event",
+      "title": "Agenda Culturel",
+      "show_in_menu": true,
+      "show_on_home": true
+    },
+    {
+      "key": "places",
+      "page_type": "map",
+      "content_type": "map",
+      "title": "La Citadelle",
+      "show_in_menu": true,
+      "show_on_home": false
+    },
+    {
+      "key": "photos",
+      "page_type": "photo_galleries",
+      "content_type": "photo",
+      "title": "Galerie",
+      "show_in_menu": true,
+      "show_on_home": true
+    }
+  ],
+  "contents": {
+    "articles": [
+      {
+        "title": "Sguardi novi : Nouvelles acquisitions pour un nouveau musée",
+        "date": "2026-07-22T10:00:00+02:00",
+        "summary": "Du 22 juillet au 30 décembre 2026, le Musée de la Corse dévoile 38 nouvelles œuvres et objets issus de ses récentes acquisitions.",
+        "provenance": "collected",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://picsum.photos/id/1040/1000/650.jpg",
+            "caption": "Exposition temporaire Sguardi novi au Musée de la Corse",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p>Présentée jusqu'au <strong>30 décembre 2026</strong>, l'exposition <em>Sguardi novi</em> met en lumière <strong>38 nouvelles œuvres et objets patrimoniaux</strong> récemment entrés dans les collections du Musée de la Corse à Corti.</p><p>Le billet d'entrée au musée (5,50 € plein tarif, 3,00 € tarif réduit, gratuit pour les moins de 10 ans) inclut l'accès libre à l'ensemble de la Citadelle.</p>"
+          }
+        ]
+      },
+      {
+        "title": "La Citadelle de Corti : l'unique forteresse de l'intérieur de l'île",
+        "date": "2026-11-15T10:00:00+01:00",
+        "summary": "Des sept citadelles corses, elle est la seule construite à l'intérieur des terres, avec trois niveaux de défense édifiés à 350 ans d'intervalle.",
+        "provenance": "collected",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://picsum.photos/id/1015/1000/650.jpg",
+            "caption": "Les remparts et les trois niveaux de défense de la Citadelle de Corti",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p>Parmi les sept citadelles de Corse, la <strong>Citadelle de Corti</strong> se distingue par son implantation unique au centre de l'île. Construite en deux étapes majeures à <strong>350 ans d'intervalle</strong>, ses trois niveaux de défense constituent un ensemble architectural exceptionnel en Europe.</p><ul><li><strong>Haute saison (1er mai – 31 octobre) :</strong> ouvert tous les jours de 10h00 à 19h00 (fermé le 1er mai)</li><li><strong>Basse saison (1er novembre – 30 avril) :</strong> du mardi au samedi de 10h00 à 17h00</li></ul>"
+          }
+        ]
+      },
+      {
+        "title": "U Museu : les collections Doazan et le Musée en train de se faire",
+        "date": "2026-10-05T14:00:00+02:00",
+        "summary": "Ouvert en juin 1997, ce musée de société réunit les 3 000 objets du fonds ethnographique du Père Louis Doazan et explore la Corse contemporaine.",
+        "provenance": "collected",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://picsum.photos/id/1036/1000/650.jpg",
+            "caption": "Parcours permanent du Musée de la Corse à la Citadelle",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p>Inauguré en <strong>juin 1997</strong> au sein de la citadelle, le <strong>Museu di a Corsica</strong> présente dans la <em>Galerie Doazan</em> plus de <strong>3 000 objets</strong> témoignant du pastoralisme et des savoir-faire traditionnels corses.</p><p>En parallèle, la galerie du <em>Musée en train de se faire</em> interroge les mutations sociales, culturelles et environnementales de la Corse d'aujourd'hui.</p>"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "title": "Exposition Sguardi novi — Derniers jours de visite",
+        "starts_at": "2026-12-15T10:00:00+01:00",
+        "ends_at": "2026-12-30T17:00:00+01:00",
+        "all_day": false,
+        "address": "Musée de la Corse, La Citadelle, 20250 Corti",
+        "summary": "Découvrez les 38 œuvres et objets récemment acquis par le Musée de la Corse avant la fermeture annuelle hivernale.",
+        "provenance": "collected",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://picsum.photos/id/1043/1000/650.jpg",
+            "caption": "Visite des collections Sguardi novi",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p>Visite du mardi au samedi de 10h00 à 17h00 (fermeture des espaces extérieurs de la citadelle et de la caisse 1 heure avant la fermeture du musée).</p><p>Contact accueil : <strong>+33 (0)4 95 45 25 45</strong> — museudiacorsica@isula.corsica</p>"
+          }
+        ]
+      },
+      {
+        "title": "Cantu nustrale : Archives sonores de la Phonothèque",
+        "starts_at": "2026-12-19T14:30:00+01:00",
+        "ends_at": "2026-12-19T16:30:00+01:00",
+        "all_day": false,
+        "address": "Phonothèque du Musée de la Corse, La Citadelle, 20250 Corti",
+        "summary": "Écoute commentée des fonds sonores et musiques traditionnelles collectés en Corse par la Phonothèque du musée.",
+        "provenance": "collected",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://picsum.photos/id/1029/1000/650.jpg",
+            "caption": "Fonds sonores et patrimoine oral de Corse",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p>Valorisation du patrimoine oral et musical corse conservé par la Direction du Patrimoine de la Collectivité de Corse.</p>"
+          }
+        ]
+      }
+    ],
+    "places": [
+      {
+        "title": "Musée de la Corse — Accueil & Billetterie",
+        "address": "La Citadelle, 20250 Corti",
+        "latitude": 42.3056,
+        "longitude": 9.1497,
+        "phone": "+33 4 95 45 25 45",
+        "website": "https://www.museudiacorsica.corsica/pratique/",
+        "summary": "Billetterie (5,50 € plein tarif / 3,00 € réduit / audioguide +2,00 €), librairie-boutique et accès aux galeries.",
+        "provenance": "collected",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://picsum.photos/id/1040/1000/650.jpg",
+            "caption": "Accueil du Musée de la Corse",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p><strong>Adresse :</strong> Musée de la Corse – La Citadelle – 20250 CORTI.<br><strong>Email :</strong> museudiacorsica@isula.corsica</p>"
+          }
+        ]
+      },
+      {
+        "title": "Citadelle de Corti & Nid d'Aigle",
+        "address": "Enceinte fortifiée de la Citadelle, 20250 Corti",
+        "latitude": 42.3048,
+        "longitude": 9.1489,
+        "website": "https://www.museudiacorsica.corsica/",
+        "summary": "Trois niveaux de défense historiques et panorama sur la vallée de la Restonica et du Tavignano.",
+        "provenance": "collected",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://picsum.photos/id/1015/1000/650.jpg",
+            "caption": "Belvédère du Nid d'Aigle",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p>Accès inclus dans le billet d'entrée du Musée de la Corse. Fermeture des espaces extérieurs 1h avant la fermeture du musée.</p>"
+          }
+        ]
+      }
+    ],
+    "photos": [
+      {
+        "image": "https://picsum.photos/id/1040/1000/650.jpg",
+        "title": "Citadelle de Corti — Fortifications",
+        "description": "Seule citadelle construite à l'intérieur des terres en Corse."
+      },
+      {
+        "image": "https://picsum.photos/id/1015/1000/650.jpg",
+        "title": "Panorama sur les vallées de Corti",
+        "description": "Vue depuis les remparts sur la Restonica et le Tavignano."
+      },
+      {
+        "image": "https://picsum.photos/id/1036/1000/650.jpg",
+        "title": "Architecture patrimoniale & Musée",
+        "description": "Espaces muséographiques de la Collectivité de Corse."
+      }
+    ]
+  },
+  "telemetry": {
+    "source_url": "https://www.museudiacorsica.corsica/",
+    "timings_seconds": {
+      "collection": 1.95,
+      "llm_synthesis": 2.30
+    },
+    "llm_usage": {
+      "model": "gemini-3.5-flash-lite",
+      "prompt_tokens": 2610,
+      "completion_tokens": 1180,
+      "estimated_cost_usd": 0.0009
+    }
+  }
+}
