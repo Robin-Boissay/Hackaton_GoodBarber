@@ -40,3 +40,11 @@ def test_brand_identity_rules() -> None:
     assert brand_pair(["#EF7E01", "#EF7F01", "#283E4B"]) == ("#EF7E01", "#283E4B")  # accent distinct
     css = ".i{font-family:iconfont}h1{font-family:'Montserrat',sans-serif}p{font-family:Montserrat}"
     assert extract_fonts_from_css(css)[0] == "Montserrat"
+
+
+def test_svg_logo_colours():
+    from src.utils.colors import svg_colors
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg"><path fill="#FF5E11" d=""/><path fill="#FF5E11" d=""/>'
+           '<path style="fill:#001a70" d=""/><path fill="#fff" d=""/><path fill="#000000" d=""/></svg>')
+    assert svg_colors(svg) == ["#FF5E11", "#001A70"]
+    assert svg_colors(b"\x89PNG...") == []

@@ -14,6 +14,8 @@ from typing import Iterator
 
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 
+from src.config import BROWSER_USER_AGENT, MOBILE_USER_AGENT
+
 # On cherche les boutons largement (le nom accessible inclut souvent un aria-label explicatif,
 # ex. « Continuer sans accepter - Fermer le widget sans consentement »), puis on n'en clique un
 # que si son TEXTE VISIBLE est exactement un libellé de consentement (symboles tolérés autour) :
@@ -28,22 +30,34 @@ _BROAD = {REFUSE: re.compile(rf"\b({REFUSE_WORDS})\b", re.I), ACCEPT: re.compile
 
 
 _START_LOCK = threading.Lock()
+_VISITOR: dict[int, bool] = {}  # navigateur -> site autorisé par le client
 
 
 @contextmanager
-def browser() -> Iterator[Browser]:
+def browser(as_visitor: bool = False) -> Iterator[Browser]:
     """Un navigateur par fil. Les démarrages sont faits l'un après l'autre : plusieurs pilotes Playwright
-    lancés au même instant depuis des fils différents peuvent se gêner (erreurs JSON au démarrage)."""
+    lancés au même instant depuis des fils différents peuvent se gêner (erreurs JSON au démarrage).
+
+    as_visitor : site autorisé par le client. Nouveau mode sans fenêtre de Chromium et identité d'un Chrome
+    ordinaire, sinon certains pare-feu (ex. edf.fr) refusent CSS, polices et logo à « HeadlessChrome »."""
     with _START_LOCK:
         p = sync_playwright().start()
         try:
-            b = p.chromium.launch()
+            if as_visitor:
+                try:
+                    b = p.chromium.launch(channel="chromium")
+                except Exception:  # noqa: BLE001 - version de Playwright sans ce mode
+                    b = p.chromium.launch()
+            else:
+                b = p.chromium.launch()
         except Exception:
             p.stop()
             raise
+    _VISITOR[id(b)] = as_visitor
     try:
         yield b
     finally:
+        _VISITOR.pop(id(b), None)
         try:
             b.close()
         finally:
@@ -51,13 +65,15 @@ def browser() -> Iterator[Browser]:
 
 
 def desktop(b: Browser) -> BrowserContext:
+    ua = {"user_agent": BROWSER_USER_AGENT} if _VISITOR.get(id(b)) else {}
     return b.new_context(locale="fr-FR", viewport={"width": 1366, "height": 860},
-                         timezone_id="Europe/Paris")
+                         timezone_id="Europe/Paris", **ua)
 
 
 def mobile(b: Browser) -> BrowserContext:
+    ua = {"user_agent": MOBILE_USER_AGENT} if _VISITOR.get(id(b)) else {}
     return b.new_context(locale="fr-FR", viewport={"width": 390, "height": 844}, device_scale_factor=2,
-                         is_mobile=True, has_touch=True, timezone_id="Europe/Paris")
+                         is_mobile=True, has_touch=True, timezone_id="Europe/Paris", **ua)
 
 
 def dismiss_cookies(page: Page) -> str | None:

@@ -16,6 +16,7 @@ from curl_cffi import requests
 from PIL import Image
 
 from src.models.enriched import ImageCandidate
+from src.utils.colors import svg_colors
 
 JUNK = ("logo", "icon", "icone", "favicon", "sprite", "avatar", "gravatar", "emoji", "partenaire",
         "partner", "sponsor", "badge", "pixel", "placeholder", "footer", "social", "drapeau", "flag",
@@ -137,10 +138,15 @@ def select_images(cands: list[ImageCandidate], out_dir: Path, exclude: set[str] 
     return kept[:KEEP]
 
 
-def logo_colors(url: str, n: int = 4) -> list[str]:
-    """Couleurs dominantes non neutres d'un logo (fond transparent ignoré)."""
+def logo_colors(url: str, n: int = 4, *, as_visitor: bool = False) -> list[str]:
+    """Couleurs dominantes non neutres d'un logo (fond transparent ignoré). Les SVG sont lus comme du texte.
+    as_visitor : sans effet ici, ces téléchargements se présentent déjà comme un Chrome."""
     try:
         r = _session().get(url, timeout=15)
+        if r.status_code != 200:
+            return []
+        if "svg" in r.headers.get("content-type", "").lower() or url.lower().split("?")[0].endswith(".svg"):
+            return [c.lower() for c in svg_colors(r.content, n)]
         img = Image.open(io.BytesIO(r.content)).convert("RGBA")
     except Exception:  # noqa: BLE001
         return []

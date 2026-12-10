@@ -12,7 +12,7 @@ import httpx
 
 from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload
 from src.collectors.orchestrator import collect_all_sources
-from src.config import Settings, get_settings
+from src.config import BROWSER_USER_AGENT, Settings, get_settings
 from src.models.blueprint import AppBlueprint
 from src.models.collected import CollectedBundle
 from src.models.goodbarber_payload import GoodBarberPayload
@@ -29,7 +29,8 @@ def enrichment_dir_for(blueprint: AppBlueprint, base: Path = Path("output/enrich
 
 
 async def enrich_blueprint(
-    blueprint: AppBlueprint, bundle: CollectedBundle, out_dir: Path, *, with_social: bool = True, on_step=None
+    blueprint: AppBlueprint, bundle: CollectedBundle, out_dir: Path, *, with_social: bool = True, on_step=None,
+    as_visitor: bool = False,
 ) -> list[str]:
     """Passe lente (navigateur) : DA mesurée, réseaux sociaux, visuels. Modifie blueprint/bundle en place."""
     from src.enrich.merge import apply_enrichment, seed_images
@@ -40,6 +41,7 @@ async def enrich_blueprint(
         result = await asyncio.to_thread(
             run_enrichment, bundle.primary_website, dict(bundle.social_links), seed_images(bundle), out_dir,
             with_social=with_social, on_step=on_step, logo_url=blueprint.visual_identity.logo_url,
+            as_visitor=as_visitor,
         )
         changes = apply_enrichment(blueprint, bundle, result)
         changes += [f"non disponible : {e}" for e in result.errors]
@@ -83,7 +85,7 @@ async def run_data_pipeline(
         if offline_bundle is not None:
             visual_identity = await build_visual_identity(bundle, entity_type_guess, client=None)
         else:
-            headers = {"User-Agent": cfg.user_agent}
+            headers = {"User-Agent": BROWSER_USER_AGENT if query.authorized_site else cfg.user_agent}
             async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(cfg.http_timeout_seconds)) as client:
                 visual_identity = await build_visual_identity(bundle, entity_type_guess, client=client)
 
@@ -103,7 +105,8 @@ async def run_data_pipeline(
 
     # 4. Enrichissement optionnel (≈ 20-40 s, navigateur) : DA mesurée, réseaux sociaux, visuels
     if enrich and offline_bundle is None:
-        await enrich_blueprint(blueprint, bundle, enrich_dir or enrichment_dir_for(blueprint), with_social=with_social)
+        await enrich_blueprint(blueprint, bundle, enrich_dir or enrichment_dir_for(blueprint), with_social=with_social,
+                               as_visitor=query.authorized_site)
 
     report_md = render_markdown_report(blueprint)
 

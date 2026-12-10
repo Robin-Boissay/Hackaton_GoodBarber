@@ -91,7 +91,8 @@ _BACKGROUND: set[asyncio.Task] = set()  # référence forte : une tâche non ré
 ENRICH_STEPS = ("direction_artistique", "reseaux_sociaux", "visuels")
 
 
-async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social: bool) -> None:
+async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social: bool,
+                      as_visitor: bool = False) -> None:
     steps = {k: "waiting" for k in ENRICH_STEPS if with_social or k != "reseaux_sociaux"}
     runs.write_status(run_id, enrichment="queued", steps=steps)
     async with ENRICH_SLOTS:
@@ -103,7 +104,7 @@ async def _enrich_run(run_id: str, blueprint: AppBlueprint, bundle, with_social:
 
         try:
             changes = await enrich_blueprint(blueprint, bundle, runs.run_dir(run_id), with_social=with_social,
-                                             on_step=on_step)
+                                             on_step=on_step, as_visitor=as_visitor)
             runs.save_outputs(run_id, blueprint, bundle)
             runs.write_status(run_id, enrichment=blueprint.enrichment, changes=changes,
                               steps={k: "done" for k in steps})
@@ -119,7 +120,8 @@ async def _start(query: InputQuery, enrich: bool, social: bool) -> str:
     runs.save_outputs(run_id, blueprint, bundle)
     if enrich:
         task = asyncio.create_task(_enrich_run(run_id, blueprint.model_copy(deep=True),
-                                               bundle.model_copy(deep=True), social))
+                                               bundle.model_copy(deep=True), social,
+                                               query.authorized_site))
         _BACKGROUND.add(task)
         task.add_done_callback(_BACKGROUND.discard)
     return run_id

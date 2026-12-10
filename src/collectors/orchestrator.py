@@ -19,7 +19,7 @@ from src.collectors.open_data import (
 )
 from src.collectors.search import discover_web_sources
 from src.collectors.web_extractor import crawl_website
-from src.config import Settings
+from src.config import BROWSER_USER_AGENT, Settings
 from src.models.collected import CollectedBundle, CollectedSource
 from src.models.input import InputQuery
 from src.utils.cache import TTLCache
@@ -161,7 +161,8 @@ async def collect_all_sources(
     ) or label
     given_social = [u.strip() for u in [*query.urls, *query.references] if u.strip().startswith("http") and _is_social(u)]
 
-    headers = {"User-Agent": settings.user_agent, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
+    ua = BROWSER_USER_AGENT if query.authorized_site else settings.user_agent
+    headers = {"User-Agent": ua, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"}
     timeout = httpx.Timeout(min(settings.http_timeout_seconds, 6.0))
     is_public = _looks_like_public_body(query)
 

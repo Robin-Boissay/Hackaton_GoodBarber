@@ -35,6 +35,11 @@ class InputQuery(BaseModel):
         description="URL de logo fournie manuellement par le client (optionnel).",
     )
     language: str = Field(default="fr", description="Langue cible de l'application.")
+    authorized_site: bool = Field(
+        default=False,
+        description="Le client autorise l'outil à consulter son site comme un navigateur ordinaire "
+        "(utile quand le site refuse les robots : feuilles de style, logo et polices en 403).",
+    )
 
     @model_validator(mode="after")
     def validate_at_least_one_input(self) -> "InputQuery":

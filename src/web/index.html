@@ -126,6 +126,7 @@ ul.list li{margin:3px 0}
       <select id="type"><option value="">Détection automatique</option><option value="entreprise">Entreprise</option><option value="collectivite">Collectivité</option><option value="association">Association</option><option value="personnalite">Personnalité</option></select>
       <label class="check"><input type="checkbox" id="enrich" checked> <span>Enrichir ensuite (≈ 30 s) : DA mesurée sur le site affiché, sélection des visuels</span></label>
       <label class="check"><input type="checkbox" id="social" checked> <span>Lire Instagram et Facebook (aperçu public, sans connexion)</span></label>
+      <label class="check"><input type="checkbox" id="authorized"> <span>Site autorisé par le client : le consulter comme un navigateur ordinaire (sites qui refusent les robots)</span></label>
       <button class="go" id="go" type="submit">Générer l'app</button>
       <p class="hint">Version rapide en quelques secondes, complétée automatiquement par l'enrichissement.</p>
     </form>
@@ -275,7 +276,8 @@ $("#f").addEventListener("submit", async e => {
     const s = await api(`/api/runs?enrich=${$("#enrich").checked}&social=${$("#social").checked}`, {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({name, description: $("#desc").value.trim() || null, urls: url ? [url, ...refs] : refs,
-                            references: [], entity_type_hint: $("#type").value || null})});
+                            references: [], entity_type_hint: $("#type").value || null,
+                            authorized_site: $("#authorized").checked})});
     location.hash = `run-${s.id}`;
     if (current !== s.id) show(s.id);
   } catch (err) {

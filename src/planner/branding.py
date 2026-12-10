@@ -10,7 +10,7 @@ from urllib.parse import quote_plus
 
 import httpx
 
-from src.utils.colors import brand_pair
+from src.utils.colors import brand_pair, svg_colors
 from PIL import Image
 
 from src.models.blueprint import Provenance, VisualIdentity
@@ -64,7 +64,9 @@ def _is_neutral(rgb: tuple[int, int, int]) -> bool:
 
 
 def extract_colors_from_image_bytes(image_bytes: bytes, max_colors: int = 4) -> list[str]:
-    """Extrait les couleurs dominantes non neutres d'une image (logo) via Pillow."""
+    """Extrait les couleurs dominantes non neutres d'une image (logo) via Pillow ; les SVG sont lus comme du texte."""
+    if image_bytes.lstrip()[:5] in (b"<?xml", b"<svg ") or b"<svg" in image_bytes[:2000]:
+        return svg_colors(image_bytes, max_colors)
     try:
         with Image.open(io.BytesIO(image_bytes)) as img:
             rgba = img.convert("RGBA")

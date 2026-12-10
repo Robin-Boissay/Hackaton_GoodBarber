@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import colorsys
+import re
+from collections import Counter
 
 
 def _rgb(h: str) -> tuple[float, float, float]:
@@ -43,3 +45,22 @@ def brand_pair(candidates: list[str]) -> tuple[str | None, str | None]:
     primary = vivid_[0]
     accent = next((c for c in vivid_[1:] if distance(c, primary) > 0.3), None)  # deux bleus voisins ≠ accent
     return primary, accent
+
+
+_SVG_HEX = re.compile(r"""(?:fill|stroke|stop-color|color)\s*[:=]\s*["']?\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b""")
+
+
+def svg_colors(data: bytes | str, n: int = 4) -> list[str]:
+    """Couleurs d'un logo SVG (Pillow ne lit pas le SVG) : fill/stroke/stop-color, les plus fréquentes
+    d'abord, sans les blancs, gris et noirs. Ex. logo EDF : orange #FF5E11 puis bleu #001A70."""
+    text = data.decode("utf-8", "ignore") if isinstance(data, bytes) else data
+    if "<svg" not in text[:2000]:
+        return []
+    found = []
+    for h in _SVG_HEX.findall(text):
+        h = h.upper()
+        if len(h) == 4:
+            h = "#" + "".join(ch * 2 for ch in h[1:])
+        found.append(h)
+    ranked = [c for c, _ in Counter(found).most_common() if saturation(c) > 0.18 and 0.01 < luminance(c) < 0.9]
+    return ranked[:n]

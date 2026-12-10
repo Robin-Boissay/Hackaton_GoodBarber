@@ -34,12 +34,12 @@ def _timed(result: EnrichmentResult, key: str, fn, *args, on_step=None):
             on_step(key, "done")
 
 
-def _design(result: EnrichmentResult, website: str, out_dir: Path):
+def _design(result: EnrichmentResult, website: str, out_dir: Path, as_visitor: bool = False):
     from src.enrich.browser import browser
     from src.enrich.visual import measure_site
     for attempt in (1, 2):  # une nouvelle tentative si le navigateur échoue (démarrage, plantage)
         try:
-            with browser() as b:
+            with browser(as_visitor=as_visitor) as b:
                 return measure_site(b, website, out_dir)
         except Exception:
             if attempt == 2:
@@ -56,7 +56,10 @@ def run_enrichment(
     with_social: bool = True,
     on_step=None,
     logo_url: str | None = None,
+    as_visitor: bool = False,
 ) -> EnrichmentResult:
+    """as_visitor : site autorisé par le client, consulté comme avec un Chrome ordinaire (seulement son site,
+    pas Instagram ni Facebook)."""
     """on_step(clé, "running"|"done") : suivi de progression (direction_artistique, reseaux_sociaux, visuels)."""
     result = EnrichmentResult(website=website, out_dir=str(out_dir))
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -70,7 +73,8 @@ def run_enrichment(
     t0 = time.perf_counter()
     max_browsers = max(1, int(os.getenv("ENRICH_MAX_BROWSERS", "2")))
     with ThreadPoolExecutor(max_workers=min(2, max_browsers)) as ex:
-        f_design = (ex.submit(_timed, result, "direction_artistique", _design, result, website, out_dir, on_step=on_step)
+        f_design = (ex.submit(_timed, result, "direction_artistique", _design, result, website, out_dir, as_visitor,
+                              on_step=on_step)
                     if website else None)
         f_social = (ex.submit(_timed, result, "reseaux_sociaux", collect_social, social_links, max(1, max_browsers - 1),
                               on_step=on_step) if with_social else None)
@@ -97,7 +101,7 @@ def run_enrichment(
     from src.enrich.media import logo_colors, select_images
     logo = (result.logo_candidates or [None])[0] or logo_url
     if logo and logo.startswith("http"):
-        result.logo_colors = logo_colors(logo)
+        result.logo_colors = logo_colors(logo, as_visitor=as_visitor)
     result.images = _timed(result, "visuels", select_images, seed_images, out_dir, set(result.logo_candidates),
                            on_step=on_step)
     result.timings["total"] = round(time.perf_counter() - t0, 1)

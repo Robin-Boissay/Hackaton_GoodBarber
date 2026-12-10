@@ -41,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--full", action="store_true",
                         help="enrichissement (≈ 20-40 s, navigateur) : DA mesurée, Instagram/Facebook, visuels")
     parser.add_argument("--no-social", action="store_true", help="avec --full : sans Instagram/Facebook")
+    parser.add_argument("--authorized-site", action="store_true",
+                        help="le client autorise l'accès à son site : consulté comme avec un Chrome ordinaire")
     parser.add_argument("--out", type=Path, default=Path("output/blueprint.json"), help="Fichier JSON AppBlueprint interne")
     parser.add_argument(
         "--goodbarber-out",
@@ -72,6 +74,7 @@ async def _main_async(args: argparse.Namespace) -> None:
             urls=args.url,
             references=args.ref,
             entity_type_hint=args.entity_type,
+            authorized_site=args.authorized_site,
         )
 
     blueprint, bundle, _ = await run_data_pipeline(

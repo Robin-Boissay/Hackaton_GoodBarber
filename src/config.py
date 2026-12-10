@@ -33,5 +33,13 @@ class Settings:
     )
 
 
+# Identité d'un Chrome ordinaire, utilisée seulement quand le client a autorisé l'accès à son site
+# (InputQuery.authorized_site) : certains pare-feu refusent CSS, logo et polices aux robots déclarés.
+BROWSER_USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+MOBILE_USER_AGENT = ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 "
+                     "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+
+
 def get_settings() -> Settings:
     return Settings()
