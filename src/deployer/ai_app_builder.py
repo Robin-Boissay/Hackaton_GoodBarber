@@ -31,6 +31,7 @@ from mcp.client.stdio import stdio_client
 from design_director import DesignPlan, apply_overrides, build_tokens, contrast, make_plan, readable_on
 from payload_contract import check_payload, effective_payload, normalize_payload, social_network, video_embed
 from gb_mcp import GBMCP
+from titles import tidy_contents
 
 load_dotenv()
 
@@ -950,6 +951,11 @@ async def main(payload_path: str, plan_only: bool, reuse_plan: bool, brief: str 
         raise SystemExit("❌ Le JSON ne respecte pas le format (voir FORMAT_JSON.md) : génération annulée.")
     payload, style = effective_payload(payload)
     payload["_collected_style"] = style
+    if os.getenv("TIDY_TITLES", "1") != "0":  # titres d'onglet / criés / génériques -> titres d'app lisibles
+        payload["contents"], title_notes = tidy_contents(payload.get("contents") or {},
+                                                         (payload.get("identity") or {}).get("app_name", ""))
+        for n in title_notes:
+            print(f"  ✎ Titres — {n}")
     print("🎨 Charte fournie par la collecte : " + (json.dumps(style, ensure_ascii=False) if style
           else "aucune -> identité proposée par Gemini"))
 
