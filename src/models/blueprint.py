@@ -74,6 +74,12 @@ class VisualIdentity(BaseModel):
     logo_url: Optional[str] = None
     icon_url: Optional[str] = None
     font_suggestion: Optional[str] = None
+    # Complétés par l'enrichissement (DA mesurée sur le site affiché) ; absents en mode rapide
+    body_font: Optional[str] = None
+    header_style: Optional[Literal["light", "dark", "brand"]] = None
+    button_radius_px: Optional[int] = None
+    cover_image_url: Optional[str] = None
+    screenshot_path: Optional[str] = None  # relatif au dossier d'enrichissement
     provenance: Provenance
 
 
@@ -98,6 +104,7 @@ class GenerationMetrics(BaseModel):
 
 class AppBlueprint(BaseModel):
     schema_version: str = "1.0.0"
+    enrichment: Literal["none", "done", "failed"] = "none"
     app_name: str
     entity_type: EntityType
     tagline: str

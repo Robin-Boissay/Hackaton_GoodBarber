@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "execution_id": "run_20261210_nom_projet",
+  "identity": {
+    "app_name": "Nom de l'app (30 caractères max)",
+    "sector": "collectivite_tourisme | restaurant | ecommerce | association | media | other_content",
+    "about_blocks": [
+      {
+        "kind": "text",
+        "text": "<p>Présentation de l'activité en HTML simple.</p>",
+        "provenance": "ai_generated"
+      }
+    ]
+  },
+  "visual_identity": {
+    "primary_hex": "#1E3A8A",
+    "secondary_hex": "#D97706",
+    "logo_url": "https://exemple.fr/logo.png"
+  },
+  "contents": {
+    "articles": [
+      {
+        "title": "Titre de l'article (250 car. max)",
+        "summary": "Résumé court en texte brut",
+        "date": "2026-12-10T10:00:00+01:00",
+        "provenance": "collected",
+        "source_url": "https://exemple.fr/article-1",
+        "blocks": [
+          {
+            "kind": "photo",
+            "image": "https://exemple.fr/photo.jpg",
+            "caption": "Légende optionnelle",
+            "is_thumbnail": true
+          },
+          {
+            "kind": "text",
+            "text": "<p>Corps de l'article en HTML.</p>"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "title": "Nom de l'événement",
+        "summary": "Résumé court",
+        "starts_at": "2026-12-19T09:30:00+01:00",
+        "ends_at": "2026-12-20T19:00:00+01:00",
+        "all_day": false,
+        "address": "Adresse postale complète",
+        "latitude": 42.3065,
+        "longitude": 9.1503,
+        "provenance": "collected",
+        "source_url": "https://exemple.fr/event-1",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "<p>Description détaillée de l'événement.</p>"
+          }
+        ]
+      }
+    ],
+    "places": [
+      {
+        "title": "Nom du lieu",
+        "summary": "Résumé court",
+        "address": "Adresse postale complète",
+        "latitude": 42.3046,
+        "longitude": 9.1497,
+        "phone": "+33 4 95 00 00 00",
+        "website": "https://exemple.fr",
+        "pin_color": "#1E3A8A",
+        "provenance": "collected",
+        "source_url": "OpenStreetMap / Site officiel",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "<p>Description du point d'intérêt.</p>"
+          }
+        ]
+      }
+    ],
+    "photos": [
+      {
+        "image": "https://exemple.fr/galerie-1.jpg",
+        "title": "Titre de la photo",
+        "description": "Description courte",
+        "provenance": "collected"
+      }
+    ]
+  },
+  "telemetry": {
+    "sources_consulted": [
+      {
+        "type": "website",
+        "target": "https://exemple.fr",
+        "status": "success",
+        "items_extracted": 10
+      }
+    ],
+    "timings_seconds": {
+      "collection": 3.2,
+      "llm_synthesis": 4.1
+    },
+    "llm_usage": {
+      "model": "gemini-2.5-flash",
+      "prompt_tokens": 5000,
+      "completion_tokens": 1500,
+      "estimated_cost_usd": 0.0018
+    }
+  }
+}

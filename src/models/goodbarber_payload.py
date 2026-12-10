@@ -18,9 +18,16 @@ ProvenanceTag = Literal["collected", "ai_generated"]
 
 
 class TextBlock(BaseModel):
+    """Bloc de texte d'un contenu : pas de champ provenance ici (le contrat le porte au niveau du contenu)."""
+
     kind: Literal["text"] = "text"
     text: str
-    provenance: Optional[ProvenanceTag] = None
+
+
+class AboutBlock(TextBlock):
+    """Bloc « À propos » : la provenance y est obligatoire (contrat de l'équipe)."""
+
+    provenance: ProvenanceTag
 
 
 class PhotoBlock(BaseModel):
@@ -36,7 +43,7 @@ ContentBlock = Union[PhotoBlock, TextBlock]
 class GoodBarberIdentity(BaseModel):
     app_name: str = Field(max_length=30)
     sector: SectorType
-    about_blocks: list[TextBlock] = Field(default_factory=list)
+    about_blocks: list[AboutBlock] = Field(default_factory=list)
 
 
 class GoodBarberVisualIdentity(BaseModel):

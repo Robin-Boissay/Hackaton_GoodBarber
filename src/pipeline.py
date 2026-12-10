@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import re
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -20,6 +23,35 @@ from src.utils.metrics import MetricsTracker
 from src.utils.report import render_markdown_report
 
 
+def enrichment_dir_for(blueprint: AppBlueprint, base: Path = Path("output/enrich")) -> Path:
+    slug = re.sub(r"[^a-z0-9]+", "-", blueprint.app_name.lower()).strip("-")[:40] or "app"
+    return base / slug
+
+
+async def enrich_blueprint(
+    blueprint: AppBlueprint, bundle: CollectedBundle, out_dir: Path, *, with_social: bool = True
+) -> list[str]:
+    """Passe lente (navigateur) : DA mesurée, réseaux sociaux, visuels. Modifie blueprint/bundle en place."""
+    from src.enrich.merge import apply_enrichment, seed_images
+    from src.enrich.runner import run_enrichment
+
+    t0 = time.perf_counter()
+    try:
+        result = await asyncio.to_thread(
+            run_enrichment, bundle.primary_website, dict(bundle.social_links), seed_images(bundle), out_dir,
+            with_social=with_social,
+        )
+        changes = apply_enrichment(blueprint, bundle, result)
+        changes += [f"non disponible : {e}" for e in result.errors]
+    except Exception as exc:  # noqa: BLE001 - la version rapide reste valable
+        blueprint.enrichment = "failed"
+        changes = [f"enrichissement impossible : {exc.__class__.__name__} : {str(exc)[:160]}"]
+    elapsed = round(time.perf_counter() - t0, 3)
+    blueprint.metrics.duration_by_step_sec["4_enrichment"] = elapsed
+    blueprint.metrics.total_duration_sec = round(blueprint.metrics.total_duration_sec + elapsed, 3)
+    return changes
+
+
 async def run_data_pipeline(
     query: InputQuery,
     *,
@@ -29,6 +61,9 @@ async def run_data_pipeline(
     out_json_path: Optional[Path] = None,
     out_goodbarber_path: Optional[Path] = None,
     out_report_path: Optional[Path] = None,
+    enrich: bool = False,
+    enrich_dir: Optional[Path] = None,
+    with_social: bool = True,
 ) -> tuple[AppBlueprint, CollectedBundle, str]:
     """Exécute la chaîne complète Data -> AppBlueprint + Synthèse Markdown."""
     cfg = settings or get_settings()
@@ -65,6 +100,10 @@ async def run_data_pipeline(
     tracker.finalize()
     blueprint.metrics = tracker.metrics
     blueprint.recount_provenance()
+
+    # 4. Enrichissement optionnel (≈ 20-40 s, navigateur) : DA mesurée, réseaux sociaux, visuels
+    if enrich and offline_bundle is None:
+        await enrich_blueprint(blueprint, bundle, enrich_dir or enrichment_dir_for(blueprint), with_social=with_social)
 
     report_md = render_markdown_report(blueprint)
 

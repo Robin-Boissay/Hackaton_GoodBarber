@@ -6,6 +6,7 @@ import html
 import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
 
 from src.models.blueprint import AppBlueprint, ContentItem
 from src.models.collected import CollectedBundle
@@ -20,6 +21,7 @@ from src.models.goodbarber_payload import (
     GoodBarberPlace,
     GoodBarberTelemetry,
     GoodBarberVisualIdentity,
+    AboutBlock,
     LLMUsageTelemetry,
     PhotoBlock,
     ProvenanceTag,
@@ -45,19 +47,25 @@ def _map_provenance(origin: str) -> ProvenanceTag:
     return "collected" if origin == "collected" else "ai_generated"
 
 
+PARIS = ZoneInfo("Europe/Paris")
+
+
 def _normalize_iso_date(raw: str | None) -> str:
+    """Date ISO 8601 avec fuseau horaire (exigé par le contrat : « 2026-12-10T10:00:00+01:00 »)."""
+    dt = None
     if raw:
         raw = raw.strip()
-        # Déjà ISO-like
-        if re.match(r"^\d{4}-\d{2}-\d{2}", raw):
-            return raw
-        # Format RFC 2822 (RSS pubDate)
         try:
-            dt = parsedate_to_datetime(raw)
-            return dt.isoformat()
-        except Exception:
-            pass
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))  # ISO, avec ou sans heure
+        except ValueError:
+            try:
+                dt = parsedate_to_datetime(raw)  # format RFC 2822 (pubDate RSS)
+            except Exception:
+                dt = None
+    dt = dt or datetime.now(PARIS)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=PARIS)
+    return dt.isoformat(timespec="seconds")
 
 
 def _infer_goodbarber_sector(blueprint: AppBlueprint, bundle: CollectedBundle) -> SectorType:
@@ -102,6 +110,7 @@ def _item_to_blocks(item: ContentItem) -> list[ContentBlock]:
 def blueprint_to_goodbarber_payload(
     blueprint: AppBlueprint,
     bundle: CollectedBundle,
+    warnings: list[str] | None = None,
 ) -> GoodBarberPayload:
     """Transforme AppBlueprint + CollectedBundle en GoodBarberPayload 100% conforme au contrat binôme 2."""
     date_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
@@ -110,8 +119,8 @@ def blueprint_to_goodbarber_payload(
     sector = _infer_goodbarber_sector(blueprint, bundle)
 
     # 1. About blocks (HTML + provenance)
-    about_blocks: list[TextBlock] = [
-        TextBlock(
+    about_blocks: list[AboutBlock] = [
+        AboutBlock(
             text=_to_html_paragraphs(blueprint.activity_summary),
             provenance="ai_generated" if blueprint.metrics.llm_provider != "none" else "collected"
             if bundle.open_data or bundle.pages
@@ -122,7 +131,7 @@ def blueprint_to_goodbarber_payload(
         if sec.section_type == "about":
             for item in sec.items[:3]:
                 about_blocks.append(
-                    TextBlock(
+                    AboutBlock(
                         text=_to_html_paragraphs(item.body),
                         provenance=_map_provenance(item.provenance.origin),
                     )
@@ -130,10 +139,12 @@ def blueprint_to_goodbarber_payload(
 
     # 2. Visual identity
     vi = GoodBarberVisualIdentity(
-        primary_hex=blueprint.visual_identity.primary_color,
-        secondary_hex=blueprint.visual_identity.secondary_color,
+        primary_hex=blueprint.visual_identity.primary_color.upper(),
+        secondary_hex=blueprint.visual_identity.secondary_color.upper(),
         logo_url=blueprint.visual_identity.logo_url or blueprint.visual_identity.icon_url,
     )
+    fallback_source = bundle.primary_website or "saisie utilisateur"
+    skipped_places: list[str] = []
 
     # 3. Contents: articles, events, places, photos
     articles: list[GoodBarberArticle] = []
@@ -151,32 +162,44 @@ def blueprint_to_goodbarber_payload(
                         date=_normalize_iso_date(item.date_iso),
                         provenance=_map_provenance(item.provenance.origin),
                         source_url=item.external_url
-                        or (item.provenance.source_urls[0] if item.provenance.source_urls else None),
+                        or (item.provenance.source_urls[0] if item.provenance.source_urls else fallback_source),
                         blocks=_item_to_blocks(item),
                     )
                 )
         elif sec.section_type == "events":
             for item in sec.items:
                 loc = item.location or {}
+                starts = _normalize_iso_date(item.date_iso)
+                ev_lat = loc.get("lat") if isinstance(loc.get("lat"), (int, float)) else (bundle.coordinates or {}).get("lat")
+                ev_addr = str(loc.get("address")) if loc.get("address") else blueprint.contact.get("address")
+                if ev_lat is None or not ev_addr:
+                    if warnings is not None:
+                        warnings.append(f"événement « {item.title[:50]} » écarté : lieu ou coordonnées inconnus")
+                    continue
                 events.append(
                     GoodBarberEvent(
                         title=item.title[:250],
                         summary=(item.summary or item.body[:180]).replace("\n", " ").strip(),
-                        starts_at=_normalize_iso_date(item.date_iso),
-                        ends_at=None,
+                        starts_at=starts,
+                        ends_at=starts,
                         all_day=False,
                         address=str(loc.get("address")) if loc.get("address") else blueprint.contact.get("address"),
                         latitude=float(loc["lat"]) if isinstance(loc.get("lat"), (int, float)) else (bundle.coordinates["lat"] if bundle.coordinates else None),
                         longitude=float(loc["lng"]) if isinstance(loc.get("lng"), (int, float)) else (bundle.coordinates["lng"] if bundle.coordinates else None),
                         provenance=_map_provenance(item.provenance.origin),
                         source_url=item.external_url
-                        or (item.provenance.source_urls[0] if item.provenance.source_urls else None),
-                        blocks=_item_to_blocks(item),
+                        or (item.provenance.source_urls[0] if item.provenance.source_urls else fallback_source),
+                        blocks=[b for b in _item_to_blocks(item) if isinstance(b, TextBlock)],
                     )
                 )
         elif sec.section_type in ("map", "contact"):
             for item in sec.items:
                 loc = item.location or {}
+                addr = str(loc.get("address")) if loc.get("address") else blueprint.contact.get("address")
+                lat = loc.get("lat") if isinstance(loc.get("lat"), (int, float)) else (bundle.coordinates or {}).get("lat")
+                if not addr or lat is None:  # le contrat exige adresse et coordonnées : on n'en invente pas
+                    skipped_places.append(item.title)
+                    continue
                 places.append(
                     GoodBarberPlace(
                         title=item.title[:250],
@@ -196,7 +219,7 @@ def blueprint_to_goodbarber_payload(
     # Galerie photos depuis les images collectées (site + Wikipedia)
     seen_imgs: set[str] = set()
     for idx, img_url in enumerate(bundle.images[:12], start=1):
-        if img_url and img_url not in seen_imgs and img_url.startswith(("http://", "https://")):
+        if img_url and img_url not in seen_imgs and img_url.startswith(("http://", "https://", "data:image/")):
             seen_imgs.add(img_url)
             photos.append(
                 GoodBarberPhoto(
@@ -206,6 +229,10 @@ def blueprint_to_goodbarber_payload(
                     provenance="collected",
                 )
             )
+
+    if warnings is not None:
+        warnings.extend(f"lieu « {t[:50]} » écarté : pas d'adresse ou de coordonnées (on n'en invente pas)"
+                        for t in skipped_places)
 
     # 4. Telemetry
     status_map = {"ok": "success", "failed": "failed", "skipped": "skipped"}
@@ -229,6 +256,8 @@ def blueprint_to_goodbarber_payload(
         "visual_identity": step_durs.get("2_visual_identity", 0.0),
         "llm_synthesis": step_durs.get("3_synthesize_blueprint", 0.0),
     }
+    if "4_enrichment" in step_durs:
+        timings["enrichment"] = step_durs["4_enrichment"]
 
     telemetry = GoodBarberTelemetry(
         sources_consulted=sources_consulted,
@@ -258,3 +287,18 @@ def blueprint_to_goodbarber_payload(
         ),
         telemetry=telemetry,
     )
+
+
+def validate_against_contract(payload: GoodBarberPayload) -> dict:
+    """Contrôle strict contre le contrat de l'équipe (contracts/mcp_example.json) : erreurs + avertissements."""
+    from pydantic import ValidationError
+
+    from src.models.mcp_contract import McpPayload, quality_warnings
+
+    data = payload.model_dump(exclude_none=True)
+    try:
+        model = McpPayload.model_validate(data)
+    except ValidationError as exc:
+        return {"ok": False, "errors": [f"{'.'.join(map(str, e['loc']))} : {e['msg']}" for e in exc.errors()],
+                "warnings": []}
+    return {"ok": True, "errors": [], "warnings": quality_warnings(model)}

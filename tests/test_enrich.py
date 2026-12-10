@@ -1,0 +1,85 @@
+"""Enrichissement : fusion dans le blueprint et choix des visuels, sans réseau ni navigateur."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageDraw
+
+from src.enrich.browser import ACCEPT, REFUSE
+from src.enrich.media import is_graphic, score
+from src.enrich.merge import apply_enrichment, title_of
+from src.enrich.social import parse_ig_caption
+from src.models.collected import CollectedBundle, ExtractedPage
+from src.models.enriched import ColorSample, DesignSample, EnrichmentResult, ImageCandidate, SocialPost, SocialProfile
+from src.models.input import InputQuery
+from src.pipeline import run_data_pipeline
+
+
+@pytest.mark.asyncio
+async def test_measured_design_and_social_posts_are_merged(tmp_path: Path) -> None:
+    bundle = CollectedBundle(query_label="A Muvrella", primary_website="https://a.example",
+                             pages=[ExtractedPage(url="https://a.example", title="A Muvrella",
+                                                  paragraphs=["Randonnées en Corse."])],
+                             css_colors=["#EF7E01", "#EF7F01", "#283E4B"])
+    bp, bundle, _ = await run_data_pipeline(InputQuery(name="A Muvrella"), offline_bundle=bundle)
+    Image.new("RGB", (640, 640), "#3a6ea5").save(tmp_path / "p.jpg")
+    result = EnrichmentResult(
+        website="https://a.example", out_dir=str(tmp_path),
+        design=DesignSample(url="https://a.example", body_bg="#2b2828", text_color="#ffffff",
+                            heading_font="Trebuchet MS", button_radius_px=0,
+                            colors=[ColorSample(hex="#f07f01", role="button", weight=9),
+                                    ColorSample(hex="#e9a100", role="heading", weight=2)]),
+        images=[ImageCandidate(url="https://scontent.cdninstagram.com/p.jpg", source="instagram",
+                               width=640, height=640, local_path="p.jpg", score=6.6)],
+        social=[SocialProfile(network="instagram", url="https://instagram.com/a", followers="1K",
+                              bio="Guide de montagne",
+                              posts=[SocialPost(network="instagram", url="https://instagram.com/p/1",
+                                                text="𝐁𝐚𝐯𝐞𝐥𝐥𝐚 | sortie\nRendez-vous au col",
+                                                date=datetime(2026, 12, 7),
+                                                image="https://scontent.cdninstagram.com/p.jpg")])])
+    changes = apply_enrichment(bp, bundle, result)
+    vi = bp.visual_identity
+    assert vi.primary_color == "#F07F01" and vi.provenance.origin == "collected"
+    assert vi.background_color == "#2B2828" and vi.font_suggestion == "Trebuchet MS"
+    news = next(s for s in bp.sections if s.section_type == "articles")
+    assert news.items[0].title == "Bavella · sortie"
+    assert news.items[0].image_url.startswith("data:image/jpeg")  # URL Instagram expirante → image intégrée
+    assert bundle.images[0].startswith("data:image/") and bp.enrichment == "done"
+    assert any("publications" in c for c in changes)
+
+
+def test_heading_colour_alone_does_not_replace_brand_colour(tmp_path: Path) -> None:
+    from src.enrich.merge import apply_enrichment as merge
+    from src.models.blueprint import AppBlueprint
+    bp = AppBlueprint.model_validate({
+        "app_name": "X", "entity_type": "entreprise", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#EF7E01", "secondary_color": "#EF7F01", "background_color": "#FFFFFF",
+                            "text_color": "#111111", "provenance": {"origin": "generated"}}})
+    res = EnrichmentResult(out_dir=str(tmp_path), design=DesignSample(
+        url="https://x", colors=[ColorSample(hex="#e9a100", role="heading", weight=2)]))
+    merge(bp, CollectedBundle(query_label="X", css_colors=["#283E4B"]), res)
+    assert bp.visual_identity.primary_color == "#EF7E01"
+    assert bp.visual_identity.secondary_color == "#283E4B"  # accent distinct de la couleur principale
+
+
+def test_visual_selection_rules() -> None:
+    campus = ImageCandidate(url="https://a/campus.jpg", source="site", width=300, height=400, top=400)
+    insta = ImageCandidate(url="https://b/x.jpg", source="instagram", width=640, height=640)
+    logo = ImageCandidate(url="https://a/logo.png", source="site", width=800, height=400)
+    assert score(campus) > score(insta) > 0 > score(logo)
+    white_logo = Image.new("RGB", (400, 300), "white")
+    ImageDraw.Draw(white_logo).ellipse((150, 100, 250, 200), fill="#34e0a1")
+    photo = Image.effect_mandelbrot((400, 300), (-2, -1.2, 1, 1.2), 80).convert("RGB")
+    assert is_graphic(white_logo) and not is_graphic(photo)
+
+
+def test_cookie_buttons_and_captions() -> None:
+    assert REFUSE.match("Continuer sans accepter →") and ACCEPT.match("OK pour moi")
+    for trap in ("Accepter les cookies YouTube", "Refuser et paramétrer", "Je choisis"):
+        assert not REFUSE.match(trap) and not ACCEPT.match(trap)
+    text, date, likes = parse_ig_caption('1.2K likes, 3 comments - x on March 1, 2026: "Festa | 8 di dicembre"')
+    assert likes == 1200 and date == datetime(2026, 3, 1) and title_of(text) == "Festa · 8 di dicembre"

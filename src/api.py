@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import uuid
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
-from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload
+from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload, validate_against_contract
 from src.models.blueprint import AppBlueprint
 from src.models.goodbarber_payload import GoodBarberPayload
 from src.models.input import InputQuery
-from src.pipeline import run_data_pipeline
+from src.pipeline import enrich_blueprint, enrichment_dir_for, run_data_pipeline
+from src.utils.report import render_markdown_report
 
 PRESETS_PATH = Path(__file__).resolve().parent.parent / "presets" / "demo_cases.json"
 
@@ -65,6 +68,83 @@ async def generate_blueprint(query: InputQuery) -> dict[str, Any]:
         }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+# ------------------------------------------------------------------ deux vitesses
+# POST /api/jobs : la version rapide (≈ 3-5 s) est renvoyée tout de suite ; l'enrichissement (navigateur,
+# ≈ 20-40 s) continue en arrière-plan et se lit sur GET /api/jobs/{id}. Une seule passe lente à la fois
+# (chaque navigateur ≈ 350-400 Mo de RAM).
+JOBS: dict[str, dict[str, Any]] = {}
+ENRICH_SLOTS = asyncio.Semaphore(1)
+_BACKGROUND: set[asyncio.Task] = set()  # référence forte : une tâche non référencée peut être interrompue
+
+
+def _export(blueprint: AppBlueprint, bundle) -> dict[str, Any]:
+    warnings: list[str] = []
+    gb = blueprint_to_goodbarber_payload(blueprint, bundle, warnings=warnings)
+    contract = validate_against_contract(gb)
+    contract["warnings"] = warnings + contract["warnings"]
+    return {"goodbarber_payload": gb.model_dump(exclude_none=True), "blueprint": blueprint.model_dump(),
+            "report_markdown": render_markdown_report(blueprint), "contract": contract}
+
+
+async def _enrich_job(job_id: str, blueprint: AppBlueprint, bundle, with_social: bool) -> None:
+    job = JOBS[job_id]
+    async with ENRICH_SLOTS:
+        job["status"] = "running"
+        out_dir = enrichment_dir_for(blueprint, Path("output/enrich")) / job_id
+        job["out_dir"] = str(out_dir)
+        try:
+            job["changes"] = await enrich_blueprint(blueprint, bundle, out_dir, with_social=with_social)
+            job["result"] = _export(blueprint, bundle)
+            job["status"] = "done" if blueprint.enrichment == "done" else "failed"
+            Path("output").mkdir(exist_ok=True)
+            Path("output/goodbarber_payload.json").write_text(
+                json.dumps(job["result"]["goodbarber_payload"], ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception as exc:  # noqa: BLE001
+            job["status"], job["changes"] = "failed", [f"{exc.__class__.__name__} : {exc}"]
+
+
+@app.post("/api/jobs")
+async def start_job(query: InputQuery, enrich: bool = True, social: bool = True) -> dict[str, Any]:
+    """Version rapide immédiate + enrichissement en arrière-plan."""
+    try:
+        blueprint, bundle, _ = await run_data_pipeline(
+            query,
+            out_json_path=Path("output/latest_blueprint.json"),
+            out_goodbarber_path=Path("output/goodbarber_payload.json"),
+            out_report_path=Path("output/SYNTHESE_RUN.md"),
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    job_id = uuid.uuid4().hex[:10]
+    JOBS[job_id] = {"status": "queued" if enrich else "none", "changes": [], "result": None}
+    if enrich:
+        task = asyncio.create_task(_enrich_job(job_id, blueprint.model_copy(deep=True), bundle.model_copy(deep=True), social))
+        _BACKGROUND.add(task)
+        task.add_done_callback(_BACKGROUND.discard)
+    return {"job_id": job_id, "enrichment": JOBS[job_id]["status"], **_export(blueprint, bundle)}
+
+
+@app.get("/api/jobs/{job_id}")
+async def job_state(job_id: str) -> dict[str, Any]:
+    job = JOBS.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="tâche inconnue")
+    return {"status": job["status"], "changes": job["changes"], **(job["result"] or {})}
+
+
+@app.get("/api/jobs/{job_id}/files/{path:path}")
+async def job_file(job_id: str, path: str) -> FileResponse:
+    """Captures et visuels de l'enrichissement (lecture seule, dans le dossier de la tâche)."""
+    job = JOBS.get(job_id)
+    if job is None or not job.get("out_dir"):
+        raise HTTPException(status_code=404)
+    base = Path(job["out_dir"]).resolve()
+    target = (base / path).resolve()
+    if base not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target)
 
 
 REVIEW_UI_HTML = """<!doctype html>
@@ -159,6 +239,11 @@ REVIEW_UI_HTML = """<!doctype html>
       <label>URLs de référence (une par ligne, optionnel)</label>
       <textarea id="urls" rows="2" placeholder="https://..."></textarea>
 
+      <label style="display:flex;gap:.5rem;align-items:center;font-weight:400;margin-top:.6rem;">
+        <input type="checkbox" id="enrichChk" checked style="width:auto;">
+        Enrichir ensuite (≈ 30 s) : DA mesurée sur le site affiché, Instagram/Facebook, sélection des visuels
+      </label>
+
       <div class="btn-row">
         <button id="runBtn">Lancer la collecte &amp; générer le projet</button>
         <span id="status" style="font-size:.9rem;color:#475569;margin-top:.85rem;"></span>
@@ -181,6 +266,7 @@ REVIEW_UI_HTML = """<!doctype html>
       </div>
 
       <div id="coldStartBanner"></div>
+      <div id="enrichBanner"></div>
 
       <!-- Identité & Branding éditables -->
       <div class="grid-3" style="margin-top:.75rem;padding:.9rem;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;">
@@ -321,7 +407,8 @@ REVIEW_UI_HTML = """<!doctype html>
       };
 
       try {
-        const res = await fetch('/api/generate', {
+        const enrich = document.getElementById('enrichChk').checked;
+        const res = await fetch('/api/jobs?enrich=' + enrich, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -337,12 +424,62 @@ REVIEW_UI_HTML = """<!doctype html>
         bindEditorFields();
         renderActiveTab();
         document.getElementById('resultArea').style.display = 'block';
-        status.textContent = `Terminé en ${lastBlueprint.metrics.total_duration_sec}s`;
+        status.textContent = `Version rapide en ${lastBlueprint.metrics.total_duration_sec}s`;
+        showContract(data.contract);
+        if (data.enrichment === 'queued') followEnrichment(data.job_id, humanLog.length);
+        else document.getElementById('enrichBanner').innerHTML = '';
       } catch (e) {
         clearInterval(timer);
         status.textContent = 'Erreur : ' + e.message;
       }
     });
+
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function showContract(c) {
+      if (!c) return;
+      const box = document.getElementById('enrichBanner');
+      const line = c.ok
+        ? `<p style="margin:.4rem 0;color:#166534;font-weight:600;">Contrat MCP de l'équipe respecté</p>`
+        : `<p style="margin:.4rem 0;color:#b91c1c;font-weight:600;">${c.errors.length} écart(s) au contrat MCP : ${esc(c.errors.slice(0, 3).join(' ; '))}</p>`;
+      box.dataset.contract = line;
+    }
+
+    let enrichTimer = null;
+    function followEnrichment(jobId, humanEditsAtStart) {
+      const box = document.getElementById('enrichBanner');
+      const started = Date.now();
+      clearInterval(enrichTimer);
+      const paint = (html) => { box.innerHTML = `<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:.8rem 1rem;margin:.8rem 0;">${html}${box.dataset.contract || ''}</div>`; };
+      paint(`<strong>Enrichissement en cours…</strong> DA mesurée sur le site affiché, réseaux sociaux, visuels (≈ 30 s). La version rapide ci-dessous est déjà utilisable.`);
+      enrichTimer = setInterval(async () => {
+        const r = await fetch('/api/jobs/' + jobId);
+        const j = await r.json();
+        if (j.status === 'queued' || j.status === 'running') {
+          paint(`<strong>Enrichissement en cours… ${Math.round((Date.now() - started) / 1000)} s</strong> DA mesurée sur le site affiché, réseaux sociaux, visuels. La version rapide ci-dessous est déjà utilisable.`);
+          return;
+        }
+        clearInterval(enrichTimer);
+        const vi = j.blueprint ? j.blueprint.visual_identity : null;
+        const shot = vi && vi.screenshot_path ? `<img src="/api/jobs/${jobId}/files/${esc(vi.screenshot_path)}" alt="Capture du site" style="max-width:360px;width:100%;border:1px solid #e2e8f0;border-radius:8px;margin-top:.5rem;">` : '';
+        const list = `<ul style="margin:.4rem 0 .2rem 1.1rem;">${(j.changes || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
+        const apply = () => {
+          lastBlueprint = j.blueprint; lastGbPayload = j.goodbarber_payload; lastReportMd = j.report_markdown;
+          humanLog = [...(lastBlueprint.metrics.human_interventions || [])];
+          bindEditorFields(); renderActiveTab(); showContract(j.contract);
+        };
+        if (j.status !== 'done') { paint(`<strong>Enrichissement indisponible</strong>, la version rapide reste valable.${list}`); return; }
+        if (humanLog.length === humanEditsAtStart) {
+          apply();
+          paint(`<strong>Enrichissement appliqué</strong> (${Math.round((Date.now() - started) / 1000)} s)${list}${shot}`);
+        } else {
+          paint(`<strong>Enrichissement prêt</strong>, non appliqué car vous avez modifié le projet entre-temps.${list}<button id="applyEnrich" class="secondary">Appliquer l'enrichissement</button>${shot}`);
+          document.getElementById('applyEnrich').onclick = () => { apply(); paint(`<strong>Enrichissement appliqué.</strong>${list}`); };
+        }
+      }, 1500);
+    }
 
     function bindEditorFields() {
       const m = lastBlueprint.metrics;

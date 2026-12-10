@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from src.models.input import InputQuery
+from src.adapters.goodbarber_export import blueprint_to_goodbarber_payload, validate_against_contract
 from src.pipeline import run_data_pipeline
 
 PRESETS_PATH = Path(__file__).resolve().parent.parent / "presets" / "demo_cases.json"
@@ -37,6 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["entreprise", "collectivite", "association", "personnalite", "autre"],
         help="Indice de catégorie d'entité",
     )
+    parser.add_argument("--full", action="store_true",
+                        help="enrichissement (≈ 20-40 s, navigateur) : DA mesurée, Instagram/Facebook, visuels")
+    parser.add_argument("--no-social", action="store_true", help="avec --full : sans Instagram/Facebook")
     parser.add_argument("--out", type=Path, default=Path("output/blueprint.json"), help="Fichier JSON AppBlueprint interne")
     parser.add_argument(
         "--goodbarber-out",
@@ -70,11 +74,13 @@ async def _main_async(args: argparse.Namespace) -> None:
             entity_type_hint=args.entity_type,
         )
 
-    blueprint, _, _ = await run_data_pipeline(
+    blueprint, bundle, _ = await run_data_pipeline(
         query,
         out_json_path=args.out,
         out_goodbarber_path=args.goodbarber_out,
         out_report_path=args.report,
+        enrich=args.full,
+        with_social=not args.no_social,
     )
 
     if args.review:
@@ -103,6 +109,16 @@ async def _main_async(args: argparse.Namespace) -> None:
             args.out.write_text(blueprint.model_dump_json(indent=2), encoding="utf-8")
 
     m = blueprint.metrics
+    warnings: list[str] = []
+    report = validate_against_contract(blueprint_to_goodbarber_payload(blueprint, bundle, warnings=warnings))
+    if report["ok"]:
+        print("\n[OK] Contrat MCP de l'équipe respecté (contracts/mcp_example.json)")
+    else:
+        print(f"\n[ERREUR] {len(report['errors'])} écart(s) au contrat MCP :")
+        for e in report["errors"][:10]:
+            print(f"   - {e}")
+    for w in (warnings + report["warnings"])[:8]:
+        print(f"   ! {w}")
     print(f"\n[OK] Payload binôme GoodBarber : {args.goodbarber_out}")
     print(f"[OK] Blueprint interne         : {args.out}")
     print(f"[OK] Synthèse Markdown         : {args.report}")

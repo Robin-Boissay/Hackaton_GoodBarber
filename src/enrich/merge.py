@@ -1,0 +1,225 @@
+"""Applique le résultat de l'enrichissement au blueprint rapide.
+
+Règles :
+- la DA mesurée sur le site affiché prime sur la palette extraite du CSS (elle est « collected ») ;
+  sans mesure (site protégé par une vérification anti-robot), la palette rapide est conservée ;
+- les publications Instagram/Facebook deviennent des actualités, en tête, avec leur image ;
+- les visuels sélectionnés remplacent la galerie rapide ; les images des CDN sociaux, dont les URLs
+  expirent, sont intégrées en data URI depuis la copie locale.
+"""
+
+from __future__ import annotations
+
+import base64
+import colorsys
+import io
+import re
+import unicodedata
+from pathlib import Path
+
+from PIL import Image
+
+from src.models.blueprint import AppBlueprint, AppSection, ContentItem, Provenance
+from src.models.collected import CollectedBundle
+from src.models.enriched import EnrichmentResult, ImageCandidate, SocialPost
+from src.utils.matching import tokens
+
+EXPIRING = ("cdninstagram.com", "fbcdn.net", "fbsbx.com")
+PHONE = re.compile(r"(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}")
+
+
+# ------------------------------------------------------------------ couleurs
+def _rgb(h: str) -> tuple[float, float, float]:
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def saturation(h: str) -> float:
+    return colorsys.rgb_to_hls(*_rgb(h))[2]
+
+
+def luminance(h: str) -> float:
+    def ch(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (ch(c) for c in _rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a: str, b: str) -> float:
+    la, lb = sorted([luminance(a), luminance(b)], reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def distance(a: str, b: str) -> float:
+    return sum((x - y) ** 2 for x, y in zip(_rgb(a), _rgb(b))) ** 0.5
+
+
+def _vivid(h: str) -> bool:
+    return saturation(h) > 0.18 and 0.01 < luminance(h) < 0.9
+
+
+# ------------------------------------------------------------------ texte des publications
+def _plain(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text or "")  # 𝐅𝐞𝐬𝐭𝐚 → Festa
+    lines = [re.sub(r"^[\W_]+(?=\w)", "", ln.strip()) for ln in text.splitlines()]
+    return "\n".join(ln for ln in lines if ln)
+
+
+def title_of(text: str, limit: int = 90) -> str:
+    first = _plain(text).split("\n")[0] if text else ""
+    first = re.sub(r"\s*\|\s*", " · ", first)
+    first = "".join(ch for ch in first if unicodedata.category(ch)[0] != "S" or ch in "€$£%&+#@<>·")
+    first = re.sub(r"\s{2,}", " ", first).strip(" ·")
+    return first if len(first) <= limit else first[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-·") + "…"
+
+
+def summary_of(text: str, limit: int = 220) -> str:
+    lines = _plain(text).split("\n")
+    rest = re.sub(r"\s+", " ", " ".join(lines[1:])).strip(" |-–:")
+    return rest if len(rest) <= limit else rest[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def _similar(a: str, b: str) -> bool:
+    ta, tb = tokens(a), tokens(b)
+    return bool(ta and tb) and len(ta & tb) / min(len(ta), len(tb)) >= 0.8
+
+
+# ------------------------------------------------------------------ images
+def image_ref(img: ImageCandidate, out_dir: Path) -> str:
+    """URL publique stable, sinon data URI depuis la copie locale (CDN sociaux qui expirent)."""
+    if not any(h in img.url for h in EXPIRING) or not img.local_path:
+        return img.url
+    path = out_dir / img.local_path
+    if not path.exists():
+        return img.url
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((1200, 1200))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=82, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def seed_images(bundle: CollectedBundle) -> list[ImageCandidate]:
+    """Candidats visuels déjà connus après la passe rapide (site, OpenGraph, RSS, YouTube)."""
+    out = [ImageCandidate(url=p.og_image, source="og", alt=p.title) for p in bundle.pages if p.og_image]
+    out += [ImageCandidate(url=u, source="site") for u in bundle.images]
+    out += [ImageCandidate(url=i.image_url, source="rss", alt=i.title) for i in bundle.rss_items if i.image_url]
+    out += [ImageCandidate(url=v.image_url, source="youtube", alt=v.title) for v in bundle.youtube_videos if v.image_url]
+    return out
+
+
+# ------------------------------------------------------------------ fusion
+def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: EnrichmentResult) -> list[str]:
+    """Modifie blueprint et bundle en place. Renvoie la liste lisible des changements."""
+    out_dir = Path(result.out_dir or ".")
+    changes: list[str] = []
+    vi = blueprint.visual_identity
+    d = result.design
+
+    # 1. DA mesurée
+    if d is not None:
+        vivid = [c for c in d.colors if _vivid(c.hex)]
+        # une couleur vue sur l'en-tête ou les boutons porte la marque ; vue seulement sur les titres ou
+        # les liens, elle ne remplace pas la couleur du logo (ex. titres ambrés vs logo orange)
+        strong = [c.hex for c in vivid if c.role in ("header", "button") or c.weight >= 4]
+        before = vi.primary_color
+        if strong:
+            vi.primary_color = strong[0].upper()
+            changes.append(f"couleur principale mesurée sur le site : {before} → {vi.primary_color}")
+        pool = [c.hex for c in vivid] + [before, vi.secondary_color, *bundle.css_colors]
+        vi.secondary_color = next((c.upper() for c in pool if _vivid(c) and distance(c, vi.primary_color) > 0.25),
+                                  vi.secondary_color)
+        if d.body_bg:
+            vi.background_color = d.body_bg.upper()
+            text = d.text_color if d.text_color and contrast(d.text_color, d.body_bg) >= 4.5 else (
+                "#1A1A1A" if luminance(d.body_bg) > 0.4 else "#F5F5F5")
+            vi.text_color = text.upper()
+        vi.contrast_ratio_primary_on_bg = round(contrast(vi.primary_color, vi.background_color), 2)
+        if d.heading_font:
+            vi.font_suggestion = d.heading_font
+        vi.body_font = d.body_font
+        vi.button_radius_px = d.button_radius_px
+        if d.header_bg:
+            vi.header_style = ("brand" if _vivid(d.header_bg) else "dark" if luminance(d.header_bg) < 0.25 else "light")
+        vi.screenshot_path = d.screenshot
+        vi.provenance = Provenance(
+            origin="collected", source_urls=[d.url], source_types=["website_rendered"],
+            note="Couleurs, polices et forme des boutons mesurées sur la page d'accueil affichée dans un navigateur.")
+    if result.logo_candidates and (not vi.logo_url or any(k in (vi.logo_url or "").lower()
+                                                          for k in ("ui-avatars", "favicon", ".ico"))):
+        vi.logo_url = result.logo_candidates[0]
+        changes.append("logo repris de l'en-tête du site (au lieu du favicon ou d'un monogramme)")
+
+    if distance(vi.secondary_color, vi.primary_color) < 0.15:  # deux fois la même couleur : accent à revoir
+        alt = next((c.upper() for c in bundle.css_colors if _vivid(c) and distance(c, vi.primary_color) > 0.25), None)
+        if alt:
+            vi.secondary_color = alt
+
+    # 2. Visuels
+    logos = set(result.logo_candidates)
+    photos = [im for im in result.images if im.url not in logos]
+    if photos:
+        cover = next((im for im in photos if im.width >= 600 and 0.95 <= im.width / max(im.height, 1) <= 2.4), photos[0])
+        vi.cover_image_url = image_ref(cover, out_dir)
+        bundle.images = [image_ref(im, out_dir) for im in photos]
+        changes.append(f"{len(photos)} visuels sélectionnés (logos, icônes et doublons écartés)")
+
+    # 3. Réseaux sociaux : publications → actualités ; profils → À propos
+    posts: list[SocialPost] = [p for prof in result.social for p in prof.posts if p.text.strip()]
+    if posts:
+        news = next((s for s in blueprint.sections if s.section_type == "articles"), None)
+        if news is None:
+            news = AppSection(id="actualites", title="Actualités", section_type="articles",
+                              goodbarber_suggested_type="cms_articles",
+                              rationale="Les dernières publications du client sur ses réseaux sociaux.",
+                              provenance=Provenance(origin="collected", source_urls=[p.url for p in posts[:3]],
+                                                    source_types=["social"]))
+            pos = next((i for i, s in enumerate(blueprint.sections) if s.section_type not in ("home", "about")),
+                       len(blueprint.sections))
+            blueprint.sections.insert(pos, news)
+        by_url = {im.url: im for im in result.images}
+        added = []
+        for p in sorted(posts, key=lambda p: (p.date is None, p.network != "instagram")):
+            t = title_of(p.text)
+            if not t or any(_similar(t, it.title) for it in added + news.items):
+                continue  # même annonce publiée sur Instagram et Facebook
+            img = by_url.get(p.image or "")
+            added.append(ContentItem(
+                title=t, summary=summary_of(p.text) or t, body=_plain(p.text),
+                image_url=image_ref(img, out_dir) if img else None,
+                date_iso=p.date.isoformat() if p.date else None, external_url=p.url, tags=[p.network],
+                provenance=Provenance(origin="collected", source_urls=[p.url], source_types=["social"])))
+        news.items = added + news.items
+        changes.append(f"{len(added)} publications Instagram/Facebook ajoutées aux actualités")
+
+    about = next((s for s in blueprint.sections if s.section_type == "about"), None)
+    for prof in result.social:
+        if prof.network in ("instagram", "facebook"):
+            blueprint.social_links.setdefault(prof.network, prof.url)
+        if about is not None and (prof.bio or prof.details):
+            body = "\n".join(dict.fromkeys(filter(None, [prof.bio, *prof.details])))
+            about.items.append(ContentItem(
+                title=f"{prof.network.capitalize()} : {prof.followers or '?'} abonnés", body=body,
+                external_url=prof.url,
+                provenance=Provenance(origin="collected", source_urls=[prof.url], source_types=["social"])))
+        if not blueprint.contact.get("phone"):
+            phone = next((m.group(0) for line in prof.details if (m := PHONE.search(line))), None)
+            if phone:
+                blueprint.contact["phone"] = phone
+                changes.append(f"téléphone repris de l'encadré Facebook : {phone}")
+
+    # 4. Traçabilité
+    m = blueprint.metrics
+    for k, v in result.timings.items():
+        m.duration_by_step_sec[f"4_enrich_{k}"] = v
+    if result.design:
+        m.sources_succeeded.append(f"{result.design.url} (page affichée)")
+    for prof in result.social:
+        (m.sources_failed if prof.error and not prof.posts else m.sources_succeeded).append(prof.url)
+    for err in result.errors:
+        if "anti-robot" in err:
+            m.recommended_human_questions.append(
+                "Le site bloque les navigateurs automatisés : vérifier les couleurs et fournir une capture si besoin.")
+    blueprint.enrichment = "done"
+    blueprint.recount_provenance()
+    return changes
