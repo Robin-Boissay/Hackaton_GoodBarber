@@ -7,8 +7,8 @@ orchestrator.py (mock_blueprint.json), puis, avec --deploy, la déploie dans l'a
 Le déploiement passe par scraping_orchestrator.py (qui hérite d'orchestrator.py sans le modifier) et
 écrit deployment_report.json dans le dossier du JSON converti.
 
-Les images servies par un serveur local (localhost) sont retirées : GoodBarber ne peut pas les
-télécharger. Lancer la collecte avec PUBLIC_BASE_URL=<adresse publique> pour les garder.
+Les images servies par le serveur local (http://localhost…/files/…) sont lues dans output/ et envoyées
+en data URI (base64), que GoodBarber accepte : pas besoin d'adresse publique.
 """
 
 from __future__ import annotations
@@ -24,6 +24,28 @@ SOCIAL_TYPES = {"instagram": ("instagram_link", "Instagram"), "facebook": ("face
                 "x": ("x_link", "X (Twitter)"), "twitter": ("x_link", "X (Twitter)")}
 DEFAULT_TITLES = {"articles": "Actualités", "events": "Agenda", "places": "Nous trouver", "photos": "Galerie"}
 OUR_SECTION_TYPE = {"articles": "articles", "events": "events", "places": "map", "photos": "gallery"}
+
+
+MEDIA_ROOT = Path(__file__).resolve().parents[2] / "output"  # dossier servi par /files/ (OUTPUT_DIR de la collecte)
+
+
+def _inline(url: str | None, media_root: Path = MEDIA_ROOT) -> str | None:
+    """Image locale (http://localhost…/files/<chemin>) → data URI JPEG, que content_add accepte.
+    Réduite à 1600 px pour garder des requêtes légères. None si le fichier est introuvable."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    m = re.match(r"https?://(?:localhost|127\.0\.0\.1)(?::\d+)?/files/(.+)$", url or "")
+    path = media_root / m.group(1) if m else None
+    if not path or not path.is_file():
+        return None
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((1600, 1600))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=85, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 def _is_local(url: str | None) -> bool:
@@ -88,13 +110,23 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
     contents_in = payload.get("contents", {})
     removed_imgs = 0
 
-    def keep_blocks(blocks: list[dict]) -> list[dict]:
+    def image(url: str | None) -> str | None:
+        """Adresse utilisable par GoodBarber : publique telle quelle, locale intégrée en data URI."""
         nonlocal removed_imgs
+        if _is_local(url):
+            url = _inline(url)
+            if not url:
+                removed_imgs += 1
+        return url
+
+    def keep_blocks(blocks: list[dict]) -> list[dict]:
         out = []
         for b in blocks:
-            if b.get("kind") == "photo" and (_is_local(b.get("image")) or str(b.get("image", "")).startswith("data:")):
-                removed_imgs += 1
-                continue
+            if b.get("kind") == "photo":
+                img = image(b.get("image"))
+                if not img:
+                    continue
+                b = {**b, "image": img}
             out.append(b)
         return out
 
@@ -113,13 +145,11 @@ def convert(payload: dict, blueprint: dict) -> tuple[dict, list[str]]:
             notes.append(f"lieu « {p.get('title', '')[:40]} » écarté : adresse et coordonnées requises")
     photos = []
     for ph in contents_in.get("photos", []):
-        if _is_local(ph.get("image")) or str(ph.get("image", "")).startswith("data:"):
-            removed_imgs += 1
-        else:
-            photos.append(ph)
+        if img := image(ph.get("image")):
+            photos.append({**ph, "image": img})
     if removed_imgs:
-        notes.append(f"{removed_imgs} image(s) locales retirées (GoodBarber ne peut pas les télécharger : "
-                     "relancer la collecte avec PUBLIC_BASE_URL=<adresse publique>)")
+        notes.append(f"{removed_imgs} image(s) locales introuvables dans {MEDIA_ROOT} : retirées ("
+                     "lancer from_scraping.py sur la machine qui a fait la collecte)")
 
     contents = {"articles": articles, "events": events, "places": places, "photos": photos}
 
