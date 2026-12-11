@@ -230,3 +230,13 @@ creux supprimé ; Università −3 pages, onglet « Campus » supprimé ; A Muvr
 - Vérifié par les reconstructions n°7 (Università) et n°8 (A Muvrella) ; exemples `demo/` réexportés.
   Le visuel de bienvenue Università (300×400) est écarté par le contrôle d'images du collègue : le texte
   de bienvenue reste sans photo (pas de case grise), c'est voulu.
+
+## Tour critique n°2 (05:09)
+- Cartes d'exemple sur téléphone : correctes. Contrôle qualité avec alertes (simulé) : lisible ;
+  ajout de « (dernière création) » quand l'app a été remplacée depuis. Parcours complet rejoué.
+- Essai **annulé** : appliquer les règles de pertinence dès l'export (pour que la page d'une nouvelle
+  analyse compte comme l'app) cassait 3 tests du contrat de l'équipe (« Nous trouver » attendu dans les
+  lieux). Laissé au constructeur seul → **proposition pour Yann** (à décider avec l'équipe).
+- Question pour Yann : les pages du site sans date reçoivent la date de la collecte et passent donc en
+  tête des actualités (« Tarifs » chez A Muvrella, « Billets » chez Corsica). Leur donner une date plus
+  ancienne serait inventer une date : à trancher.
