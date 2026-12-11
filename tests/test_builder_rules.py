@@ -67,3 +67,53 @@ def test_switches_are_sent_alone_and_first() -> None:
         {"intent": "style", "item": "margins.default_enabled", "value": True}]))
     assert sent[0] == [{"intent": "style", "item": "margins.default_enabled", "value": True}]
     assert sent[1] == [{"intent": "style", "item": "widgets_margins.mobile.left", "value": 16}]
+
+
+class _FakeGB:
+    """Imite GBMCP : état de l'app, options par cible, journal des changements."""
+
+    def __init__(self, state=None, options=None):
+        self.state, self.opts, self.changes = state or {}, options or [], []
+
+    async def app_state(self):
+        return self.state
+
+    async def options(self, target, intent=None, *, fresh=False):
+        return [o for o in self.opts if intent is None or o.get("intent", intent) == intent]
+
+    async def change(self, target, changes, label=""):
+        self.changes.append((target, changes))
+        return len(changes)
+
+
+def test_more_tab_gets_a_french_label() -> None:
+    import asyncio
+
+    gb = _FakeGB(state={"menu": {"zones": {"main": [{"id": "1", "type": "link"}, {"id": "otherMenu", "type": "more_tab"}]}}})
+    n = asyncio.run(AppBuilder._label_more_tab(SimpleNamespace(gb=gb)))
+    assert n == 1
+    assert gb.changes == [({"scope": "menu_item", "item": "otherMenu"},
+                           [{"intent": "texts", "item": "item.title", "value": "Plus"}])]
+
+
+def test_overlay_templates_get_light_text_and_leave_the_audit() -> None:
+    import asyncio
+    import json as _json
+
+    opts = [{"intent": "colors", "role": "titles", "item": "title", "detail": "color", "current": "#232215"},
+            {"intent": "colors", "role": "titles", "item": "header", "detail": "color", "current": "#736A00"},
+            {"intent": "colors", "role": "texts", "item": "info_above", "detail": "color", "current": "#4B5563"},
+            {"intent": "colors", "role": "image_effects", "item": "image_effect.gradient", "detail": "color", "current": "#211F20"}]
+    gb = _FakeGB(options=opts)
+    blk = {"scope": "home_block", "item": "9", "part": "block"}
+    b = SimpleNamespace(gb=gb, styled={_json.dumps(blk, sort_keys=True): blk})
+    b._apply = lambda *a, **k: AppBuilder._apply(b, *a, **k)
+    asyncio.run(AppBuilder._overlay_text(b, blk))
+    sent = {c["item"]: c["value"] for _, chs in gb.changes for c in chs}
+    assert sent == {"title": "#FFFFFF", "info_above": "#F3F4F6"}  # en-tête du bloc (hors photo) inchangé
+    assert not b.styled  # plus contrôlé contre le fond de l'app
+
+    gb2 = _FakeGB(options=[o for o in opts if o["role"] != "image_effects"])  # pas de texte sur photo
+    b2 = SimpleNamespace(gb=gb2, styled={})
+    b2._apply = lambda *a, **k: AppBuilder._apply(b2, *a, **k)
+    assert asyncio.run(AppBuilder._overlay_text(b2, blk)) == 0 and not gb2.changes
