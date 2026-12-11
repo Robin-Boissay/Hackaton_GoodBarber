@@ -526,7 +526,7 @@ def blueprint_to_goodbarber_payload(
     contact = GoodBarberContact(
         address=(blueprint.contact.get("address") or "").strip() or None,
         phone=(blueprint.contact.get("phone") or "").strip() or None,
-        email=(blueprint.contact.get("email") or "").strip() or None,
+        email=_real_email(blueprint.contact.get("email")),
         opening_hours=(blueprint.contact.get("opening_hours") or "").strip() or None,
     )
 
@@ -550,6 +550,22 @@ def blueprint_to_goodbarber_payload(
     )
 
 
+_FAKE_EMAIL = re.compile(r"(^(unknown|user|test|email|name|nom|votre|your|example|no-?reply)@|@(user\.lp|example\.|domain\.|email\.|"
+                         r"sentry|wixpress\.com|test\.)|\.(png|jpe?g|gif|webp|svg)$)", re.I)
+
+
+def _real_email(v: str | None) -> str | None:
+    """Écarte les adresses fictives relevées dans le code des pages (unknown@user.lp, exemples, traceurs)."""
+    v = (v or "").strip()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", v, re.I) or _FAKE_EMAIL.search(v):
+        return None
+    return v
+
+
+# Pages utilitaires du site prises à tort pour des articles (newsletter, contact, accueil « en direct »…)
+_UTILITY_TITLE = re.compile(r"(newsletter|contactez|nous contacter|^contact\b|mentions l[ée]gales|politique de confidentialit|"
+                            r"conditions g[ée]n[ée]rales|cookies|abonnez|abonnement|connexion|se connecter|mon compte|"
+                            r"plan du site|actualit[ée]s? du jour|en direct sur|toute l'actualit[ée]|page d'accueil)", re.I)
 _INDEX_TITLE = re.compile(r"^(news|blog|le blog|actualit[ée]s?|nos actualit[ée]s|journal|articles?|home|accueil)$", re.I)
 _INDEX_PATH = re.compile(r"/(blogs?/[^/]+|blog|news|actualites?|journal)/?$", re.I)
 
@@ -560,6 +576,8 @@ def _dedup_articles(articles: list) -> list:
     for a in articles:
         title = re.sub(r"\W+", " ", (a.title or "").lower()).strip()
         url = (a.source_url or "").rstrip("/").lower()
+        if _UTILITY_TITLE.search(a.title or "") and a.provenance == "collected":
+            continue
         if _INDEX_TITLE.match(title) or (a.provenance == "collected" and _INDEX_PATH.search(url) and len(title.split()) <= 3):
             continue
         if url and url.startswith("http") and url in seen_urls and urlparse(url).path.strip("/"):

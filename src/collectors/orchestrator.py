@@ -165,10 +165,19 @@ def _pick_primary_website(
     if is_valid_official_website(wikidata_site, q_label):
         return wikidata_site
     candidates = [s for s in discovered
-                  if s.status == "ok" and s.category == "web_search" and is_valid_official_website(s.url, q_label)]
+                  if s.status == "ok" and s.category in ("web_search", "press", "directory") and is_valid_official_website(s.url, q_label)]
     if not candidates:
         return None
-    best_i, best = max(enumerate(candidates), key=lambda ic: (_site_hit_score(ic[1], query, discovered), -ic[0]))
+    from src.collectors.prefill import score_discovery_hit
+
+    best_i, best = max(
+        enumerate(candidates),
+        key=lambda ic: (
+            _site_hit_score(ic[1], query, discovered),
+            -score_discovery_hit(q_label, ic[1].url, "web_search", ic[1].title, ic[1].snippet)[1],
+            -ic[0],
+        ),
+    )
     # Trop peu d'indices (comparateur, annuaire, homonyme) : mieux vaut la recherche de secours vérifiée
     if _site_hit_score(best, query, discovered) < 2:
         return None
@@ -192,30 +201,50 @@ def _site_root(url: str) -> str:
 
 def _site_hit_score(hit: CollectedSource, query: InputQuery, all_hits: list[CollectedSource]) -> int:
     """Départage les homonymes (« Fulllife » ≠ « Full Life » ≠ « Full-Life ») au lieu de prendre le 1er résultat."""
+    from src.collectors.prefill import _FRENCH_TEXT_RE, PREFERRED_FR_TLDS, _registrable_parts, is_exact_brand_domain
+
     name = (query.name or query.display_label() or "").strip().lower()
     title = (hit.title or "").lower()
-    host = urlparse(hit.url).netloc.lower().removeprefix("www.")
+    parsed = urlparse(hit.url)
+    host = parsed.netloc.lower().removeprefix("www.")
+    path = parsed.path.strip("/")
+    sub, _, tld = _registrable_parts(host)
     score = 0
-    if name and re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", title):
+    exact_title = bool(name) and bool(re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", title))
+    if exact_title:
         score += 3  # nom écrit exactement comme demandé
     if re.search(r"\b(official|officiel|officielle|site officiel)\b", title):
         score += 2
     slug = re.sub(r"[^a-z0-9]", "", name)
     host_match = bool(slug) and slug in re.sub(r"[^a-z0-9]", "", host)
-    if host_match:
+    exact_domain = is_exact_brand_domain(name, host)
+    if exact_domain:
+        score += 2  # domaine exact ou domain hack (ex. full.life pour « fulllife »)
+    if host_match or exact_domain:
         score += 1
-        if urlparse(hit.url).path.strip("/").count("/") == 0:
+        if path.count("/") == 0:
             score += 1  # page d'accueil (ou /fr, /en) d'un domaine au nom de l'entité
-    elif urlparse(hit.url).path.strip("/").count("/") >= 1:
+    elif path.count("/") >= 1:
         score -= 2  # page profonde d'un site tiers qui parle de l'entité (comparateur, annuaire, presse)
+    if exact_title or host_match or exact_domain:
+        low_path = path.lower()
+        is_french = (
+            tld in PREFERRED_FR_TLDS
+            or sub == "fr"
+            or low_path == "fr"
+            or low_path.startswith("fr/")
+            or bool(_FRENCH_TEXT_RE.search(f"{hit.title or ''} {hit.snippet or ''}"))
+        )
+        if is_french:
+            score += 3  # départage un site français devant un homonyme anglophone (ex. full.life vs fulllife.org)
     same_host = sum(1 for h in all_hits if h.status == "ok" and urlparse(h.url).netloc.lower().removeprefix("www.") == host)
-    score += min(2, same_host - 1)  # plusieurs pages du même site dans les résultats = site de référence
+    if host_match:  # plusieurs pages du même site (au nom de l'entité) = site de référence ; pas pour un site de presse
+        score += min(2, same_host - 1)
     if query.description:
         desc_tokens = {t for t in re.findall(r"\w{4,}", query.description.lower())}
         blob = f"{title} {(hit.snippet or '').lower()}"
         score += min(3, sum(1 for t in desc_tokens if t in blob))
     return score
-
 
 
 async def _geocode_address(
@@ -367,6 +396,7 @@ async def _collect_gemini_hybrid(
         extra_sources: list[CollectedSource] = []
         search_hits: list[CollectedSource] = []
         probed_site: str | None = None  # site officiel trouvé par la recherche de secours (vérifié)
+        probed_attempted = False
 
         if has_search_api:
             # Option 1 (prioritaire si TAVILY/SERPER/BRAVE configuré) :
@@ -390,15 +420,19 @@ async def _collect_gemini_hybrid(
             if not skip_auto_website:
                 cand_site = _pick_primary_website(query, search_hits)
                 if cand_site and cand_site not in user_site_urls:
-                    cand_hit = next((h for h in search_hits if h.url == cand_site), None)
+                    cand_host = urlparse(cand_site).netloc.lower().removeprefix("www.")
+                    cand_hits = [
+                        h for h in search_hits
+                        if h.status == "ok" and urlparse(h.url).netloc.lower().removeprefix("www.") == cand_host
+                    ]
                     # Si une ville est renseignée et que d'autres fiches la mentionnent mais pas ce site web, prudence
                     has_local_hits = bool(loc_tokens) and any(
                         h.status == "ok" and (loc_tokens & tokens(f"{h.title or ''} {h.snippet or ''} {h.url}"))
                         for h in search_hits
                     )
-                    site_mentions_loc = not loc_tokens or (
-                        cand_hit is not None
-                        and bool(loc_tokens & tokens(f"{cand_hit.title or ''} {cand_hit.snippet or ''} {cand_hit.url}"))
+                    site_mentions_loc = not loc_tokens or any(
+                        bool(loc_tokens & tokens(f"{h.title or ''} {h.snippet or ''} {h.url}"))
+                        for h in cand_hits
                     )
                     if not (has_local_hits and not site_mentions_loc):
                         discovered_site = cand_site
@@ -445,6 +479,7 @@ async def _collect_gemini_hybrid(
                 extra_sources.extend(gem_res.sources)
                 # Recherche Google indisponible : site officiel de secours (propositions vérifiées), puis crawl
                 if not user_site_urls and not skip_auto_website:
+                    probed_attempted = True
                     probe_site, probe_src = await _with_timeout(
                         find_official_website(entity_name, desc or None, client, settings), (None, []), timeout=25.0)
                     extra_sources.extend(probe_src)
@@ -470,7 +505,8 @@ async def _collect_gemini_hybrid(
         else:
             gem_site = gem.official_website if is_valid_official_website(gem.official_website, entity_name) else None
             auto_site = (_site_root(gem_site) if gem_site else None) or _pick_primary_website(query, search_hits) or probed_site
-            if not auto_site and not user_site_urls:  # aucun moteur n'a donné le site : recherche de secours vérifiée
+            if not auto_site and not user_site_urls and not probed_attempted:  # aucun moteur n'a donné le site : recherche de secours vérifiée
+                probed_attempted = True
                 auto_site, probe_src = await _with_timeout(
                     find_official_website(entity_name, desc or None, client, settings), (None, []), timeout=25.0)
                 extra_sources.extend(probe_src)

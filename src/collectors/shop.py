@@ -108,7 +108,108 @@ def _img_hd(url: str, width: int = 1200) -> str:
             url += "&format=pjpg"  # GoodBarber gère mieux JPEG/PNG que WebP : conversion par le CDN Shopify
     if url.startswith("//"):
         url = "https:" + url
+    if "ltwebstatic.com" in url:  # CDN Shein : « _thumbnail_405x552 » -> image d'origine
+        url = re.sub(r"_thumbnail_\d+x\d+(?=\.\w+$)", "", url)
     return url
+
+
+# ---------------------------------------------------------------- catalogue embarqué dans le JavaScript de la page
+_NAME_KEYS = ("goods_name", "product_name", "productName", "productTitle", "product_title")
+_PRICE_KEYS = ("salePrice", "sale_price", "price", "finalPrice", "final_price", "currentPrice", "priceValue")
+_OLD_KEYS = ("retailPrice", "retail_price", "regular_price", "regularPrice", "original_price", "originalPrice",
+             "compare_at_price", "listPrice", "list_price")
+_IMG_KEYS = ("goods_img", "image", "imageUrl", "image_url", "img", "imgUrl", "thumbnail", "mainImage", "main_image",
+             "images", "picture")
+_URL_KEYS = ("url", "productUrl", "product_url", "link", "href", "canonicalUrl", "detailUrl", "detail_url")
+_CURRENCY_SIGNS = {"€": "EUR", "$": "USD", "£": "GBP", "CHF": "CHF"}
+_KEY_RE = re.compile(r'"(' + "|".join(_NAME_KEYS) + r')"\s*:\s*"')
+
+
+def _price_of(v: Any) -> tuple[float | None, str | None]:
+    """Prix sous toutes ses formes : 12.5, "12,50", {"amount": "12.50", "amountWithSymbol": "12,50€"}."""
+    if isinstance(v, dict):
+        cur = v.get("currency") or v.get("currencyCode")
+        sym = str(v.get("amountWithSymbol") or v.get("formatted") or "")
+        cur = cur or next((c for k, c in _CURRENCY_SIGNS.items() if k in sym), None)
+        for k in ("amount", "value", "price", "raw"):
+            if k in v:
+                return _float(v[k]), cur
+        return None, cur
+    if isinstance(v, (int, float, str)):
+        txt = str(v)
+        cur = next((c for k, c in _CURRENCY_SIGNS.items() if k in txt), None)
+        m = re.search(r"\d+(?:[.,]\d{1,2})?", txt.replace("\u00a0", "").replace(" ", ""))
+        return (_float(m.group(0)) if m else None), cur
+    return None, None
+
+
+def _first(d: dict, keys: tuple[str, ...]) -> Any:
+    return next((d[k] for k in keys if d.get(k) not in (None, "", [], {})), None)
+
+
+def products_from_embedded_state(html: str, base: str) -> list[dict]:
+    """Produits présents dans les données JavaScript de la page (état React/Vue/Next, ex. Shein).
+
+    On repère chaque objet JSON qui porte un nom de produit ET un prix ET une image : ce sont les
+    vignettes produit que le site affiche lui-même. Aucune page protégée (captcha) n'est sollicitée.
+    """
+    import json as _json
+
+    dec = _json.JSONDecoder()
+    out, seen = [], set()
+    for m in _KEY_RE.finditer(html or ""):
+        if len(out) >= 60:
+            break
+        obj = None
+        start = m.start()
+        for _ in range(6):  # remonte aux « { » précédentes jusqu'à l'objet qui contient la clé
+            start = html.rfind("{", 0, start)
+            if start < 0:
+                break
+            try:
+                cand, _end = dec.raw_decode(html, start)
+            except ValueError:
+                continue
+            if isinstance(cand, dict) and m.group(1) in cand:
+                obj = cand
+                break
+        if not obj:
+            continue
+        title = _plain(obj.get(m.group(1)), 240)
+        price, cur = _price_of(_first(obj, _PRICE_KEYS))
+        img = _first(obj, _IMG_KEYS)
+        if isinstance(img, list):
+            img = img[0] if img else None
+        if isinstance(img, dict):
+            img = img.get("src") or img.get("url")
+        if not (title and price and isinstance(img, str)) or title.lower() in seen:
+            continue
+        seen.add(title.lower())
+        old, cur2 = _price_of(_first(obj, _OLD_KEYS))
+        url = _first(obj, _URL_KEYS)
+        gid = obj.get("goods_id") or obj.get("productId") or obj.get("product_id") or obj.get("id")
+        if not isinstance(url, str) and gid and "shein." in base:  # URL produit Shein : <nom>-p-<id>.html
+            import unicodedata
+            ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+            url = f"/{re.sub(r'[^A-Za-z0-9]+', '-', ascii_title).strip('-')}-p-{gid}.html"
+        full_title = title
+        if len(title) > 70:  # titres « SEO » interminables : on garde le début, le reste va dans la description
+            cut = re.split(r"[,;(]|\s[-–]\s", title)[0].strip()
+            title = cut if 15 <= len(cut) <= 70 else _plain(title, 70)
+        out.append({
+            "title": title,
+            "summary": "",
+            "description": _plain(obj.get("description") or obj.get("goods_desc") or full_title, 1500),
+            "price": price,
+            "compare_at_price": old if old and old > price else None,
+            "currency": cur or cur2 or "EUR",
+            "images": [_img_hd(urljoin(base, img))],
+            "url": urljoin(base, url) if isinstance(url, str) else base,
+            "brand": _plain(obj.get("brand") if isinstance(obj.get("brand"), str) else "") or None,
+            "category": None,
+            "in_stock": None,
+        })
+    return out
 
 
 def _shopify_products(base: str, data: dict, currency: str | None) -> list[dict]:
@@ -360,6 +461,11 @@ async def enrich_bundle(bundle: CollectedBundle, client: httpx.AsyncClient) -> d
         products = products_from_json_ld(bundle.pages)
         if products and platform is None:
             platform = "generic_shop"
+    if not products and home_html:  # boutique sur-mesure (Shein…) : vignettes produit embarquées dans la page
+        products = products_from_embedded_state(home_html, base)
+        if products:
+            hints.append(f"{len(products)} produit(s) dans les données de la page")
+            platform = platform or "custom_shop"
 
     products = _rank_products(_dedup_products([p for p in products if p.get("title")]))[:MAX_PRODUCTS]
     for p in products:
