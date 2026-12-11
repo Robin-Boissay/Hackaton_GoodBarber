@@ -459,3 +459,82 @@ async def test_discover_domain_hack_fulllife_and_tavily_france(monkeypatch: pyte
     assert data["confident"] is True
     assert data["candidates"][0]["domain"] == "full.life"
     assert data["candidates"][0]["url"] == "https://full.life"
+
+    from src.collectors.orchestrator import _pick_primary_website
+    from src.models.input import InputQuery
+
+    picked = _pick_primary_website(
+        InputQuery(name="fulllife"),
+        [
+            CollectedSource(
+                url="https://www.fulllifecare.org/",
+                category="web_search",
+                title="Full Life Care — Seattle",
+                snippet="Home care services in Washington State.",
+                status="ok",
+            ),
+            CollectedSource(
+                url="https://www.fulllife.org/",
+                category="web_search",
+                title="Fulllife Foundation",
+                snippet="Nonprofit organization supporting communities in the US.",
+                status="ok",
+            ),
+            CollectedSource(
+                url="https://full.life/fr/collections/all",
+                category="web_search",
+                title="Fulllife — Boutique streetwear gaming & esport",
+                snippet="Vêtements écoresponsables et collections gaming officielles, livraison en France.",
+                status="ok",
+            ),
+        ],
+    )
+    assert picked == "https://full.life/"
+
+
+def test_discover_press_or_directory_when_explicitly_queried(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rechercher un média (Corse-Matin, Alta Frequenza…) ou un portail listé (Visit Corsica) doit le classer
+    comme site officiel, tout en continuant à le traiter comme presse/annuaire pour les autres recherches."""
+    from src.collectors.gemini_collector import _normalize_raw_data
+    from src.collectors.orchestrator import _pick_primary_website
+    from src.collectors.search import classify_discovered_url, is_valid_official_website
+    from src.models.input import InputQuery
+
+    assert classify_discovered_url("https://www.corsematin.com/", "corse matin") == "web_search"
+    assert classify_discovered_url("https://www.corsematin.com/", "Mairie de Corte") == "press"
+    assert is_valid_official_website("https://www.corsematin.com/", "corse matin") is True
+    assert is_valid_official_website("https://www.corsematin.com/", "Mairie de Corte") is False
+    assert is_valid_official_website("https://www.visit-corsica.com/", "Visit Corsica") is True
+    assert is_valid_official_website("https://www.visit-corsica.com/", "Mairie de Corte") is False
+    assert classify_discovered_url("https://www.facebook.com/chezpapacorte", "Chez Papa facebook") == "social"
+
+    parsed = _normalize_raw_data({"official_website": "https://www.corsematin.com/"}, [], "corse matin")
+    assert parsed.official_website == "https://www.corsematin.com/"
+
+    hits = [
+        CollectedSource(url="https://www.instagram.com/corsematin/", category="social", title="Corse-Matin Instagram", status="ok"),
+        CollectedSource(url="https://www.facebook.com/corsematin/", category="social", title="Corse-Matin Facebook", status="ok"),
+        CollectedSource(url="https://x.com/Corse_Matin", category="social", title="Corse-Matin X", status="ok"),
+        CollectedSource(url="https://fr.wikipedia.org/wiki/Corse-Matin", category="wikipedia", title="Corse-Matin — Wikipédia", status="ok"),
+        CollectedSource(url="https://www.pappers.fr/entreprise/corse-presse", category="directory", title="Corse Presse — Pappers", status="ok"),
+        CollectedSource(url="https://www.corsematin.com/", category="press", title="Corse-Matin : actualités en Corse", snippet="Toute l'actualité corse en direct.", status="ok"),
+    ]
+    monkeypatch.setattr(api_mod, "discover_web_sources", AsyncMock(return_value=hits))
+    monkeypatch.setattr(
+        api_mod,
+        "fetch_sirene_company",
+        AsyncMock(return_value=(None, CollectedSource(url="https://sirene.example", category="open_data_sirene", status="failed"))),
+    )
+    monkeypatch.setattr(
+        api_mod,
+        "prefill_from_url",
+        AsyncMock(return_value={"name": "Corse-Matin", "website": "https://www.corsematin.com", "domain": "corsematin.com", "filled_fields": ["Site officiel"]}),
+    )
+
+    resp = client.post("/api/discover", json={"query": "corse matin"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["confident"] is True
+    assert data["candidates"][0]["domain"] == "corsematin.com"
+    assert data["candidates"][0]["kind"] == "site_officiel"
+    assert _pick_primary_website(InputQuery(name="corse matin"), hits) == "https://www.corsematin.com/"

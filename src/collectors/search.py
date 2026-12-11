@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from urllib.parse import parse_qs, quote_plus, unquote, urlparse
 
 import httpx
@@ -126,6 +128,31 @@ SOCIAL_HINTS = (
 )
 
 
+def _compact_slug(text: str | None) -> str:
+    t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", t)
+
+
+def _query_targets_host(host: str, query: str, *, exact_only: bool = False) -> bool:
+    """True si la requête vise explicitement le domaine lui-même (ex. « corse matin » → corsematin.com,
+    « visit corsica » → visit-corsica.com) afin qu'un média ou annuaire recherché directement ne soit pas relégué."""
+    compact_q = _compact_slug(query)
+    if not compact_q:
+        return False
+    clean_host = host.lower().removeprefix("www.")
+    parts = [p for p in clean_host.split(".") if p]
+    if not parts:
+        return False
+    raw_stem = parts[-3] if len(parts) >= 3 and len(parts[-2]) <= 3 else parts[-2] if len(parts) >= 2 else parts[0]
+    stem = _compact_slug(raw_stem)
+    full_host = _compact_slug(clean_host)
+    if compact_q in (stem, full_host):
+        return True
+    if not exact_only and ((len(stem) >= 5 and stem in compact_q) or (len(full_host) >= 5 and full_host in compact_q)):
+        return True
+    return False
+
+
 def is_excluded_search_host(url: str, query: str = "") -> bool:
     """True pour les pages internes de moteurs/agrégateurs (ex. tavily.com/knowledge/company/...)
     sauf si l'utilisateur recherche explicitement ce domaine."""
@@ -134,31 +161,32 @@ def is_excluded_search_host(url: str, query: str = "") -> bool:
     for dom in EXCLUDED_SEARCH_DOMAINS:
         if host == dom or host.endswith(f".{dom}"):
             stem = dom.split(".")[0]
-            if stem not in q_low:
+            if stem not in q_low and not _query_targets_host(host, query, exact_only=True):
                 return True
     return False
 
 
-def classify_discovered_url(url: str) -> SourceCategory:
+def classify_discovered_url(url: str, query: str = "") -> SourceCategory:
     host = urlparse(url).netloc.lower()
     if "wikipedia.org" in host:
-        return "wikipedia"
+        return "web_search" if _query_targets_host(host, query, exact_only=True) else "wikipedia"
     if any(s in host for s in SOCIAL_HINTS):
-        return "social"
+        return "web_search" if _query_targets_host(host, query, exact_only=True) else "social"
     if any(p in host for p in PRESS_HINTS):
-        return "press"
+        return "web_search" if _query_targets_host(host, query) else "press"
     if any(d in host for d in DIRECTORY_HINTS):
-        return "directory"
+        return "web_search" if _query_targets_host(host, query) else "directory"
     return "web_search"
 
 
 def is_valid_official_website(url: str | None, query: str = "") -> bool:
-    """True si l'URL peut être le vrai site officiel de l'entité (ni Tavily, ni annuaire, ni réseau social)."""
+    """True si l'URL peut être le vrai site officiel de l'entité (ni Tavily, ni annuaire, ni réseau social,
+    sauf si l'utilisateur recherche explicitement ce média ou cette plateforme)."""
     if not url or not url.startswith(("http://", "https://")):
         return False
     if is_excluded_search_host(url, query):
         return False
-    return classify_discovered_url(url) == "web_search"
+    return classify_discovered_url(url, query) == "web_search"
 
 
 async def _search_tavily(query: str, api_key: str, client: httpx.AsyncClient, limit: int) -> list[CollectedSource]:
@@ -183,7 +211,7 @@ async def _search_tavily(query: str, api_key: str, client: httpx.AsyncClient, li
         out.append(
             CollectedSource(
                 url=u,
-                category=classify_discovered_url(u),
+                category=classify_discovered_url(u, query),
                 title=item.get("title"),
                 snippet=(item.get("content") or "")[:800],
                 label="tavily",
@@ -208,7 +236,7 @@ async def _search_serper(query: str, api_key: str, client: httpx.AsyncClient, li
         out.append(
             CollectedSource(
                 url=u,
-                category=classify_discovered_url(u),
+                category=classify_discovered_url(u, query),
                 title=item.get("title"),
                 snippet=(item.get("snippet") or "")[:250],
                 status="ok",
@@ -232,7 +260,7 @@ async def _search_brave(query: str, api_key: str, client: httpx.AsyncClient, lim
         out.append(
             CollectedSource(
                 url=u,
-                category=classify_discovered_url(u),
+                category=classify_discovered_url(u, query),
                 title=item.get("title"),
                 snippet=(item.get("description") or "")[:250],
                 status="ok",
@@ -267,7 +295,7 @@ async def _search_duckduckgo_html(query: str, client: httpx.AsyncClient, limit: 
         out.append(
             CollectedSource(
                 url=target,
-                category=classify_discovered_url(target),
+                category=classify_discovered_url(target, query),
                 title=a.get_text(" ", strip=True),
                 snippet=snip_el.get_text(" ", strip=True)[:250] if snip_el else None,
                 status="ok",
@@ -385,7 +413,7 @@ async def _verify_official_site(url: str, name: str, client: httpx.AsyncClient) 
                      if (m.get("property") or m.get("name") or "").lower() in ("og:site_name", "og:title", "application-name"))
     final = str(resp.url)
     host = urlparse(final).netloc.lower().removeprefix("www.")
-    if is_excluded_search_host(final, name) or classify_discovered_url(final) != "web_search":
+    if is_excluded_search_host(final, name) or classify_discovered_url(final, name) != "web_search":
         return None
     score = 0
     if brand in _slug(metas):

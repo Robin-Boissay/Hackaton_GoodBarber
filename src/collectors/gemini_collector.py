@@ -211,11 +211,11 @@ def _build_user_prompt(query: InputQuery) -> str:
     )
 
 
-def _normalize_raw_data(raw: dict[str, Any], grounding_urls: list[dict[str, str]]) -> GeminiCollectedData:
+def _normalize_raw_data(raw: dict[str, Any], grounding_urls: list[dict[str, str]], query_label: str = "") -> GeminiCollectedData:
     fallback_url = grounding_urls[0]["url"] if grounding_urls else None
 
     raw_site = _clean_url(raw.get("official_website"))
-    official_website = raw_site if is_valid_official_website(raw_site) else None
+    official_website = raw_site if is_valid_official_website(raw_site, query_label) else None
     entity_type_raw = _clean_str(raw.get("entity_type"))
     entity_type: Optional[EntityType] = (
         entity_type_raw if entity_type_raw in VALID_ENTITY_TYPES else None  # type: ignore[assignment]
@@ -347,7 +347,7 @@ async def fetch_with_gemini(query: InputQuery, settings: Settings) -> GeminiColl
         if resp is None:
             return GeminiCollectResult(error="gemini_no_response")
 
-        parsed = _normalize_raw_data(resp.data, resp.grounding_urls)
+        parsed = _normalize_raw_data(resp.data, resp.grounding_urls, query.name or query.display_label())
         items_count = (
             len(parsed.articles)
             + len(parsed.events)
@@ -519,7 +519,7 @@ async def extract_with_gemini_from_sources(
         )
         if resp is None:
             return GeminiCollectResult(error="gemini_no_response")
-        parsed = _normalize_raw_data(resp.data, grounding)
+        parsed = _normalize_raw_data(resp.data, grounding, query.name or query.display_label())
         return GeminiCollectResult(
             data=parsed,
             sources=[
