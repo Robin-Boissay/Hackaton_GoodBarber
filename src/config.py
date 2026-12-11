@@ -52,7 +52,7 @@ class Settings:
     brave_search_api_key: str = field(default_factory=lambda: _env_str("BRAVE_SEARCH_API_KEY", ""))
 
     http_timeout_seconds: float = field(default_factory=lambda: float(_env_str("HTTP_TIMEOUT_SECONDS", "8.0")))
-    max_pages_per_site: int = field(default_factory=lambda: int(_env_str("MAX_PAGES_PER_SITE", "6")))
+    max_pages_per_site: int = field(default_factory=lambda: int(_env_str("MAX_PAGES_PER_SITE", "10")))
     user_agent: str = field(
         default_factory=lambda: _env_str(
             "USER_AGENT",

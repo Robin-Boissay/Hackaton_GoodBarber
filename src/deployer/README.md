@@ -26,7 +26,7 @@ GEMINI_API_KEY=...
 GEMINI_MODEL=gemini-3.5-flash       # 3 essais si Gemini est surchargé (503)
 # GEMINI_FALLBACK_MODEL=…           # optionnel : modèle de secours après ces essais
 AI_LABEL=1                          # mention « rédigé avec l'aide de l'IA » sur les contenus générés
-HEADER_USE_LOGO=0                   # 1 = logo image dans le header (sinon titre typographique)
+HEADER_USE_LOGO=1                   # 1 (défaut) = logo dans le header s'il existe et reste lisible, sinon le nom ; 0 = toujours le nom
 GEMINI_PRICE_IN_PER_M=0.30          # tarifs pour l'estimation du coût
 GEMINI_PRICE_OUT_PER_M=2.50
 ```
@@ -86,6 +86,18 @@ Priorité : `design_overrides.sections.<clé>` > template > choix automatique.
 | Page des adresses (carte) | Visual |
 | À propos | Banner |
 
+| Template `ecommerce` (vitrine) | Gabarit |
+| --- | --- |
+| Menu | Boutique, Promos/Actus, Magasins, Vidéos, Photos, À propos |
+| Accueil : promos / produits / carte (dans cet ordre) | Slideshow / Visual Cards Small / MapView |
+| Liste des produits / fiche produit | Grid Visual / ToolBar Down (photos, prix barré, « Acheter en ligne ») |
+| Liste des promos-actus | Visual Card |
+| Magasins | Split Enriched |
+| À propos | Banner |
+
+La vitrine renvoie vers le site marchand pour l'achat : panier et paiement intégrés demandent une app GoodBarber
+**eCommerce** (outils `catalog_*` du MCP, absents d'une app classique).
+
 Pour ajouter un template : copier le bloc `contenu` dans `app_templates.json` sous un autre nom, avec les valeurs
 données par `python ai_app_builder.py --list-styles`.
 
@@ -138,6 +150,14 @@ Le contrôle de contraste final s'applique aussi : un header jaune reçoit un te
 - **Boutons pleins** : fond = accent, texte = couleur lisible sur l'accent (jamais la même couleur).
 - **Images** : rubrique sans aucune image → miniatures masquées, gabarits sans grande zone visuelle ;
   rubrique en partie illustrée → gabarits « classiques » où la miniature disparaît proprement.
+- **Taille réelle des images** (`image_qa.py`, avant publication) : chaque visuel est mesuré (Pillow,
+  téléchargement partiel). Variante HD demandée aux CDN (Shopify `width=1200`, vignettes WordPress, Wix) ;
+  image de moins de 480 px de large écartée (floue une fois agrandie) ; format de vignette calé sur la
+  forme dominante (produits carrés/portrait → `Square`, photos larges → `4:3`) ; gabarit plein écran
+  (Slideshow, Immersive…) remplacé par des cartes si les images sont trop petites ou pas assez larges.
+- **Texte sur image** (Slideshow, Immersive…) : dégradé sombre depuis le bas + textes en blanc ;
+  l'audit de contraste compare alors le texte au dégradé, pas au fond de l'app.
+- **Fiches produits** : ni date de publication ni avatar d'auteur ; icône d'onglet jamais un logo de marque.
 - **Pages spéciales** (« À propos ») stylées comme les autres : fond clair, titre couleur de marque.
 - **État illisible** : arrêt immédiat plutôt que création de doublons.
 

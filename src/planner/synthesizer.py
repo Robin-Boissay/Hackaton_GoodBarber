@@ -365,7 +365,7 @@ def _build_sections(
 
     # 3. Actualités (RSS + articles de presse + pages internes d'actu)
     news_items: list[ContentItem] = []
-    for rss in bundle.rss_items[:6]:
+    for rss in bundle.rss_items[:12]:
         news_items.append(
             ContentItem(
                 title=rss.title,

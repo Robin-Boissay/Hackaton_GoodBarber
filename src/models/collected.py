@@ -128,4 +128,7 @@ class CollectedBundle(BaseModel):
     fonts: list[str] = Field(default_factory=list)
     images: list[str] = Field(default_factory=list)
     image_titles: dict[str, str] = Field(default_factory=dict)  # visuel → titre (légende, texte alternatif)
+    products: list[dict[str, Any]] = Field(default_factory=list)  # catalogue e-commerce (src/collectors/shop.py)
+    shop_platform: Optional[str] = None  # shopify, woocommerce, prestashop… (None = pas une boutique)
+    shop_hints: list[str] = Field(default_factory=list)  # indices e-commerce relevés sur le site
     gemini_profile: Optional[dict[str, Any]] = None  # synthèse & métadonnées issues du collecteur Gemini

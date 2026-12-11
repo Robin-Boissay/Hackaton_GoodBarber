@@ -28,16 +28,18 @@ from dotenv import load_dotenv
 from mcp import Client, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from design_director import DesignPlan, apply_overrides, build_tokens, contrast, make_plan, readable_on
-from payload_contract import check_payload, effective_payload, normalize_payload, social_network, video_embed
+from design_director import DesignPlan, apply_overrides, build_tokens, choose_app_template, contrast, make_plan, readable_on
+from payload_contract import (check_payload, effective_payload, normalize_payload, product_as_article,
+                              social_network, video_embed)
 from gb_mcp import GBMCP
+from image_qa import FULL_WIDTH_TEMPLATES, THUMB_FORMAT, as_png_data_uri, best_cover, direct_image_url, logo_ink, review_images
 
 load_dotenv()
 
 HERE = Path(__file__).resolve().parent
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "https://mcp.goodbarber.dev/v2/mcp").strip()
 AI_LABEL = os.getenv("AI_LABEL", "1") != "0"
-HEADER_USE_LOGO = os.getenv("HEADER_USE_LOGO", "0") == "1"
+HEADER_USE_LOGO = os.getenv("HEADER_USE_LOGO", "1") == "1"  # logo dans le header quand il existe et reste lisible
 AI_NOTE = "<p><em>Contenu rédigé avec l'aide de l'IA à partir d'informations publiques.</em></p>"
 
 # clé du payload -> (type de page GoodBarber, type de contenu MCP)
@@ -47,6 +49,7 @@ SECTION_TYPES = {
     "places": ("map", "map"),
     "photos": ("photo_galleries", "photo"),
     "videos": ("videos", "video"),
+    "products": ("articles", "article"),  # vitrine e-commerce : une rubrique d'articles « produits »
 }
 MANAGED_PAGE_TYPES = {"articles", "events", "map", "photo_galleries", "videos", "about_page"}
 
@@ -63,6 +66,9 @@ TEXT_LIST_TEMPLATES = ["Enriched Classic", "Enriched", "Split Enriched", "Conden
 MAP_LIST_TEMPLATES = ["Split Enriched"]
 TEXT_ITEM_TEMPLATES = ["ToolBar Down Classic", "ToolBar Up Classic", "Classic"]
 TEXT_HOME_TEMPLATES = ["Enriched", "Condensed", "Une Condensed"]
+# Gabarits où titre et textes sont posés SUR l'image (sous un dégradé) : texte clair obligatoire
+BRAND_ICONS = re.compile(r"\b(amazon|ebay|paypal|apple|google|facebook|instagram|twitter|android|windows|etsy|shopify)\b", re.I)
+OVERLAY_TEMPLATES = {"Slideshow", "Immersive", "Immersive Story", "Immersive Card Banner", "Full Banner"}
 HOME_TEMPLATES = {
     "visual": ["Visual Cards", "Immersive Card Banner", "Une Story", "Enriched"],
     "editorial": ["Une Story", "Enriched", "Visual Cards"],
@@ -74,6 +80,7 @@ class AppBuilder:
     def __init__(self, gb: GBMCP, plan: DesignPlan, payload: dict[str, Any], layout: dict[str, Any] | None = None):
         self.gb = gb
         self.layout = layout or {}                 # surcharges de mise en page venant du JSON
+        self.overlay: set[str] = set()             # cibles dont le texte est posé sur l'image (audit : fond = dégradé)
         self.styled: dict[str, dict[str, Any]] = {}  # cibles dont on a réglé les couleurs (pour l'audit)
         self.contrast_fixes: list[dict[str, Any]] = []
         self.plan = plan
@@ -86,6 +93,13 @@ class AppBuilder:
         self.published: list[dict[str, Any]] = []  # journal des contenus publiés
         self.human: list[str] = []                 # interventions humaines à signaler
         self.steps: list[dict[str, Any]] = []
+        self.header_logo: str | None = None          # logo effectivement placé dans le header
+        self.about_template: str | None = None       # gabarit retenu pour la page « À propos »
+        self.image_qa: dict[str, Any] = payload.get("_image_qa") or {}  # tailles / formes mesurées (image_qa.py)
+        for r in (self.image_qa.get("removed") or [])[:10]:
+            size = "x".join(map(str, r["size"])) if r.get("size") else "?"
+            self.human.append(f"Image écartée (trop petite, {size} px) : « {r.get('title') or ''} » [{r.get('section')}] — "
+                              "fournir un visuel d'au moins 480 px de large si elle est importante.")
 
     # ================================================================== utilitaires
     def _step(self, name: str, t0: float, **info: Any) -> None:
@@ -173,6 +187,9 @@ class AppBuilder:
     async def _icon(self, target: dict[str, Any], keyword: str) -> Any:
         r = await self.gb.call("myapp_get_app", {"target": target, "include": ["icons"], "query": keyword}, quiet=True)
         icons = r.data.get("icons", []) if r.ok and isinstance(r.data, dict) else []
+        icons = [i for i in icons if not BRAND_ICONS.search(str(i.get("name") or ""))]  # jamais un logo de marque
+        kw = keyword.lower()
+        icons.sort(key=lambda i: (str(i.get("name") or "").lower() != kw, kw not in str(i.get("name") or "").lower()))
         return {"icon_id": icons[0]["icon_id"]} if icons else None
 
     def image_mode(self, key: str) -> str:
@@ -180,7 +197,7 @@ class AppBuilder:
         items = (self.payload.get("contents") or {}).get(key) or []
         if key in ("photos", "videos") or not items:  # vidéos : vignette fournie par YouTube / Vimeo
             return "visual"
-        with_img = sum(1 for it in items if it.get("image") or it.get("thumbnail") or any(
+        with_img = sum(1 for it in items if it.get("image") or it.get("images") or it.get("thumbnail") or any(
             b.get("kind") == "photo" and b.get("image") for b in it.get("blocks", []) or []))
         return "visual" if with_img == len(items) else ("mixed" if with_img else "text")
 
@@ -203,9 +220,98 @@ class AppBuilder:
             return 16 if item.endswith(("left", "right")) else 8
         return None
 
+    async def _overlay_text(self, target: dict[str, Any]) -> int:
+        """Gabarit à texte sur image : dégradé sombre depuis le bas + titres/textes/icônes en blanc."""
+        lay = await self.gb.options(target, "layout", fresh=True)
+        if not lay or lay[0].get("current") not in OVERLAY_TEMPLATES:
+            return 0
+        self.overlay.add(json.dumps(target, sort_keys=True))
+        def light(o: dict[str, Any]) -> Any:
+            item, role = o.get("item") or "", o.get("role")
+            if item == "image_effect.opacity":
+                return None  # régler cette couleur rebascule l'effet en « Opacity » (photo entière assombrie)
+            if item.startswith("image_effect"):
+                return {"color": "#000000", "opacity": 0.6}.get(o.get("detail"))
+            if o.get("detail") != "color" or item.startswith(("header", "view_all", "widget")):
+                return None  # le titre du bloc et « Voir tout » restent sur le fond de l'accueil
+            if role in ("titles", "texts", "icons") or item in ("title", "author", "info_above", "info_below", "info_extra"):
+                return "#FFFFFF"
+            return None
+        n = await self._apply(target, "colors", light)
+        # effet en dernier : dégradé depuis le bas (le haut de la photo reste net, le texte reste lisible)
+        return n + await self._apply(target, "style", lambda o: {"image_effect.type": "Gradient",
+                                                                 "image_effect.gradient_direction": "From bottom"}.get(o.get("item")))
+
+    async def _header_logo(self, header: dict[str, Any]) -> int:
+        """Logo à la place du nom dans le header, s'il existe et reste lisible sur la couleur du header."""
+        logo = direct_image_url((self.payload.get("visual_identity") or {}).get("logo_url"))
+        bg = self.t["header_bg"]
+        reason = None
+        if not HEADER_USE_LOGO:
+            reason = "désactivé (HEADER_USE_LOGO=0)"
+        elif not (isinstance(logo, str) and logo.startswith("https://")):
+            reason = "aucun logo collecté (URL https)"
+        else:
+            info = logo_ink(logo)
+            if info is None:
+                reason = "logo illisible ou inaccessible"
+            elif contrast(info["ink"], info.get("background") or bg) < 2.0:
+                reason = f"logo ({info['ink']}) peu visible sur le header ({bg})"
+            elif not info["transparent"] and contrast(info["background"], bg) > 1.25:
+                reason = f"logo sur fond opaque {info['background']} différent du header {bg} (effet « vignette »)"
+        if reason is None:
+            n = await self.gb.change(header, [{"intent": "logo", "value": logo}])
+            if not n:  # format refusé (WebP…) : conversion en PNG
+                png = as_png_data_uri(logo)
+                if png:
+                    n = await self.gb.change(header, [{"intent": "logo", "value": png}])
+            if n:
+                n += await self.gb.change(header, [{"intent": "visibility", "item": "title.strategy", "value": "Logo"}])
+                self.header_logo = logo
+                print("  ✓ logo affiché dans le header")
+                return n
+            reason = "logo refusé par GoodBarber"
+        # pas de logo : nom de l'app (on retire un éventuel logo d'une génération précédente)
+        cur = await self.gb.options(header, "logo", fresh=True)
+        if cur and cur[0].get("current"):
+            await self.gb.change(header, [{"intent": "logo", "value": None}])
+        print(f"  · header : nom de l'app ({reason})")
+        if "aucun logo" not in reason and "désactivé" not in reason:
+            self.human.append(f"Header : nom affiché à la place du logo — {reason}.")
+        return 0
+
+    @staticmethod
+    def _product_card(o: dict[str, Any]) -> bool | None:
+        """Fiche produit : ni date de publication ni avatar d'auteur (sans objet pour un produit)."""
+        return False if (o.get("item") or "") in ("info_above", "author") else None
+
     @staticmethod
     def _hide_thumbnail(o: dict[str, Any]) -> bool | None:
         return False if (o.get("item") or "").endswith("thumbnail") else None
+
+    def _img_stats(self, key: str) -> dict[str, Any]:
+        return (self.image_qa.get("sections") or {}).get(key) or {}
+
+    def _fit_template(self, key: str, tpl: str | None, fallback: str, label: str) -> str | None:
+        """Gabarit plein écran + images trop petites ou pas assez larges -> gabarit à cartes (pas d'image zoomée)."""
+        st = self._img_stats(key)
+        if tpl in FULL_WIDTH_TEMPLATES and st and not st.get("full_width_ok"):
+            self.human.append(f"{label} : gabarit « {tpl} » remplacé par « {fallback} » — images trop petites ou peu "
+                              f"panoramiques (largeur médiane {st.get('median_width')} px, forme dominante "
+                              f"{st.get('dominant')}) : elles auraient été agrandies et recadrées.")
+            print(f"    · {label} : « {tpl} » -> « {fallback} » (images {st.get('median_width')} px, {st.get('dominant')})")
+            return fallback
+        return tpl
+
+    def _thumb_format(self, key: str) -> Callable[[dict[str, Any]], Any]:
+        """Format de vignette calé sur la forme réelle des images (produits carrés -> Square, photos larges -> 4:3)."""
+        fmt = THUMB_FORMAT.get(self._img_stats(key).get("dominant") or "")
+        def resolver(o: dict[str, Any]) -> Any:
+            if not fmt or not (o.get("item") or "").endswith("thumbnail.format"):
+                return None
+            allowed = (o.get("allowed") or {}).get("values") or []
+            return fmt if not allowed or fmt in allowed else None
+        return resolver
 
     async def _set_layout(self, target: dict[str, Any], prefs: list[str], forced: str | None = None, label: str = "") -> int:
         """Choisit le gabarit : ``forced`` (imposé par le JSON) s'il existe, sinon la 1re préférence autorisée."""
@@ -286,9 +392,7 @@ class AppBuilder:
         n += await self.gb.change(header, [{"intent": "texts", "item": "title", "value": p.app_name[:30]}])
         n += await self._apply(header, "fonts", lambda o: (self.header_font if o.get("item") == "title" else self.body_font)
                                if o.get("detail") == "family" and o.get("item") in ("title", "description") else None)
-        logo = (self.payload.get("visual_identity") or {}).get("logo_url")
-        if HEADER_USE_LOGO and isinstance(logo, str) and logo.startswith("https://"):
-            n += await self.gb.change(header, [{"intent": "logo", "value": logo}])
+        n += await self._header_logo(header)
 
         n += await self._apply({"scope": "app", "part": "buttons"}, "style",
                                lambda o: p.button_shape if o.get("item") == "buttons.shape" else None)
@@ -476,6 +580,8 @@ class AppBuilder:
                 self.human.append(f"Rubrique « {sec.title} » : catégorie introuvable, contenus non publiés.")
                 continue
             for it in items:
+                if sec.key == "products":
+                    it = product_as_article(it)
                 title = (it.get("title") or "").strip()
                 if not title:
                     continue
@@ -512,6 +618,9 @@ class AppBuilder:
                 await self._publish(args, it, sec.title)
 
         await self._about_page()
+        if contents.get("products"):
+            self.human.append("Vitrine e-commerce : les produits renvoient vers le site du marchand (« Acheter en ligne »). "
+                              "Panier et paiement intégrés à l'app : il faut une app GoodBarber eCommerce.")
         ok = sum(1 for p in self.published if p["ok"])
         print(f"  ✓ {ok}/{len(self.published)} contenus publiés")
         self._step("contents", t0, removed=removed, published=ok, failed=len(self.published) - ok)
@@ -547,10 +656,22 @@ class AppBuilder:
                     await self.gb.call("content_remove", {"type": "page", "target": "block", "content_id": int(pid), "block_id": int(bid)}, quiet=True)
         blocks: list[dict[str, Any]] = []
         logo = (self.payload.get("visual_identity") or {}).get("logo_url")
-        if isinstance(logo, str) and (logo.startswith("https://") or logo.startswith("data:")):
-            blocks.append({"kind": "photo", "image": logo, "alt_text": f"Logo {self.plan.app_name}"})
+        # Gabarit à bannière : la 1re photo de la page devient la bannière -> une vraie photo large et nette,
+        # jamais le logo (petit, il serait agrandi et recadré). Sans photo adaptée : gabarit Classic.
+        tpl = ((self.layout.get("templates") or {}).get("about") or {}).get("page_template")
+        cover = best_cover(self.payload) if tpl in ("Banner", "Full Banner") else None
+        if tpl in ("Banner", "Full Banner") and not cover:
+            self.human.append(f"Page « {self.plan.about_title} » : gabarit « {tpl} » remplacé par « Classic » — "
+                              "aucune photo assez large et nette pour la bannière (le logo aurait été agrandi).")
+            print(f"    · « {self.plan.about_title} » : pas de photo de bannière adaptée -> gabarit Classic")
+            tpl = "Classic"
+        self.about_template = tpl
+        if cover:
+            blocks.append({"kind": "photo", "image": cover, "alt_text": self.plan.app_name})
         if self.plan.tagline:
             blocks.append({"kind": "quote", "text": self.plan.tagline})
+        if not self.header_logo and isinstance(logo, str) and logo.startswith(("https://", "data:")) and tpl not in ("Banner", "Full Banner"):
+            blocks.append({"kind": "photo", "image": logo, "alt_text": f"Logo {self.plan.app_name}"})
         blocks.append({"kind": "text", "text": self.plan.about_html + (AI_NOTE if AI_LABEL else "")})
         if self.plan.practical_info_html.strip():
             blocks.append({"kind": "text", "text": "<h3>Infos pratiques</h3>" + self.plan.practical_info_html})
@@ -558,8 +679,9 @@ class AppBuilder:
         if social:
             blocks.append({"kind": "text", "text": social})
         r = await self.gb.call("content_add", {"type": "page", "content_id": int(pid), "blocks": blocks})
-        if not r.ok and blocks and blocks[0]["kind"] == "photo":  # logo refusé (URL expirée…) : on réessaie sans
-            r = await self.gb.call("content_add", {"type": "page", "content_id": int(pid), "blocks": blocks[1:]})
+        if not r.ok and any(b["kind"] == "photo" for b in blocks):  # image refusée (URL expirée…) : on réessaie sans
+            r = await self.gb.call("content_add", {"type": "page", "content_id": int(pid),
+                                                   "blocks": [b for b in blocks if b["kind"] != "photo"]})
         self.published.append({"section": self.plan.about_title, "type": "page", "title": self.plan.about_title,
                                "provenance": "ai_generated (à partir des données collectées)", "source": "gemini",
                                "ok": r.ok, "error": None if r.ok else r.message})
@@ -581,11 +703,17 @@ class AppBuilder:
                 prefs = MAP_LIST_TEMPLATES
             else:
                 prefs = LIST_TEMPLATES[sec.list_style] if mode == "visual" else TEXT_LIST_TEMPLATES
-            n += await self._set_layout(lst, prefs, forced.get("list_template"), f"la liste « {sec.title} »")
+            list_tpl = self._fit_template(sec.key, forced.get("list_template"), "Visual Card" if sec.key != "products" else "Grid Visual",
+                                          f"Liste « {sec.title} »")
+            n += await self._set_layout(lst, prefs, list_tpl, f"la liste « {sec.title} »")
+            if mode != "text" and sec.key not in ("places", "videos"):
+                n += await self._apply(lst, "style", self._thumb_format(sec.key))
             if sec.key == "places":  # ouvrir sur la carte (pas sur la liste)
                 n += await self._apply(lst, "style", lambda o: False if o.get("item") == "level_2.list.first" else None)
             if mode == "text":  # aucune image : on masque l'emplacement de miniature (sinon carré gris vide)
                 n += await self._apply(lst, "visibility", self._hide_thumbnail)
+            if sec.key == "products":
+                n += await self._apply(lst, "visibility", self._product_card)
             if forced.get("item_template") and sec.key != "photos":
                 n += await self._set_layout({"scope": "page", "page": pid, "part": "item_page"}, [],
                                             forced["item_template"], f"la page détail « {sec.title} »")
@@ -595,6 +723,8 @@ class AppBuilder:
             for part in (("list",) if sec.key == "photos" else ("list", "item_page")):
                 tgt = {"scope": "page", "page": pid, "part": part}
                 n += await self._apply(tgt, "colors", self._color_surface)
+                if part == "list":
+                    n += await self._overlay_text(tgt)
                 n += await self._apply(tgt, "fonts", self._fonts)
                 if self.modern:
                     n += await self._apply(tgt, "style", self._modern_style)
@@ -611,7 +741,7 @@ class AppBuilder:
                         "caption": t["text_muted"], "link": t["accent_text"]}.get(item)
             n += await self._apply(ab, "colors", about_colors)
             n += await self._apply(ab, "fonts", self._fonts)
-            page_tpl = ((self.layout.get("templates") or {}).get("about") or {}).get("page_template")
+            page_tpl = self.about_template or ((self.layout.get("templates") or {}).get("about") or {}).get("page_template")
             if page_tpl:  # gabarit d'abord : les réglages ci-dessous s'appliquent au gabarit courant
                 n += await self._set_layout(ab, [], page_tpl, "la page « À propos »")
                 n += await self._apply(ab, "colors", about_colors)
@@ -705,16 +835,22 @@ class AppBuilder:
             prefs = HOME_TEMPLATES[sec.list_style] if mode == "visual" else TEXT_HOME_TEMPLATES
             if sec.key == "places":
                 prefs = ["MapView", *prefs]  # une vraie carte plutôt qu'une liste de lieux
-            await self._set_layout(blk, prefs, ((self.layout.get("templates") or {}).get(sec.key) or {}).get("home_template"),
-                                   f"le bloc d'accueil « {sec.home_title} »")
+            home_forced = self._fit_template(sec.key, ((self.layout.get("templates") or {}).get(sec.key) or {}).get("home_template"),
+                                             "Visual Cards", f"Accueil « {sec.home_title} »")
+            await self._set_layout(blk, prefs, home_forced, f"le bloc d'accueil « {sec.home_title} »")
+            if mode != "text" and sec.key not in ("places", "videos"):
+                await self._apply(blk, "style", self._thumb_format(sec.key))
             if mode == "text":
                 await self._apply(blk, "visibility", self._hide_thumbnail)
+            if sec.key == "products":
+                await self._apply(blk, "visibility", self._product_card)
             await self.gb.change(blk, [{"intent": "texts", "item": "header.title", "value": sec.home_title}])
-            home_tpl = ((self.layout.get("templates") or {}).get(sec.key) or {}).get("home_template")
+            home_tpl = home_forced
             count = "6" if sec.key == "photos" else ("5" if home_tpl == "Slideshow" else "3")
             await self._apply(blk, "page_settings", lambda o: count if o.get("detail") == "items.count" else
                               ("Writing date" if o.get("detail") == "items.sort" and sec.key == "articles" else None))
             await self._apply(blk, "colors", self._color_surface)
+            await self._overlay_text(blk)
             await self._apply(blk, "fonts", self._fonts)
             if self.modern:
                 await self._apply(blk, "style", self._modern_style)
@@ -739,7 +875,10 @@ class AppBuilder:
             cur = {o.get("item"): o.get("current") for o in opts if o.get("detail") == "color" and o.get("item")}
             def solid(v: Any) -> str | None:
                 return v.upper() if isinstance(v, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", v) else None
+            is_overlay = json.dumps(target, sort_keys=True) in self.overlay
             def background_for(item: str) -> str:
+                if is_overlay and not item.startswith(("header", "view_all", "widget")):
+                    return solid(cur.get("image_effect.gradient")) or "#000000"  # texte posé sur l'image assombrie
                 base = item.rsplit(".", 1)[0] if "." in item else ""
                 for cand in ([f"{base}.background"] if base else []) + [
                         (item.split(".")[0] + "." + b) if item.startswith("level_2.") else b for b in self._BG_FALLBACKS]:
@@ -895,7 +1034,9 @@ async def list_styles() -> None:
         print("header_layout  :", ", ".join(values(await gb.options({"scope": "app", "part": "header"}, "layout"))))
         print("button_shape   : Square, Rounded, Round   ·   menu_style : light, brand")
         state = await gb.app_state()
-        key_of = {v[0]: k for k, v in SECTION_TYPES.items()}
+        key_of: dict[str, str] = {}
+        for k, v in SECTION_TYPES.items():
+            key_of.setdefault(v[0], k)  # « articles » : rubrique d'actus (les produits utilisent le même type de page)
         done = set()
         for pg in state.get("pages", []):
             key = key_of.get(pg.get("type"))
@@ -953,6 +1094,18 @@ async def main(payload_path: str, plan_only: bool, reuse_plan: bool, brief: str 
     print("🎨 Charte fournie par la collecte : " + (json.dumps(style, ensure_ascii=False) if style
           else "aucune -> identité proposée par Gemini"))
 
+    tpl_name, tpl_why = choose_app_template(payload)
+    print(f"🧩 Template d'app : « {tpl_name} » ({tpl_why})")
+    if not plan_only:
+        print("🖼️ Contrôle des images (taille réelle, variantes HD)…")
+        qa = review_images(payload)
+        payload["_image_qa"] = qa
+        if not qa.get("enabled"):
+            print("  · Pillow absent : contrôle des images ignoré (pip install pillow)")
+        for key, st in qa.get("sections", {}).items():
+            print(f"  ✓ {key} : {st['measured']} image(s), largeur médiane {st['median_width']} px, forme {st['dominant']}")
+        if qa.get("removed"):
+            print(f"  ⚠ {len(qa['removed'])} image(s) trop petite(s) écartée(s) (floues une fois agrandies)")
     plan_file = HERE / "app_plan.json"
     if payload.get("design_brief"):
         print(f"📝 Brief de style : « {str(payload['design_brief'])[:160]} »"

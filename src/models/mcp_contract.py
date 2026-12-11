@@ -78,6 +78,7 @@ class Identity(Strict):
     website: str | None = None
     contact: Contact = Field(default_factory=Contact)
     about_blocks: list[AboutBlock] = Field(min_length=1)
+    social_links: list[dict[str, str]] = Field(default_factory=list)  # optionnel : [{"name", "url"}], omis si vide
 
 
 class VisualHeader(Strict):
@@ -265,11 +266,35 @@ class Photo(Strict):
         return _image_ref(v)
 
 
+class Product(Strict):
+    """Produit d'une boutique en ligne (optionnel : présent seulement pour les sites e-commerce)."""
+
+    title: str = Field(min_length=1, max_length=250)
+    summary: str = ""
+    description: str = ""
+    price: float | None = None
+    compare_at_price: float | None = None
+    currency: str | None = None
+    images: list[str] = Field(default_factory=list)
+    url: str | None = None
+    brand: str | None = None
+    category: str | None = None
+    in_stock: bool | None = None
+    provenance: Provenance
+    source_url: str = Field(min_length=1)
+
+    @field_validator("images")
+    @classmethod
+    def _imgs(cls, v: list[str]) -> list[str]:
+        return [_image_ref(i) for i in v]
+
+
 class Contents(Strict):
     articles: list[Article]
     events: list[Event]
     places: list[Place]
     photos: list[Photo]
+    products: list[Product] = Field(default_factory=list)  # optionnel : omis du JSON quand vide
 
 
 class SourceConsulted(Strict):

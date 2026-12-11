@@ -14,7 +14,7 @@ from typing import Any
 
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 PROVENANCES = {"collected", "ai_generated", "user_input"}
-SECTIONS = ("articles", "events", "places", "photos", "videos")
+SECTIONS = ("articles", "events", "places", "photos", "videos", "products")
 
 
 # ----------------------------------------------------------------------------- charte collectée -> design
@@ -108,7 +108,7 @@ def check_payload(p: dict[str, Any]) -> tuple[list[str], list[str]]:
 
     contents = p.get("contents") or {}
     if not any(contents.get(k) for k in SECTIONS):
-        errors.append("contents est vide : au moins une rubrique (articles, events, places, photos, videos) doit avoir du contenu.")
+        errors.append("contents est vide : au moins une rubrique (articles, events, places, photos, videos, products) doit avoir du contenu.")
     for k in contents:
         if k not in SECTIONS:
             warns.append(f"contents.{k} : rubrique inconnue, ignorée (attendu : {', '.join(SECTIONS)}).")
@@ -127,6 +127,20 @@ def check_payload(p: dict[str, Any]) -> tuple[list[str], list[str]]:
             warns.append(f"contents.places[{i}] : latitude/longitude manquantes -> lieu non publié.")
         if not it.get("address"):
             errors.append(f"contents.places[{i}] : address obligatoire.")
+    for i, it in enumerate(contents.get("products") or []):
+        path = f"contents.products[{i}]"
+        if not (it.get("title") or "").strip():
+            errors.append(f"{path} : title obligatoire.")
+        for f in ("price", "compare_at_price"):
+            if it.get(f) is not None and _price(it[f]) is None:
+                errors.append(f"{path}.{f} = {it[f]!r} : nombre attendu (ex. 29.9 ou \"29,90\").")
+        if it.get("price") is None:
+            warns.append(f"{path} : price absent -> produit affiché sans prix.")
+        if not any(str(u).startswith(("https://", "data:image/")) for u in (it.get("images") or [])):
+            warns.append(f"{path} : aucune image https:// -> fiche produit sans photo.")
+        if not str(it.get("url") or "").startswith("http"):
+            warns.append(f"{path} : url absente -> pas de bouton « Acheter en ligne ».")
+        _provenance(it, path, warns)
     for i, it in enumerate(contents.get("videos") or []):
         if not (it.get("title") or "").strip():
             errors.append(f"contents.videos[{i}] : title obligatoire.")
@@ -160,6 +174,61 @@ def _provenance(it: dict[str, Any], path: str, warns: list[str]) -> None:
     if it.get("provenance") not in PROVENANCES:
         warns.append(f"{path}.provenance = {it.get('provenance')!r} : attendu collected, ai_generated ou user_input "
                      "(sert à distinguer collecté / généré).")
+
+
+def _price(v: Any) -> float | None:
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v)
+    if isinstance(v, str):
+        s = re.sub(r"[^\d,.\-]", "", v).replace(",", ".")
+        if s.count(".") > 1:  # 1.299.90 -> 1299.90
+            head, _, tail = s.rpartition(".")
+            s = head.replace(".", "") + "." + tail
+        try:
+            return float(s)
+        except ValueError:
+            return None
+    return None
+
+
+def format_price(v: Any, currency: str | None = "EUR") -> str | None:
+    """29.9 -> « 29,90 € » (format français)."""
+    n = _price(v)
+    if n is None:
+        return None
+    sym = {"EUR": "€", "USD": "$", "GBP": "£", "CHF": "CHF"}.get((currency or "EUR").upper(), currency or "€")
+    txt = f"{n:,.2f}".replace(",", " ").replace(".", ",")
+    return f"{txt} {sym}" if sym != "$" else f"{sym}{txt}"
+
+
+def product_as_article(it: dict[str, Any]) -> dict[str, Any]:
+    """Produit (vitrine e-commerce) -> élément de rubrique : photos, prix (barré si promo), description,
+    bouton « Acheter en ligne ». Rien n'est inventé : un champ absent n'est pas affiché."""
+    from html import escape
+    cur = it.get("currency") or "EUR"
+    price, old = format_price(it.get("price"), cur), format_price(it.get("compare_at_price"), cur)
+    if old and price and (_price(it.get("compare_at_price")) or 0) <= (_price(it.get("price")) or 0):
+        old = None  # un « ancien prix » inférieur au prix n'est pas une promo
+    imgs = [u for u in (it.get("images") or []) if str(u).startswith(("https://", "data:image/"))][:6]
+    blocks: list[dict[str, Any]] = [{"kind": "photo", "image": u, "alt_text": (it.get("title") or "")[:120],
+                                     "is_thumbnail": i == 0} for i, u in enumerate(imgs)]
+    head = ""
+    if price:
+        head += f"<p><strong>{escape(price)}</strong>" + (f" &nbsp;<s>{escape(old)}</s>" if old else "") + "</p>"
+    facts = [x for x in (it.get("brand"), it.get("category"),
+                         {True: "En stock", False: "Rupture de stock"}.get(it.get("in_stock"))) if x]
+    if facts:
+        head += "<p>" + " · ".join(escape(str(x)) for x in facts) + "</p>"
+    desc = it.get("description_html") or "".join(f"<p>{escape(x.strip())}</p>"
+                                                  for x in str(it.get("description") or "").split("\n") if x.strip())
+    url = str(it.get("url") or "")
+    cta = f'<p><a href="{escape(url)}"><strong>Acheter en ligne</strong></a></p>' if url.startswith("http") else ""
+    if head or desc or cta:
+        blocks.append({"kind": "text", "text": head + desc + cta})
+    summary = " · ".join(x for x in ((price + (f" au lieu de {old}" if old else "")) if price else None,
+                                     it.get("summary")) if x)
+    return {"title": it.get("title"), "summary": summary or None, "blocks": blocks,
+            "provenance": it.get("provenance"), "source_url": it.get("source_url") or url or None}
 
 
 def video_embed(it: dict[str, Any]) -> str | None:
@@ -202,6 +271,7 @@ _EVENT_TYPES = {"events", "event", "agenda", "calendar"}
 _PLACE_TYPES = {"contact", "map", "maps", "places", "place", "locations", "lieux"}
 _PHOTO_TYPES = {"photos", "photo", "gallery", "galerie", "photo_galleries", "images"}
 _VIDEO_TYPES = {"videos", "video", "youtube", "vimeo"}
+_PRODUCT_TYPES = {"products", "product", "shop", "boutique", "catalog", "catalogue", "store", "ecommerce"}
 
 
 def is_sections_format(p: dict[str, Any]) -> bool:
@@ -341,6 +411,20 @@ def normalize_payload(p: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
                 if url:
                     name = social_network(url) or (it.get("title") or "Lien")
                     socials.setdefault(name, {"name": name, "url": url})
+        elif st in _PRODUCT_TYPES:
+            for it in items:
+                if not it.get("title"):
+                    continue
+                imgs = [img(it)] if img(it) else []
+                imgs += [u for u in (it.get("images") or []) if str(u).startswith(("https://", "data:image/"))]
+                pr = {"title": it["title"].strip()[:250], "summary": it.get("summary"),
+                      "description": it.get("body") or it.get("description"),
+                      "price": it.get("price"), "compare_at_price": it.get("compare_at_price") or it.get("old_price"),
+                      "currency": it.get("currency"), "images": list(dict.fromkeys(imgs)),
+                      "url": it.get("external_url") or it.get("url"), "brand": it.get("brand"),
+                      "category": it.get("category") or (it.get("tags") or [None])[0], "in_stock": it.get("in_stock"),
+                      "provenance": _prov(it, sec), "source_url": _src(it)}
+                contents["products"].append({k: v for k, v in pr.items() if v not in (None, [], "")})
         elif st in _VIDEO_TYPES:
             for it in items:
                 url = it.get("external_url") or it.get("video_url")

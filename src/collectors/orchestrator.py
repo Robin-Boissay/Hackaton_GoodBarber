@@ -25,7 +25,12 @@ from src.collectors.open_data import (
     fetch_wikidata_entity,
     fetch_wikipedia_summary,
 )
-from src.collectors.search import discover_web_sources, is_excluded_search_host, is_valid_official_website
+from src.collectors.search import (
+    discover_web_sources,
+    find_official_website,
+    is_excluded_search_host,
+    is_valid_official_website,
+)
 from src.collectors.web_extractor import crawl_website
 from src.config import BROWSER_USER_AGENT, Settings
 from src.models.collected import CollectedBundle, CollectedSource, EventRecord, PlaceRecord
@@ -159,10 +164,57 @@ def _pick_primary_website(
         return service_public_site
     if is_valid_official_website(wikidata_site, q_label):
         return wikidata_site
-    for src in discovered:
-        if src.status == "ok" and src.category == "web_search" and is_valid_official_website(src.url, q_label):
-            return src.url
-    return None
+    candidates = [s for s in discovered
+                  if s.status == "ok" and s.category == "web_search" and is_valid_official_website(s.url, q_label)]
+    if not candidates:
+        return None
+    best_i, best = max(enumerate(candidates), key=lambda ic: (_site_hit_score(ic[1], query, discovered), -ic[0]))
+    # Trop peu d'indices (comparateur, annuaire, homonyme) : mieux vaut la recherche de secours vérifiée
+    if _site_hit_score(best, query, discovered) < 2:
+        return None
+    slug = re.sub(r"[^a-z0-9]", "", q_label.lower())
+    host = re.sub(r"[^a-z0-9]", "", urlparse(best.url).netloc.lower())
+    if slug and slug in host:  # domaine au nom de l'entité : on part toujours de la page d'accueil (pas /jobs, /about…)
+        pu = urlparse(best.url)
+        return f"{pu.scheme}://{pu.netloc}/"
+    return _site_root(best.url)
+
+
+def _site_root(url: str) -> str:
+    """« https://full.life/en/collections/t-shirts » -> « https://full.life/ » : on crawle l'accueil, en français
+    par défaut (les versions /en, /de… dupliquent les contenus dans une autre langue)."""
+    pu = urlparse(url)
+    first = pu.path.strip("/").split("/")[0].lower() if pu.path.strip("/") else ""
+    if re.fullmatch(r"[a-z]{2}(-[a-z]{2})?", first) and first not in ("fr", "fr-fr") or pu.path.strip("/").count("/") >= 1:
+        return f"{pu.scheme}://{pu.netloc}/"
+    return url
+
+
+def _site_hit_score(hit: CollectedSource, query: InputQuery, all_hits: list[CollectedSource]) -> int:
+    """Départage les homonymes (« Fulllife » ≠ « Full Life » ≠ « Full-Life ») au lieu de prendre le 1er résultat."""
+    name = (query.name or query.display_label() or "").strip().lower()
+    title = (hit.title or "").lower()
+    host = urlparse(hit.url).netloc.lower().removeprefix("www.")
+    score = 0
+    if name and re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", title):
+        score += 3  # nom écrit exactement comme demandé
+    if re.search(r"\b(official|officiel|officielle|site officiel)\b", title):
+        score += 2
+    slug = re.sub(r"[^a-z0-9]", "", name)
+    host_match = bool(slug) and slug in re.sub(r"[^a-z0-9]", "", host)
+    if host_match:
+        score += 1
+        if urlparse(hit.url).path.strip("/").count("/") == 0:
+            score += 1  # page d'accueil (ou /fr, /en) d'un domaine au nom de l'entité
+    elif urlparse(hit.url).path.strip("/").count("/") >= 1:
+        score -= 2  # page profonde d'un site tiers qui parle de l'entité (comparateur, annuaire, presse)
+    same_host = sum(1 for h in all_hits if h.status == "ok" and urlparse(h.url).netloc.lower().removeprefix("www.") == host)
+    score += min(2, same_host - 1)  # plusieurs pages du même site dans les résultats = site de référence
+    if query.description:
+        desc_tokens = {t for t in re.findall(r"\w{4,}", query.description.lower())}
+        blob = f"{title} {(hit.snippet or '').lower()}"
+        score += min(3, sum(1 for t in desc_tokens if t in blob))
+    return score
 
 
 async def _geocode_address(
@@ -313,6 +365,7 @@ async def _collect_gemini_hybrid(
 
         extra_sources: list[CollectedSource] = []
         search_hits: list[CollectedSource] = []
+        probed_site: str | None = None  # site officiel trouvé par la recherche de secours (vérifié)
 
         if has_search_api:
             # Option 1 (prioritaire si TAVILY/SERPER/BRAVE configuré) :
@@ -389,7 +442,19 @@ async def _collect_gemini_hybrid(
             # extraction Gemini Free Tier directement depuis le site crawlé + SIRENE
             if not gem_res.ok or gem_res.data is None:
                 extra_sources.extend(gem_res.sources)
-                if user_site_urls or sirene_res[0] is not None:
+                # Recherche Google indisponible : site officiel de secours (propositions vérifiées), puis crawl
+                if not user_site_urls and not skip_auto_website:
+                    probe_site, probe_src = await _with_timeout(
+                        find_official_website(entity_name, desc or None, client, settings), (None, []), timeout=25.0)
+                    extra_sources.extend(probe_src)
+                    if probe_site:
+                        probed_site = probe_site
+                        crawl_results.append(await _with_timeout(
+                            crawl_website(probe_site, client, max_pages=settings.max_pages_per_site),
+                            ([], [], [], [CollectedSource(url=probe_site, category="website", status="failed", error="timeout")]),
+                            timeout=max(settings.http_timeout_seconds, 6.0),
+                        ))
+                if user_site_urls or probed_site or sirene_res[0] is not None:
                     crawled_pages = [p for pages, _, _, _ in crawl_results for p in pages]
                     od_list = [sirene_res[0]] if sirene_res[0] is not None else []
                     gem_res = await extract_with_gemini_from_sources(query, crawled_pages, [], od_list, settings)
@@ -403,7 +468,11 @@ async def _collect_gemini_hybrid(
             primary_site = None
         else:
             gem_site = gem.official_website if is_valid_official_website(gem.official_website, entity_name) else None
-            auto_site = gem_site or _pick_primary_website(query, search_hits)
+            auto_site = (_site_root(gem_site) if gem_site else None) or _pick_primary_website(query, search_hits) or probed_site
+            if not auto_site and not user_site_urls:  # aucun moteur n'a donné le site : recherche de secours vérifiée
+                auto_site, probe_src = await _with_timeout(
+                    find_official_website(entity_name, desc or None, client, settings), (None, []), timeout=25.0)
+                extra_sources.extend(probe_src)
             # Ne pas reprendre un site déjà écarté comme homonyme géographique
             skipped_urls = {s.url.rstrip("/") for s in extra_sources if s.status == "skipped"}
             if auto_site and auto_site.rstrip("/") in skipped_urls:
@@ -643,7 +712,7 @@ async def _collect_gemini_hybrid(
     deduped_imgs = _dedup(all_images)
     if deduped_imgs:
         async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(2.5), follow_redirects=True) as img_client:
-            validated = await _validate_image_urls(deduped_imgs, img_client, max_valid=10)
+            validated = await _validate_image_urls(deduped_imgs, img_client, max_valid=16)
             bundle.images = validated or deduped_imgs[:6]
     else:
         bundle.images = []
@@ -669,7 +738,7 @@ async def collect_all_sources(
     if settings.gemini_active and settings.gemini_enable_search_collector:
         hybrid_bundle, failed_sources = await _collect_gemini_hybrid(query, settings, ttl_cache)
         if hybrid_bundle is not None:
-            return hybrid_bundle
+            return await _enrich_shop(hybrid_bundle)
         extra_failed_sources.extend(failed_sources)
         if not settings.legacy_noisy_apis_fallback:
             return CollectedBundle(query_label=query.display_label(), sources=extra_failed_sources)
@@ -678,6 +747,22 @@ async def collect_all_sources(
     bundle = await _collect_legacy(query, settings, ttl_cache)
     if extra_failed_sources:
         bundle.sources = extra_failed_sources + bundle.sources
+    return await _enrich_shop(bundle)
+
+
+async def _enrich_shop(bundle: CollectedBundle) -> CollectedBundle:
+    """Catalogue produits, plateforme e-commerce, blog et JSON-LD Organization (src/collectors/shop.py)."""
+    from src.collectors.shop import enrich_bundle
+
+    if not bundle.primary_website:
+        return bundle
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": BROWSER_USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9"},
+                                     timeout=httpx.Timeout(8.0), follow_redirects=True) as client:
+            await asyncio.wait_for(enrich_bundle(bundle, client), timeout=40)
+    except Exception as exc:  # l'enrichissement ne doit jamais faire échouer la collecte
+        bundle.sources.append(CollectedSource(url=bundle.primary_website, category="website", status="failed",
+                                              error=f"enrichissement boutique : {exc!r}"[:200]))
     return bundle
 
 
@@ -987,7 +1072,7 @@ async def _collect_legacy(
     deduped_imgs = _dedup(all_images)
     if deduped_imgs:
         async with httpx.AsyncClient(headers=headers, timeout=httpx.Timeout(2.5), follow_redirects=True) as img_client:
-            validated = await _validate_image_urls(deduped_imgs, img_client, max_valid=10)
+            validated = await _validate_image_urls(deduped_imgs, img_client, max_valid=16)
             bundle.images = validated or deduped_imgs[:6]
     else:
         bundle.images = []

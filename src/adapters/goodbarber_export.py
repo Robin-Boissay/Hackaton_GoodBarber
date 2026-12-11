@@ -15,6 +15,7 @@ from src.models.blueprint import AppBlueprint, ContentItem
 from src.models.collected import CollectedBundle
 from src.utils.colors import build_coherent_palette, contrast, luminance, normalize_hex
 from src.models.goodbarber_payload import (
+    GoodBarberProduct,
     AboutBlock,
     ContentBlock,
     DesignOverrides,
@@ -117,7 +118,18 @@ VALID_GB_SECTORS: tuple[SectorType, ...] = (
 )
 
 
+def _is_online_shop(bundle: CollectedBundle) -> bool:
+    """Vraie boutique en ligne : plateforme e-commerce reconnue + catalogue réel (src/collectors/shop.py)."""
+    n = len(bundle.products)
+    if not bundle.shop_platform:
+        return False
+    return n >= (6 if bundle.shop_platform == "generic_shop" else 3)
+
+
 def _infer_goodbarber_sector(blueprint: AppBlueprint, bundle: CollectedBundle) -> SectorType:
+    # -1. Un catalogue produits publié par une plateforme e-commerce est le signal le plus fiable
+    if _is_online_shop(bundle):
+        return "ecommerce"
     # 0. Si le vérificateur Gemini a validé explicitement un secteur, on lui fait confiance en priorité
     if (
         blueprint.verification
@@ -457,11 +469,14 @@ def blueprint_to_goodbarber_payload(
         ),
     )
 
+    articles = _dedup_articles(articles)
+    products = _products_from_bundle(bundle) if _is_online_shop(bundle) else []
     contents = GoodBarberContents(
         articles=articles[:15],
         events=events[:10],
         places=places[:10],
         photos=photos[:12],
+        products=products,
     )
     section_overrides: dict[SectionOverrideKey, SectionDesignOverride] = {}
     for key, items in (
@@ -498,6 +513,7 @@ def blueprint_to_goodbarber_payload(
             website=website,
             contact=contact,
             about_blocks=about_blocks,
+            social_links=_social_links(blueprint, bundle),
         ),
         visual_identity=vi,
         design_brief=None,
@@ -505,6 +521,76 @@ def blueprint_to_goodbarber_payload(
         contents=contents,
         telemetry=telemetry,
     )
+
+
+_INDEX_TITLE = re.compile(r"^(news|blog|le blog|actualit[ée]s?|nos actualit[ée]s|journal|articles?|home|accueil)$", re.I)
+_INDEX_PATH = re.compile(r"/(blogs?/[^/]+|blog|news|actualites?|journal)/?$", re.I)
+
+
+def _dedup_articles(articles: list) -> list:
+    """Un article = une URL : supprime doublons (titre tronqué, même lien) et pages d'index (« News »)."""
+    out, seen_urls, seen_titles = [], set(), []
+    for a in articles:
+        title = re.sub(r"\W+", " ", (a.title or "").lower()).strip()
+        url = (a.source_url or "").rstrip("/").lower()
+        if _INDEX_TITLE.match(title) or (a.provenance == "collected" and _INDEX_PATH.search(url) and len(title.split()) <= 3):
+            continue
+        if url and url.startswith("http") and url in seen_urls and urlparse(url).path.strip("/"):
+            continue
+        if any(t.startswith(title[:40]) or title.startswith(t[:40]) for t in seen_titles if t and title):
+            continue
+        seen_urls.add(url)
+        seen_titles.append(title)
+        out.append(a)
+    return out
+
+
+_SOCIAL_NAMES = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok", "youtube": "YouTube",
+                 "x": "X", "twitter": "X", "linkedin": "LinkedIn", "pinterest": "Pinterest", "twitch": "Twitch",
+                 "discord": "Discord", "threads": "Threads", "snapchat": "Snapchat"}
+
+
+def _social_links(blueprint: AppBlueprint, bundle: CollectedBundle) -> list[dict[str, str]]:
+    """Réseaux sociaux officiels (un par réseau, X et Twitter fusionnés) pour le bloc « Suivez-nous »."""
+    merged = {**(bundle.social_links or {}), **(getattr(blueprint, "social_links", None) or {})}
+    out, seen = [], set()
+    for key, url in merged.items():
+        if not (isinstance(url, str) and url.startswith("https://")):
+            continue
+        name = _SOCIAL_NAMES.get(str(key).lower())
+        if not name:
+            host = urlparse(url).netloc.lower().removeprefix("www.")
+            name = next((v for k, v in _SOCIAL_NAMES.items() if host.startswith(k + ".")), None)
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        out.append({"name": name, "url": url})
+    return out
+
+
+def _products_from_bundle(bundle: CollectedBundle) -> list[GoodBarberProduct]:
+    out: list[GoodBarberProduct] = []
+    for p in bundle.products:
+        images = [i for i in p.get("images") or [] if isinstance(i, str) and i.startswith(("https://", "data:"))]
+        try:
+            out.append(GoodBarberProduct(
+                title=str(p.get("title") or "")[:250],
+                summary=str(p.get("summary") or ""),
+                description=str(p.get("description") or ""),
+                price=p.get("price"),
+                compare_at_price=p.get("compare_at_price"),
+                currency=p.get("currency"),
+                images=images,
+                url=p.get("url"),
+                brand=p.get("brand"),
+                category=p.get("category"),
+                in_stock=p.get("in_stock"),
+                provenance="collected",
+                source_url=p.get("source_url") or bundle.primary_website,
+            ))
+        except Exception:
+            continue
+    return [p for p in out if p.title]
 
 
 def validate_against_contract(payload: GoodBarberPayload) -> dict:
