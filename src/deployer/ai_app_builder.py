@@ -225,19 +225,9 @@ class AppBuilder:
         return "visual" if with_img == len(items) else ("mixed" if with_img else "text")
 
     def forced(self, key: str, field: str, mode: str = "visual") -> str | None:
-        """Gabarit imposé pour une rubrique. Une valeur du template d'app (pas du JSON) est écartée quand
-        elle contredit les règles du builder : carte des lieux toujours visible, et pas de gabarit à grande
-        image pour des contenus sans image (sinon cases grises)."""
-        value = ((self.layout.get("templates") or {}).get(key) or {}).get(field)
-        if not value or field not in ((self.layout.get("template_only") or {}).get(key) or []):
-            return value
-        if key == "places" and field == "list_template" and value not in MAP_LIST_TEMPLATES:
-            return None
-        if key == "places" and field == "home_template" and value == "MapView":
-            return value
-        if mode != "visual" and field in ("list_template", "item_template", "home_template"):
-            return None
-        return value
+        """Gabarit imposé pour une rubrique (JSON ou template d'app), appliqué tel quel comme le prévoit
+        le template ; ``mode`` n'est plus utilisé pour l'écarter."""
+        return ((self.layout.get("templates") or {}).get(key) or {}).get(field)
 
     @property
     def modern(self) -> bool:

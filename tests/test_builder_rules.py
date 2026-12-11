@@ -16,12 +16,13 @@ def _layout(json_templates: dict | None = None) -> dict:
     return _with_template({"templates": json_templates or {}}, {"app_template": "contenu"})
 
 
-def test_template_values_yield_to_builder_rules() -> None:
+def test_app_template_values_are_applied_as_is() -> None:
+    """Gabarits du template d'app appliqués tels quels, avec ou sans images (choix de l'équipe template)."""
     b = SimpleNamespace(layout=_layout())
     forced = lambda key, field, mode="visual": AppBuilder.forced(b, key, field, mode)  # noqa: E731
-    assert forced("places", "list_template") is None            # « Visual » cacherait la carte
-    assert forced("places", "home_template", "text") == "MapView"  # la carte d'accueil reste
-    assert forced("articles", "list_template", "mixed") is None  # pas de grande image pour des contenus sans image
+    assert forced("places", "list_template") == "Visual"
+    assert forced("places", "home_template", "text") == "MapView"
+    assert forced("articles", "list_template", "mixed") is not None
     assert forced("articles", "home_template", "visual") == "Slideshow"
 
 
