@@ -1,6 +1,6 @@
 {
  "status": "completed",
- "generated_at": "2026-12-11T04:08:29",
+ "generated_at": "2026-12-11T04:26:40",
  "payload": "builder_payload.json",
  "app": {
   "name": "A Muvrella Randonnées",
@@ -14,14 +14,14 @@
  },
  "design_plan": {
   "app_name": "A Muvrella Randonnées",
-  "tagline": "Randonnées à la journée en Corse avec un guide diplômé",
+  "tagline": "Randonnées guidées à la journée en Corse avec un guide diplômé",
   "style_register": "natural",
-  "rationale_identity": "La palette aux tons terreux et chaleureux reflète l'esprit montagnard corse, associée à une typographie classique et lisible.",
-  "rationale_structure": "Les rubriques sont organisées pour accéder directement au programme des randonnées, aux sites incontournables et aux galeries visuelles.",
+  "rationale_identity": "Palette inspirée de l'identité visuelle de l'organisation avec un orange chaleureux et un fond sombre élégant pour valoriser les paysages corses.",
+  "rationale_structure": "Classement priorisant les actualités et programmes de randonnées, suivis des lieux phares et de la galerie visuelle pour immerger les visiteurs.",
   "audiences": [
    "Randonneurs",
-   "Touristes",
-   "Familles"
+   "Touristes en Corse",
+   "Amateurs de nature"
   ],
   "palette": {
    "primary": "#EF7E01",
@@ -41,20 +41,20 @@
   },
   "menu_style": "brand",
   "button_shape": "Square",
-  "home_intro_title": "Bienvenue",
-  "home_intro_text": "A Muvrella Randonnées propose des randonnées guidées à la journée en petits groupes sur les sites emblématiques de la montagne corse.",
+  "home_intro_title": "Découvrez la montagne corse",
+  "home_intro_text": "A Muvrella Randonnées propose des randonnées guidées à la journée en petits groupes sur les sites emblématiques de la montagne corse, tels que le plateau du Coscione, Bavella, l'Ospédale, les Pozzi et le Monte Renoso.",
   "about_title": "À propos",
   "about_html": "<p>A Muvrella Randonnées propose des randonnées guidées à la journée en petits groupes sur les sites emblématiques de la montagne corse, tels que le plateau du Coscione, Bavella, l'Ospédale, les Pozzi et le Monte Renoso. Ouvert toute l'année, l'établissement propose également des sorties en raquettes à neige en hiver.</p><p>Encadrées par Christophe Melchers, accompagnateur en montagne diplômé d'État et passionné par la faune et la flore insulaires, les randonnées s'adressent à tous les niveaux dans une ambiance conviviale.</p>",
-  "practical_info_html": "<p><strong>Adresse :</strong> 125 Marine de Solaro, 20240 Solaro</p><p><strong>Téléphone :</strong> 06 74 66 00 48</p><p><strong>Horaires :</strong> Ouvert toute l'année</p>",
+  "practical_info_html": "<p><strong>Adresse :</strong> 125 Marine de Solaro, 20240 Solaro</p><p><strong>Téléphone :</strong> 06 74 66 00 48</p><p><strong>Email :</strong> contact@amuvrella.com</p><p><strong>Horaires :</strong> Ouvert toute l'année</p>",
   "sections": [
    {
     "key": "articles",
     "title": "Randonnées",
-    "menu_label": "Randonnées",
+    "menu_label": "Randos",
     "icon": "newspaper",
     "list_style": "editorial",
     "show_on_home": true,
-    "home_title": "Nos randonnées"
+    "home_title": "Dernières actualités"
    },
    {
     "key": "places",
@@ -108,9 +108,9 @@
   "model": "gemini-3.5-flash-lite",
   "mode": "gemini",
   "prompt_tokens": 5801,
-  "completion_tokens": 861,
-  "seconds": 2.32,
-  "estimated_cost_usd": 0.00389,
+  "completion_tokens": 922,
+  "seconds": 2.43,
+  "estimated_cost_usd": 0.00405,
   "design_brief": null
  },
  "published_contents": [
@@ -227,7 +227,7 @@
   {
    "section": "Galerie",
    "type": "photo",
-   "title": "",
+   "title": "A Muvrella Randonnées",
    "image": true,
    "provenance": "collected",
    "source": null,
@@ -279,7 +279,7 @@
   {
    "target": {
     "scope": "home_block",
-    "item": "79742158",
+    "item": "79742331",
     "part": "block"
    },
    "item": "header",
@@ -414,12 +414,12 @@
  "steps": [
   {
    "step": "identity",
-   "seconds": 24.92,
-   "settings_changed": 35
+   "seconds": 25.34,
+   "settings_changed": 34
   },
   {
    "step": "structure",
-   "seconds": 13.03,
+   "seconds": 11.3,
    "pages": {
     "articles": "79741398",
     "places": "79741401",
@@ -430,24 +430,24 @@
   },
   {
    "step": "contents",
-   "seconds": 23.18,
-   "removed": 15,
+   "seconds": 24.12,
+   "removed": 14,
    "published": 15,
    "failed": 0
   },
   {
    "step": "style_sections",
-   "seconds": 63.87,
+   "seconds": 62.98,
    "settings_changed": 47
   },
   {
    "step": "home",
-   "seconds": 43.6,
+   "seconds": 44.85,
    "blocks": 3
   },
   {
    "step": "verify",
-   "seconds": 18.0
+   "seconds": 19.52
   }
  ],
  "human_interventions": [
@@ -455,13 +455,13 @@
   "Header : nom affiché à la place du logo — logo (#946C2D) peu visible sur le header (#EF7E01)."
  ],
  "mcp": {
-  "tool_calls": 196,
+  "tool_calls": 195,
   "refusals": []
  },
- "duration_seconds": 191.2,
+ "duration_seconds": 192.8,
  "cost_estimate_usd": {
-  "design_llm": 0.00389,
+  "design_llm": 0.00405,
   "collection_llm": 0.009089,
-  "total": 0.01298
+  "total": 0.01314
  }
 }

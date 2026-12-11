@@ -160,7 +160,7 @@
     "blocks": [
      {
       "kind": "photo",
-      "image": "https://www.universita.corsica/wp-content/uploads/2026/12/Site-web_RDV-Orientation-2026-2027-01.jpg",
+      "image": "https://www.universita.corsica/wp-content/uploads/2025/12/PPDB.jpg",
       "caption": "Bienvenue à l'Université de Corse",
       "is_thumbnail": true
      },
@@ -282,12 +282,6 @@
   "events": [],
   "places": [],
   "photos": [
-   {
-    "image": "https://www.universita.corsica/wp-content/uploads/2025/12/PPDB.jpg",
-    "title": "PPDB",
-    "description": "Visuel collecté pour Università di Corsica.",
-    "provenance": "collected"
-   },
    {
     "image": "https://www.universita.corsica/wp-content/uploads/2025/12/batiment-guelfucci.jpg",
     "title": "Batiment guelfucci",

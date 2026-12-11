@@ -110,7 +110,7 @@ Captures : `nuit-captures/` (n1 fenêtre téléphone, n2 constructeur, n5 interf
 ---
 # Deuxième partie de nuit
 
-Compteur de reconstructions réelles (nouveau budget) : **6 / 8**. Branches des collègues : `git fetch`
+Compteur de reconstructions réelles (nouveau budget) : **8 / 8** (budget épuisé). Branches des collègues : `git fetch`
 au début de chaque tâche, aucune n'avait de commit absent de nuit-11-12 à 01:21.
 
 ## A. Interface premium — FAIT (01:21 → 01:32 ; commits 608aa48, 1fdb6a1, 3c4fc4c, c69a90b, + A5)
@@ -219,4 +219,14 @@ creux supprimé ; Università −3 pages, onglet « Campus » supprimé ; A Muvr
 - **Vérifié réseau coupé** (`MCP_SERVER_URL` invalide, sans clé IA) : les 3 exemples s'ouvrent en 0,1 s,
   onglets + contrôle qualité, 0 erreur, 1280 et 390 px. Capture `d-mode-demo.png`.
 - Refaire un exemple : `python -m src.demo export <analyse> demo-<nom>` après une création réussie.
-- App GoodBarber installée à la fin : Corsica Ferries (`corsica-ferries-nuit-r1`, reconstruction n°6).
+- App GoodBarber installée à la fin : **A Muvrella** (`a-muvrella-randonnees-1211-034142`, reconstruction n°8).
+
+## Tour critique des captures (04:17 → 04:28)
+- Università : le texte de bienvenue IA était illustré par une affiche avec texte recadrée (« US DE ») ;
+  galeries Università et A Muvrella : photo titrée « img_8 (mcms) » (titre vide → nom technique
+  GoodBarber, en partie causé par ma règle qui vide les titres trompeurs).
+- Corrigé (commit ca66ba4) : bienvenue = 1re photo libre de la galerie (PNG en dernier, jamais la photo
+  propre d'une actualité) ; photo sans titre = nom de l'app ; jamais de vignette vidéo en galerie.
+- Vérifié par les reconstructions n°7 (Università) et n°8 (A Muvrella) ; exemples `demo/` réexportés.
+  Le visuel de bienvenue Università (300×400) est écarté par le contrôle d'images du collègue : le texte
+  de bienvenue reste sans photo (pas de case grise), c'est voulu.
