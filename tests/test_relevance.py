@@ -40,14 +40,16 @@ def test_curate_removes_nav_pages_repeats_hollow_places_and_gallery_duplicates()
                      _a("Soirée à bord", "https://www.instagram.com/p/2/", "https://x/nice.jpg")],
         "places": [{"title": "Nous trouver", "address": "Bastia"}],
         "photos": [{"image": "https://x/nice.jpg"}, {"image": "https://i.ytimg.com/vi/a/hqdefault.jpg"},
-                   {"image": "https://x/p1.jpg"}, {"image": "https://x/p2.jpg"}, {"image": "https://x/p3.jpg"}],
+                   {"image": "https://x/p1.jpg"}, {"image": "https://x/p2.jpg"}, {"image": "https://x/p3.jpg"},
+                   {"image": "https://x/p4.jpg"}],
     }
     out, notes = curate(contents, SITE, "Corsica Ferries")
     assert [a["title"] for a in out["articles"]] == ["Bienvenue", "Escapade à Nice", "Soirée à bord"]
     assert item_image(out["articles"][2]) is None  # même photo que « Escapade » : retirée
     assert out["places"] == []
-    assert [p["image"] for p in out["photos"]] == ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/p3.jpg"]
-    assert len(notes) == 4
+    assert item_image(out["articles"][0]) == "https://x/p1.jpg"  # bienvenue IA : 1re photo libre de la galerie
+    assert [p["image"] for p in out["photos"]] == ["https://x/p2.jpg", "https://x/p3.jpg", "https://x/p4.jpg"]
+    assert len(notes) == 5
 
 
 def test_curate_never_empties_a_section_or_a_small_gallery() -> None:
@@ -55,7 +57,8 @@ def test_curate_never_empties_a_section_or_a_small_gallery() -> None:
                 "places": [{"title": "Forêt de l'Ospédale"}],
                 "photos": [{"image": "https://i.ytimg.com/vi/a/hqdefault.jpg"}, {"image": "https://x/p1.jpg"}]}
     out, _ = curate(contents, SITE)
-    assert len(out["articles"]) == 1 and len(out["places"]) == 1 and len(out["photos"]) == 2
+    assert len(out["articles"]) == 1 and len(out["places"]) == 1
+    assert [p["image"] for p in out["photos"]] == ["https://x/p1.jpg"]  # jamais de vignette vidéo dans la galerie
 
 
 def test_illustrate_only_with_a_related_photo() -> None:
@@ -105,11 +108,21 @@ def test_generic_place_dropped_next_to_real_places() -> None:
     assert [p["title"] for p in out["places"]] == ["Bavella"]
 
 
-def test_ai_welcome_png_badge_replaced_by_a_gallery_photo() -> None:
-    badge = "https://image.jimcdn.com/app/cms/image/transf/dimension=4096x4096:format=png/path/s/image/i/version/1/image.png"
-    photo = "https://image.jimcdn.com/app/cms/image/transf/none/path/s/image/j/version/2/bavella.jpg"
-    contents = {"articles": [_a("Bienvenue", "https://ex.fr", badge, "ai_generated"), _a("Tarifs", "https://ex.fr/t", badge)],
-                "photos": [{"image": photo}, {"image": "https://ex.fr/2.jpg"}, {"image": "https://ex.fr/3.jpg"}]}
+def test_ai_welcome_takes_the_first_gallery_photo() -> None:
+    poster = "https://www.universita.corsica/wp-content/uploads/visuel-web_RDV-Orientation-01.jpg"
+    photo = "https://www.universita.corsica/wp-content/uploads/corte-vue-aerienne.jpg"
+    contents = {"articles": [_a("Bienvenue", "https://ex.fr", poster, "ai_generated"), _a("Salon", "https://ex.fr/s", poster)],
+                "photos": [{"image": "https://i.ytimg.com/vi/a/hqdefault.jpg"}, {"image": photo},
+                           {"image": "https://ex.fr/2.jpg"}, {"image": "https://ex.fr/3.jpg"}]}
     out, notes = curate(contents, "https://ex.fr")
     assert item_image(out["articles"][0]) == photo
-    assert item_image(out["articles"][1]) == badge  # contenu collecté : image d'origine gardée
+    assert item_image(out["articles"][1]) == poster  # contenu collecté : son image d'origine reste
+    assert any("bienvenue" in n for n in notes)
+
+
+def test_ai_welcome_badge_present_in_gallery_is_still_replaced() -> None:
+    badge = "https://ex.fr/transf/dimension=4096x4096:format=png/image.png"
+    contents = {"articles": [_a("Bienvenue", "https://ex.fr", badge, "ai_generated")],
+                "photos": [{"image": badge}, {"image": "https://ex.fr/guide.jpg"}, {"image": "https://ex.fr/3.jpg"}]}
+    out, _ = curate(contents, "https://ex.fr")
+    assert item_image(out["articles"][0]) == "https://ex.fr/guide.jpg"

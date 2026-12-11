@@ -47,16 +47,6 @@ def is_video_thumbnail(url: Any) -> bool:
     return bool(_VIDEO_THUMB.search(str(url or "")))
 
 
-def _is_png(url: Any) -> bool:
-    u = str(url or "").lower()
-    return u.startswith("data:image/png") or bool(re.search(r"(\.png|format=png)(\?|$|/|:)", u.split("?")[0] + "/"))
-
-
-def _is_jpeg(url: Any) -> bool:
-    u = str(url or "").lower()
-    return u.startswith("data:image/jpeg") or bool(re.search(r"(\.jpe?g|format=jpe?g)(\?|$|/|:)", u.split("?")[0] + "/"))
-
-
 def is_navigation_page(item: dict[str, Any], website: str | None, brand: str = "") -> bool:
     """Page d'accueil ou page de menu du site du client (pas une publication)."""
     if item.get("provenance") == "ai_generated":
@@ -88,19 +78,23 @@ def curate(contents: dict[str, Any], website: str | None, brand: str = "") -> tu
         notes.append(f"actualités : {len(nav)} page(s) de navigation du site écartée(s) "
                      f"({', '.join(str(a.get('title', ''))[:30] for a in nav[:4])})")
 
-    # texte de bienvenue rédigé par l'IA : son image est prise au hasard à la collecte (1re image du site,
-    # souvent un badge ou un logo en PNG) → une vraie photo (JPEG) de la galerie si elle existe
-    photos_all = out.get("photos") or []
-    jpeg = [p.get("image") for p in photos_all if _is_jpeg(p.get("image")) and not is_video_thumbnail(p.get("image"))]
+    # texte de bienvenue rédigé par l'IA : son image est prise au hasard à la collecte (1re image du site :
+    # badge, affiche avec texte recadrée…) → la 1re photo de la galerie, choisie par l'enrichissement
+    # (graphismes et logos écartés), si elle existe
     arts = list(out.get("articles") or [])
+    taken = {image_key(b.get("image")) for a in arts if a.get("provenance") != "ai_generated"
+             for b in a.get("blocks") or [] if isinstance(b, dict) and b.get("kind") == "photo" and b.get("image")}
+    gallery = [p.get("image") for p in out.get("photos") or [] if p.get("image") and not is_video_thumbnail(p.get("image"))
+               and image_key(p.get("image")) not in taken]  # jamais la photo propre d'une actualité
+    gallery.sort(key=lambda u: bool(re.search(r"(\.png|format=png)", str(u).split("?")[0], re.I)))  # PNG (badges) en dernier
     for i, a in enumerate(arts):
-        if a.get("provenance") != "ai_generated":
+        if a.get("provenance") != "ai_generated" or not gallery:
             continue
         blocks = a.get("blocks") or []
         ph = next((b for b in blocks if isinstance(b, dict) and b.get("kind") == "photo" and b.get("image")), None)
-        if ph and _is_png(ph["image"]) and jpeg:
-            arts[i] = {**a, "blocks": [{**b, "image": jpeg[0]} if b is ph else b for b in blocks]}
-            notes.append("bienvenue : image PNG (badge/logo probable) remplacée par une photo de la galerie")
+        if ph and image_key(ph["image"]) != image_key(gallery[0]):
+            arts[i] = {**a, "blocks": [{**b, "image": gallery[0]} if b is ph else b for b in blocks]}
+            notes.append("bienvenue : image prise au hasard sur le site remplacée par la 1re photo de la galerie")
     if arts:
         out["articles"] = arts
 
@@ -144,7 +138,9 @@ def curate(contents: dict[str, Any], website: str | None, brand: str = "") -> tu
     if blanked:
         notes.append(f"galerie : {blanked} titre(s) hérité(s) d'une page de menu retiré(s)")
     keep = [p for p in photos if not is_video_thumbnail(p.get("image")) and image_key(p.get("image")) not in seen]
-    if len(keep) < len(photos) and len(keep) >= 3:  # une galerie de moins de 3 photos ne vaut pas mieux
+    if len(keep) < 3:  # galerie trop maigre sans les doublons : on les garde, mais jamais de vignette vidéo
+        keep = [p for p in photos if not is_video_thumbnail(p.get("image"))] or photos
+    if len(keep) < len(photos):
         out["photos"] = keep
         notes.append(f"galerie : {len(photos) - len(keep)} photo(s) écartée(s) (déjà en actualité ou vignette vidéo)")
     return out, notes

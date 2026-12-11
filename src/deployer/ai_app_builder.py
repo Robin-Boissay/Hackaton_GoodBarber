@@ -606,7 +606,8 @@ class AppBuilder:
                 continue
             ptype, ctype = SECTION_TYPES[sec.key]
             if ctype == "photo":
-                photos = [{"image": p["image"], "title": (p.get("title") or "")[:250], "description": p.get("description", "")}
+                # titre vide : GoodBarber afficherait « img_8 (mcms) » → nom de l'app
+                photos = [{"image": p["image"], "title": (p.get("title") or self.plan.app_name)[:250], "description": p.get("description", "")}
                           for p in items if p.get("image")]
                 for i in range(0, len(photos), 10):
                     chunk = photos[i:i + 10]
