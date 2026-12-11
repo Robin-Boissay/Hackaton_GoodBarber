@@ -106,3 +106,33 @@ git log --oneline 9501f57..nuit-11-12               # les commits de la nuit
 .venv/bin/uvicorn src.api:app --port 8000           # puis ouvrir l'analyse corsica-ferries-nuit-r1
 ```
 Captures : `nuit-captures/` (n1 fenêtre téléphone, n2 constructeur, n5 interface, n7 app installée).
+
+---
+# Deuxième partie de nuit
+
+Compteur de reconstructions réelles (nouveau budget) : **0 / 8**. Branches des collègues : `git fetch`
+au début de chaque tâche, aucune n'avait de commit absent de nuit-11-12 à 01:21.
+
+## A. Interface premium — FAIT (01:21 → 01:32 ; commits 608aa48, 1fdb6a1, 3c4fc4c, c69a90b, + A5)
+Skill frontend-design chargé à ta demande ; charte goodbarber.com gardée (Plus Jakarta Sans, corail
+`#FE6C75`, bleu nuit `#1C2A39`), un seul fichier, aucune dépendance. Chaque lot est un bloc CSS
+commenté en fin de feuille (facile à retirer).
+- **Plan de design** : accueil calme (une seule entrée animée), l'élément fort = le téléphone de la
+  page de résultat ; mouvements seulement en réponse à une action (onglets, création, fin de création).
+  J'ai retiré de mon premier jet ce qui faisait « page générée » : fondu sur chaque élément, flèche sur
+  chaque carte, bandeau de promesses, majuscules espacées.
+- **A1** focus clavier visibles, sélection, barres de défilement, retours au survol/clic, favicon,
+  `prefers-reduced-motion` respecté.
+- **A2** accueil : étapes « Analyse / Création / Test », libellés en casse normale, étiquettes
+  d'exemple lisibles (5,6:1 au lieu de 2,7:1).
+- **A3** résultat : captures dans un cadre de téléphone ; pendant la création, barre de progression
+  tirée des étapes réelles du journal + téléphone squelette ; fondu au changement de rubrique.
+- **A4** parcours d'analyse : étape active lisible, étapes sur une ligne en téléphone, formulaire sans
+  émoticônes, téléphone vide dans le même cadre.
+- **Historique** : « Dans l'app » / « App créée » au lieu de « Enrichi » partout.
+- **A5** fin de création : coche animée + message « Votre app GoodBarber est prête. ».
+- Vérifié à chaque lot : parcours complet (analyse existante, 5 onglets de rubrique, fenêtre téléphone
+  440×960 avec boutons de rubrique, historique) en 1280 et 390 px, 0 erreur de page, aucun débordement.
+  Captures `nuit-captures/n3-ui-avant-*` / `n3-ui-a1…a5-*`.
+- Note : le nombre de boutons de rubrique de la fenêtre téléphone apparaît selon le délai de réponse de
+  GoodBarber (5 à 1280 ou 390 selon le passage) : délai réseau, pas une régression.
