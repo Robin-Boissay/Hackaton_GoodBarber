@@ -468,8 +468,10 @@ async def _deploy(run_id: str) -> None:
                 preview = m.group(0) if m else None
             if code == 0 and report.exists():
                 shots: list[dict[str, Any]] = []
+                # l'app est prête dès maintenant (bouton « Tester l'app ») ; les captures suivent en arrière-plan
+                _write_deploy(run_id, state="done", preview=preview, shots=[], shots_pending=bool(preview))
+                _CURRENT_APP.write_text(run_id, encoding="utf-8")
                 if preview:  # captures du vrai rendu GoodBarber, accueil puis chaque rubrique (X-Frame DENY)
-                    _write_deploy(run_id, state="running", step="Captures de l'aperçu GoodBarber…")
                     links = await asyncio.create_subprocess_exec(
                         sys.executable, "src/deployer/from_scraping.py", "--preview-pages",
                         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
@@ -489,7 +491,6 @@ async def _deploy(run_id: str) -> None:
                     except (ValueError, IndexError, KeyError):
                         shots = []
                 _write_deploy(run_id, state="done", preview=preview, shots=shots)
-                _CURRENT_APP.write_text(run_id, encoding="utf-8")
             else:
                 _write_deploy(run_id, state="error", error=_deploy_failure_reason(d), code=code)
         except Exception as exc:  # noqa: BLE001

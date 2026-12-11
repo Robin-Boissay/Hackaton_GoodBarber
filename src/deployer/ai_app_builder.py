@@ -730,11 +730,11 @@ class AppBuilder:
     async def step_style_sections(self) -> None:
         t0 = time.perf_counter()
         print("\n🖌️ [4/6] Mise en forme des rubriques et des onglets")
-        n = 0
-        for sec in self.plan.sections:
+        async def style_one(sec: Any) -> int:
+            n = 0
             pid = self.page_ids.get(sec.key)
             if not pid:
-                continue
+                return 0
             mode = self.image_mode(sec.key)
             lst = {"scope": "page", "page": pid, "part": "list"}
             forced = {f: self.forced(sec.key, f, mode) for f in ("list_template", "item_template")}
@@ -767,6 +767,10 @@ class AppBuilder:
                 n += await self._apply(tgt, "fonts", self._fonts)
                 if self.modern:
                     n += await self._apply(tgt, "style", self._modern_style)
+            return n
+
+        # une page par rubrique : réglages indépendants, envoyés en parallèle (même limite que les contenus)
+        n = sum(await gather_limited([style_one(sec) for sec in self.plan.sections]))
 
         # page de présentation : fond clair, titre couleur de marque, texte foncé, sans bordure
         if self.page_ids.get("about"):
@@ -993,6 +997,12 @@ class AppBuilder:
         find = lambda st: next((pg for pg in st.get("pages", []) if pg.get("type") == "custom_code"  # noqa: E731
                                 and pg.get("name") == ASSISTANT_NAME), None)
         page = find(await self.gb.app_state())
+        if page is not None:
+            # page d'un envoi précédent : la recréer vide est plus rapide que réécrire son gros app.js par morceaux
+            # (le studio refuse de réécrire d'un bloc un fichier de plus de ~18 000 caractères)
+            r = await self.gb.remove({"scope": "page", "page": str(page["id"])}, with_children=True)
+            if r.ok and find(await self.gb.app_state()) is None:
+                page = None
         if page is None:
             r = await self.gb.add({"kind": "page", "type": "custom_code", "name": ASSISTANT_NAME, "where": {"in_menu": False}})
             page = find(await self.gb.app_state()) if r.ok else None
