@@ -89,6 +89,7 @@ def tidy_title(title: str | None, app_name: str = "", summary: str | None = None
         t = _from_summary(summary) or ("" if t.lower() in GENERIC_TITLES else t)
     if len(t) > _MAX:
         t = t[:_MAX].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    t = re.sub(r" ([!?:;»])", "\u00a0\\1", t)  # espace insécable : « ! » jamais seul en début de ligne
     return t[:1].upper() + t[1:]
 
 

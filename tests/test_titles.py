@@ -16,7 +16,7 @@ def test_shouted_titles_keep_proper_nouns_from_summary() -> None:
     assert tidy_title("ESCAPADE D'AUTOMNE À NICE", "Corsica Ferries",
                       "Embarquez pour une journée à Nice au départ de Bastia.") == "Escapade d'automne à Nice"
     assert tidy_title("COMPAREZ, EMBARQUEZ :", "X") == "Comparez, embarquez"
-    assert tidy_title("Paolitech : 1ère école", "X") == "Paolitech : 1ère école"  # casse normale : inchangée
+    assert tidy_title("Paolitech : 1ère école", "X") == "Paolitech\u00a0: 1ère école"  # casse normale : inchangée
 
 
 def test_orphan_emoji_selector_removed_but_real_emoji_kept() -> None:
@@ -52,3 +52,8 @@ def test_utility_pages_vs_ordinary_articles() -> None:
         assert is_utility_page(t), t
     for t in ("Nos cookies maison", "Connexion wifi à bord", "Le panier du marché", "Mon compte rendu de rando"):
         assert not is_utility_page(t), t
+
+
+def test_french_punctuation_never_starts_a_line() -> None:
+    assert tidy_title("Bienvenue à bord !", "X") == "Bienvenue à bord !"
+    assert tidy_title("Billets : tarifs Flex", "X") == "Billets : tarifs Flex"
