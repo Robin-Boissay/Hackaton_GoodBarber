@@ -102,6 +102,13 @@ def apply_enrichment(blueprint: AppBlueprint, bundle: CollectedBundle, result: E
         # une couleur vue sur l'en-tête ou les boutons porte la marque ; vue seulement sur les titres ou
         # les liens, elle ne remplace pas la couleur du logo (ex. titres ambrés vs logo orange)
         strong_s = [c for c in vivid if c.role in ("header", "button") or c.weight >= 4]
+        # La couleur du logo, retrouvée sur la page, porte la marque mieux qu'un bouton d'abonnement ou de sondage
+        # (ex. Corse Matin : logo rouge repris sur la page, boutons jaune « S'abonner » et bleu d'un sondage).
+        logo_vivid = [lc for lc in result.logo_colors if _vivid(lc)]
+        logo_seen = next((c for c in vivid if c.weight >= 1.5
+                          and any(distance(c.hex, lc) < 0.12 for lc in logo_vivid)), None)
+        if logo_seen:
+            strong_s = [logo_seen] + [c for c in strong_s if c is not logo_seen]
         # Une teinte pastel (illisible en fond de barre avec texte blanc) cède la place à une couleur lisible
         # au moins à moitié aussi présente. Ex. La Trattoria : bouton rose pâle #F8D8C9 vs bouton bordeaux #7A1C1C.
         if strong_s and contrast(strong_s[0].hex, "#FFFFFF") < 2:

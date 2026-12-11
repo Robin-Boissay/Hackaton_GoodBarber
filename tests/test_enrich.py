@@ -192,3 +192,27 @@ def test_theme_palette_stays_proposed_when_nothing_was_measured(tmp_path: Path) 
     assert bp.visual_identity.palette_strategy == "theme"
     assert bp.visual_identity.palette_theme == "Services"
     assert any("proposition" in c for c in changes)
+
+
+def test_logo_colour_seen_on_page_beats_subscribe_and_poll_buttons(tmp_path: Path) -> None:
+    """Corse Matin : logo rouge repris en haut de page ; bouton jaune « S'abonner » et sondage bleu tout en bas."""
+    from src.enrich.visual import summarize
+    from src.models.blueprint import AppBlueprint
+    red = "rgb(226, 0, 26)"
+    raw = {"header_bg": "rgb(255, 255, 255)", "heading_color": "rgb(35, 35, 36)", "body_bg": "rgb(255, 255, 255)",
+           "text_color": "rgb(62, 61, 64)", "accents": [], "links": [], "fold": [red] * 11,
+           "buttons": [{"bg": "rgb(255, 205, 29)", "color": "#232324", "border": "", "borderw": 0, "radius": "360px",
+                        "top": 70}] * 3
+                      + [{"bg": "rgb(31, 106, 224)", "color": "#fff", "border": "", "borderw": 0, "radius": "8px",
+                          "top": 1802}] * 3}
+    d = summarize(raw, "https://www.corsematin.com/")
+    assert [c.hex for c in d.colors][-1] == "#1f6ae0"  # le sondage du bas pèse le moins
+    bp = AppBlueprint.model_validate({
+        "app_name": "Corse Matin", "entity_type": "entreprise", "tagline": "", "activity_summary": "",
+        "target_audiences": [], "tone": "", "sections": [], "metrics": {},
+        "visual_identity": {"primary_color": "#E2011A", "secondary_color": "#FFCD1D", "background_color": "#FFFFFF",
+                            "text_color": "#111111", "provenance": {"origin": "collected", "source_urls": ["https://x"]}}})
+    apply_enrichment(bp, CollectedBundle(query_label="Corse Matin"),
+                     EnrichmentResult(out_dir=str(tmp_path), design=d, logo_colors=["#e2011b", "#e5001b"]))
+    assert bp.visual_identity.primary_color == "#E2001A"
+    assert bp.visual_identity.secondary_color == "#FFCD1D"

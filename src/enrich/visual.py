@@ -37,7 +37,7 @@ MEASURE_JS = r"""
   const buttons = [...document.querySelectorAll(btnSel)].filter(visible).slice(0, 40).map(b => ({
      bg: cs(b).backgroundColor, color: cs(b).color, border: cs(b).borderTopColor,
      borderw: parseFloat(cs(b).borderTopWidth) || 0, radius: cs(b).borderTopLeftRadius,
-     text: (b.innerText || '').trim().slice(0, 30) }));
+     text: (b.innerText || '').trim().slice(0, 30), top: b.getBoundingClientRect().top + scrollY }));
   // Liens stylés en boutons (ex. « Create an app ») : le fond peut être sur l'élément, sur un pseudo-élément
   // ::before / ::after (boutons animés) ou sur un enfant qui le remplit.
   const paint = e => {
@@ -55,7 +55,20 @@ MEASURE_JS = r"""
                    .filter(e => { const r = e.getBoundingClientRect(); return r.width < 500 && r.height < 120 && r.height > 20; })
                    .map(e => [e, paint(e)]).filter(([, p]) => p).slice(0, 40)
                    .map(([b, p]) => ({ bg: p[0], color: cs(b).color, border: cs(b).borderTopColor, borderw: 0,
-                     radius: p[1], text: (b.innerText || '').trim().slice(0, 30) }));
+                     radius: p[1], text: (b.innerText || '').trim().slice(0, 30),
+                     top: b.getBoundingClientRect().top + scrollY }));
+  // Couleurs peintes sur le premier écran (fonds, bordures, icônes SVG) : là où la marque se voit.
+  const fold = [];
+  for (const e of [...document.querySelectorAll('body *')].slice(0, 2500)) {
+    const r = e.getBoundingClientRect();
+    if (r.top + scrollY > 900 || r.width < 4 || r.height < 4 || !visible(e)) continue;
+    const s = cs(e);
+    if (solid(s.backgroundColor)) fold.push(s.backgroundColor);
+    if ((parseFloat(s.borderTopWidth) || 0) >= 1 && s.borderTopStyle !== 'none') fold.push(s.borderTopColor);
+    if (e instanceof SVGElement) { if (s.fill && s.fill.startsWith('rgb')) fold.push(s.fill);
+                                   if (s.stroke && s.stroke.startsWith('rgb')) fold.push(s.stroke); }
+    if (fold.length > 400) break;
+  }
   const links = [...document.querySelectorAll('main a, article a, section a, p a')].filter(visible)
                    .slice(0, 60).map(a => cs(a).color);
   const accents = [...document.querySelectorAll('section, footer, .hero, [class*=banner], [class*=highlight]')]
@@ -81,7 +94,7 @@ MEASURE_JS = r"""
     heading_font_weight: h ? cs(h).fontWeight : null,
     heading_color: h ? cs(h).color : null,
     body_font: cs(p || document.body).fontFamily,
-    buttons: buttons.concat(filled), links, accents, images: imgs.concat(bgs),
+    buttons: buttons.concat(filled), links, accents, fold, images: imgs.concat(bgs),
   };
 }
 """
@@ -175,13 +188,17 @@ def summarize(raw: dict, url: str) -> DesignSample:
     add(raw.get("header_bg"), "header", 2)
     add(raw.get("heading_color"), "heading")
     for b in raw.get("buttons", []):
-        add(b["bg"], "button")
+        # un bouton loin sous le premier écran (sondage, widget) dit peu de la marque
+        low = 1.0 if (b.get("top") or 0) < 1300 else 0.3
+        add(b["bg"], "button", low)
         if b.get("borderw", 0) >= 1:
-            add(b["border"], "button", 0.5)
+            add(b["border"], "button", 0.5 * low)
     for c in raw.get("links", []):
         add(c, "link", 0.3)
     for c in raw.get("accents", []):
         add(c, "accent", 0.5)
+    for c in raw.get("fold", []):
+        add(c, "accent", 0.25)
 
     # une couleur peut avoir plusieurs rôles : on cumule les poids et on garde le rôle le plus
     # révélateur de la marque (un orange présent sur les boutons ET les liens = couleur de bouton)
