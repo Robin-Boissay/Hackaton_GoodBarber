@@ -265,10 +265,11 @@ def measure_site(b: Browser, url: str, out_dir: Path) -> tuple[DesignSample | No
                 url=im["url"], source="hero" if im["ctx"] == "hero" else "site",
                 width=im["w"], height=im["h"], alt=im["alt"][:150], context=im["ctx"][:120], top=im["top"]))
         if not logos:  # pas de logo déclaré : le bandeau d'en-tête porte souvent la marque
-            banner = next((im for im in images if im.top is not None and im.top < 300 and im.width >= 300
-                           and im.source == "site"), None)
+            # seulement une image réellement affichée (pas une photo cachée d'un carrousel, ex. Corse Matin)
+            banner = next((im for im in raw.get("images", []) if im["url"].startswith("http") and im.get("shown", 0) > 0
+                           and im["top"] < 300 and im["w"] >= 300 and im["ctx"] != "hero"), None)
             if banner:
-                logos.append(banner.url)
+                logos.append(banner["url"])
     except Challenged:
         return None, [], [], (f"Bloqué : {url} présente une vérification anti-robot au navigateur. "
                               "Pas de capture ni de DA mesurée ; couleurs reprises du logo et du code du site.")

@@ -99,9 +99,13 @@ def run_enrichment(
                                        context=f"publication {p.url}") for p in prof.posts if p.image]
 
     from src.enrich.media import logo_colors, select_images
+    from src.utils.colors import vivid
     logo = (result.logo_candidates or [None])[0] or logo_url
     if logo and logo.startswith("http"):
         result.logo_colors = logo_colors(logo, as_visitor=as_visitor)
+    if logo_url and logo_url != logo and logo_url.startswith("http") and not any(vivid(c) for c in result.logo_colors):
+        # logo vu sur la page sans couleur de marque : celles du logo de la passe rapide
+        result.logo_colors = result.logo_colors + logo_colors(logo_url, as_visitor=as_visitor)
     result.images = _timed(result, "visuels", select_images, seed_images, out_dir, set(result.logo_candidates),
                            on_step=on_step)
     result.timings["total"] = round(time.perf_counter() - t0, 1)
