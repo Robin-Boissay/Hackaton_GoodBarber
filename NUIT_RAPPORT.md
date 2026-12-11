@@ -110,7 +110,7 @@ Captures : `nuit-captures/` (n1 fenêtre téléphone, n2 constructeur, n5 interf
 ---
 # Deuxième partie de nuit
 
-Compteur de reconstructions réelles (nouveau budget) : **3 / 8**. Branches des collègues : `git fetch`
+Compteur de reconstructions réelles (nouveau budget) : **6 / 8**. Branches des collègues : `git fetch`
 au début de chaque tâche, aucune n'avait de commit absent de nuit-11-12 à 01:21.
 
 ## A. Interface premium — FAIT (01:21 → 01:32 ; commits 608aa48, 1fdb6a1, 3c4fc4c, c69a90b, + A5)
@@ -196,8 +196,27 @@ creux supprimé ; Università −3 pages, onglet « Campus » supprimé ; A Muvr
 - Reste connu : les pages du site sans date reçoivent la date de la collecte et passent donc en tête des
   actualités (« Tarifs » chez A Muvrella).
 
-**Reste (limite d'utilisation atteinte à ~01:45, arrêt anticipé)** :
-- B : vérification par reconstruction réelle avant/après (0 / 8 utilisées) — pour A Muvrella il faut
-  une nouvelle analyse (la photo RSS se prend à la collecte) ; option Gemini titre↔photo non faite ;
-  badge « Lonely Planet » de l'article de bienvenue IA non détecté.
-- C (contrôle qualité affiché) et D (mode démo) : non commencés.
+
+## C. Contrôle qualité affiché — FAIT (04:00, commit 46d42f0)
+- `src/quality.py` : 7 vérifications calculées **sans réseau** depuis `deployment_report.json` —
+  rubriques remplies et dans le menu, contenus publiés, photos sans case grise (gabarit visuel + contenu
+  sans photo = alerte), images floues écartées, contraste, titres propres, restes de l'ancienne app au
+  menu. Libellés pour un client ; une vérification impossible (ancien rapport) n'est pas affichée.
+- Le constructeur note désormais la photo de chaque contenu, le gabarit de chaque rubrique et les pages
+  étrangères restées au menu. `GET /api/runs/{id}/deploy` renvoie `quality`.
+- Affichage sobre sous les actions (✓ vert / ! ambre, « Tout est en ordre »). Vérifié 1280 / 390 px ;
+  reconstructions n°4-6 (Università, A Muvrella, Corsica) : tout au vert. Captures `c-controle-qualite*`.
+
+## D. Mode démo fiable — FAIT (04:16, commit 5fed69f)
+- `demo/` (3,5 Mo, versionné) : 3 exemples prêts (Corsica Ferries, A Muvrella, Università di Corsica),
+  construits par les reconstructions n°4-6 : données, captures par rubrique (JPEG 600 px), rapport
+  (contrôle qualité), photos locales réduites. Liens d'aperçu à jeton retirés ; vérifié : aucun chemin
+  local, aucune clé, seules les adresses publiques des entreprises.
+- Au démarrage, les exemples absents sont recopiés dans `output/runs` (jamais écrasés). Accueil : cartes
+  « App prête » qui ouvrent le résultat tout de suite ; page « Exemple d'app GoodBarber » avec captures,
+  contrôle qualité et « Recréer l'app en direct » (confirmation). « Ville de Corte » remplacée par
+  « Università di Corsica » dans les exemples.
+- **Vérifié réseau coupé** (`MCP_SERVER_URL` invalide, sans clé IA) : les 3 exemples s'ouvrent en 0,1 s,
+  onglets + contrôle qualité, 0 erreur, 1280 et 390 px. Capture `d-mode-demo.png`.
+- Refaire un exemple : `python -m src.demo export <analyse> demo-<nom>` après une création réussie.
+- App GoodBarber installée à la fin : Corsica Ferries (`corsica-ferries-nuit-r1`, reconstruction n°6).
