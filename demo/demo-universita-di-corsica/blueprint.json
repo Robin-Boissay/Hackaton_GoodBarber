@@ -1,0 +1,717 @@
+{
+  "schema_version": "1.0.0",
+  "enrichment": "done",
+  "app_name": "Università di Corsica",
+  "entity_type": "collectivite",
+  "suggested_sector": "collectivite_tourisme",
+  "tagline": "Ancrée dans son territoire, ouverte sur le monde.",
+  "activity_summary": "Fondée en 1765 et rouverte en 1981, l’Université de Corse Pasquale Paoli est une structure pluridisciplinaire de formation et de recherche située à Corte. Elle propose plus de 130 diplômes du niveau bac au doctorat à ses 5 000 étudiants, tout en s'impliquant activement dans le développement socio-économique et culturel de son territoire.",
+  "target_audiences": [
+    "Étudiants",
+    "Chercheurs",
+    "Grand public"
+  ],
+  "tone": "Institutionnel, académique et dynamique",
+  "language": "fr",
+  "contact": {
+    "email": "communication@univ-corse.fr",
+    "phone": "0266490001",
+    "address": "Corte, France",
+    "website": "https://www.universita.corsica/fr/",
+    "opening_hours": null
+  },
+  "social_links": {
+    "instagram": "https://www.instagram.com/univcorse",
+    "facebook": "https://www.facebook.com/univcorse",
+    "youtube": "https://www.youtube.com/c/univcorse",
+    "x": "https://x.com/univcorse",
+    "linkedin": "https://fr.linkedin.com/school/univcorse/"
+  },
+  "visual_identity": {
+    "primary_color": "#FF5722",
+    "secondary_color": "#4E61A0",
+    "accent_color": "#7283C3",
+    "background_color": "#F4F4F4",
+    "text_color": "#454545",
+    "palette": [
+      "#FF5722",
+      "#4E61A0",
+      "#7283C3",
+      "#F4F4F4",
+      "#454545"
+    ],
+    "palette_strategy": "collected",
+    "palette_theme": "Collectivité & Institution",
+    "contrast_ratio_primary_on_bg": 2.88,
+    "logo_url": "https://www.universita.corsica/wp-content/uploads/2025/12/logo_univ_2025.png",
+    "icon_url": "https://www.universita.corsica/wp-content/uploads/2026/01/cropped-favicon-1-32x32.png",
+    "font_suggestion": "Ubuntu",
+    "body_font": "Ubuntu",
+    "heading_font_weight": 400,
+    "header_style": "light",
+    "header_bg": "#F4F4F4",
+    "header_text": "#FF5722",
+    "header_font_weight": 300,
+    "button_bg": "#FF5722",
+    "button_text": "#FFFFFF",
+    "button_radius_px": 0,
+    "link_color": "#FF5722",
+    "cover_image_url": "http://localhost:8000/files/runs/universita-di-corsica-1210-222324/media/b653e5d48f6b05.jpg",
+    "screenshot_path": "shots/site_desktop.png",
+    "provenance": {
+      "origin": "collected",
+      "source_urls": [
+        "https://www.universita.corsica/fr/"
+      ],
+      "source_types": [
+        "website_rendered"
+      ],
+      "note": "Couleurs, polices et forme des boutons mesurées sur la page d'accueil affichée dans un navigateur."
+    }
+  },
+  "sections": [
+    {
+      "id": "home",
+      "title": "Accueil",
+      "section_type": "home",
+      "goodbarber_suggested_type": "home",
+      "rationale": "Point d'entrée principal présentant l'identité et les accès rapides.",
+      "items": [
+        {
+          "title": "Bienvenue à l'Université de Corse",
+          "summary": "Bienvenue sur l'application mobile de Università di Corsica",
+          "body": "Découvrez l'ensemble de nos formations, toute l'actualité des campus et la vie étudiante de l'Università di Corsica.",
+          "image_url": "https://www.universita.corsica/wp-content/uploads/2026/12/Site-web_RDV-Orientation-2026-2027-01.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": null,
+          "tags": [],
+          "provenance": {
+            "origin": "generated",
+            "source_urls": [],
+            "source_types": [
+              "ai_synthesizer"
+            ],
+            "note": "Texte d'accueil généré pour offrir une entrée mobile engageante."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "generated",
+        "source_urls": [],
+        "source_types": [
+          "architecture_planner"
+        ],
+        "note": "Rubrique d'accueil standard générée."
+      }
+    },
+    {
+      "id": "about",
+      "title": "À propos",
+      "section_type": "about",
+      "goodbarber_suggested_type": "cms_about",
+      "rationale": "Présente l'activité, l'histoire et les informations officielles vérifiées.",
+      "items": [
+        {
+          "title": "Università di Corsica Pasquale Paoli - Accueil | Università di Corsica Pasquale Paoli",
+          "summary": "Pluridisciplinaire et ancrée dans son territoire, l’Université de Corse Pasquale Paoli propose plus de 100 diplômes du niveau bac au doctorat.",
+          "body": "AUSSI DANS L’ACTU actu.universita.corsica\n\nBrochure Institutionnelle – Version Corse\n\nBrochure Institutionnelle – Version Anglaise",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.universita.corsica/fr/",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.universita.corsica/fr/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait directement du site officiel."
+          }
+        },
+        {
+          "title": "Présentation de Università di Corsica",
+          "summary": "Ancrée dans son territoire, ouverte sur le monde.",
+          "body": "Fondée en 1765 et rouverte en 1981, l’Université de Corse Pasquale Paoli est une structure de formation et de recherche résolument ancrée dans son territoire, en prise directe avec les grandes problématiques locales, nationales et internationales.\n\nPluridisciplinaire, elle propose plus de 130 diplômes du niveau bac au doctorat, délivrés par 8 facultés, instituts et écoles. Ses formations à fort contenu professionnalisant s'articulent autour d'une identité scientifique forte et de projets structurants labellisés par le CNRS.",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.universita.corsica/fr/",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.universita.corsica/fr/",
+              "https://www.universita.corsica/fr/mentions-legales/",
+              "https://www.universita.corsica/fr/contacts/"
+            ],
+            "source_types": [
+              "gemini_search"
+            ],
+            "note": "Présentation collectée et sourcée via Gemini Google Search Grounding."
+          }
+        },
+        {
+          "title": "Instagram : 18K abonnés",
+          "summary": null,
+          "body": "Compte officiel de l'Università di Corsica Pasquale Paoli - Taguez vos photos avec #univcorsica #studiàincorsica  #studyincorsica #studiàincorti 🎓🗻🌅📸",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/univcorse",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/univcorse"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Facebook : 23 460 abonnés",
+          "summary": null,
+          "body": "Bienvenue sur la page Facebook de l'Université de Corse Pasquale Paoli !\nCorte, France\n04 95 45 00 00\nuniversita.corsica",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.facebook.com/univcorse",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.facebook.com/univcorse"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.universita.corsica/fr/",
+          "https://www.universita.corsica/fr/",
+          "https://www.universita.corsica/fr/mentions-legales/",
+          "https://www.universita.corsica/fr/contacts/"
+        ],
+        "source_types": [
+          "website",
+          "open_data"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "news",
+      "title": "Actualités",
+      "section_type": "articles",
+      "goodbarber_suggested_type": "cms_articles",
+      "rationale": "Centralise les actualités officielles, flux RSS et retombées presse.",
+      "items": [
+        {
+          "title": "E STRADE DI L’AVVENE · Salon des Formations du Supérieur",
+          "summary": "En images, le Salon des Formations du Supérieur qui se déroule ce jeudi 10 décembre au Palais des Congrès d’Ajaccio ! Tout au long de la journée, nos enseignants et personnels accueillent les lycéens et leurs parents…",
+          "body": "E STRADE DI L’AVVENE | Salon des Formations du Supérieur\nEn images, le Salon des Formations du Supérieur qui se déroule ce jeudi 10 décembre au Palais des Congrès d’Ajaccio !\nTout au long de la journée, nos enseignants et personnels accueillent les lycéens et leurs parents pour leur faire découvrir l’offre de formation de l’Università di Corsica, répondre à leurs questions et les accompagner dans la construction de leur projet d’études supérieures.\nProchain rendez-vous le mardi 15 décembre, de 8h30 à 19h, à l’Institut de formation Amparà Méditerranée à Borgo (ex-IMF).\nOrganisé par la @cdc_corsica en partenariat avec l’Università di Corsica et @academie_corse.\nV’aspettemu !",
+          "image_url": "http://localhost:8000/files/runs/universita-di-corsica-1210-222324/media/b653e5d48f6b05.jpg",
+          "date_iso": "2026-12-10T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/univcorse/p/DgxKADvDSsG/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/univcorse/p/DgxKADvDSsG/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Festa di a Nazione · 8 di dicembre",
+          "summary": "Ghjornu di memoria, di spartera è di tramandera, l’8 di dicembre ci adunisce intorn’à a nostra storia, a nostra lingua è a nostra cultura. Sta festa piglia quist’annu un sensu particulare per a nostra Università. In…",
+          "body": "Festa di a Nazione | 8 di dicembre\nGhjornu di memoria, di spartera è di tramandera, l’8 di dicembre ci adunisce intorn’à a nostra storia, a nostra lingua è a nostra cultura.\nSta festa piglia quist’annu un sensu particulare per a nostra Università. In core di a cità Paolina, in Palazzu Naziunale, locu maiò di a storia corsa, hè vultata a presidenza di l’Università.\nPriservà u nostru patrimoniu, fà lu campà è tramandà lu : hè què una di l’ambizione di l’Università di Corsica !\nÀ l’uccasione di sta festa, v’invitemu à scopre o à scopre torna parechje risorse dedicate à Pasquale Paoli è à a storia di a Corsica :\nDuie mostre in linea annant’à a M3C :\nPasquale Paoli et la formation des élites corses au XVIIIe siècle », mostra realizata sott’à a direzzione d’Antoine Laurent Serpentini, prufessore à l’Università di Corsica.\nDocuments inédits sur l’Université de Pasquale Paoli (1765-1768) », mostra realizata sott’à a direzzione di Jean André Cancellieri, prufessore à l’Università di Corsica.\nA rivista Cuscenza, cù un focus annant’à Pasquale Paoli.\nL’appiecazione Memento Paoli, escape game urbanu chì permette di scopre a storia di Corti è quella di Pasquale Paoli à travers’à parechji cuntenuti interattivi. Dispunibile annant’à iOS è Android.\nVi prupunimu dinù di riscopre a figura di u Babbu di a Patria à traversu una selezzione di ritratti di Pasquale Paoli, realizati da parechji artisti à longu à i seculi !\nBona Festa di a Nazione à tutte è à tutti !\nPasquale Paoli dans le Gentleman’s Magazine – 1768\nEn avril 1768, le Gentleman’s Magazine, célèbre revue londonienne, publie ce portrait de PAOLI gravé sur métal. L’œuvre est anonyme. BOSWELL en est certainement l’inspirateur car la grande influence de la publication auprès de la « gentry » permet de sensibiliser l’élite britannique aux problèmes de la Corse.\nFormat original : 163 x 102 mm\nPasquale Paoli par Smith, d’après Bambridge – 1769\nPortrait anglais gravé à la manière noire par SMITH d’après le dessin de BAMBRIDGE. Indépendamment de sa grande qualité artistique, l’intérêt de cette grav",
+          "image_url": "http://localhost:8000/files/runs/universita-di-corsica-1210-222324/media/c95ec6c53bb925.jpg",
+          "date_iso": "2026-12-07T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/univcorse/p/Dgrax2FjcMw/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/univcorse/p/Dgrax2FjcMw/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "paolitech_corsica — 1ère école d’ingénieurs – Classement HappyAtSchool 2026 (<800…",
+          "summary": "L’école d’ingénieurs Paoli Tech de l’Università di Corsica décroche une nouvelle fois le 1er prix du classement HappyAtSchool de @choosemycompany_france qui récompense les établissements offrant la meilleure expérience…",
+          "body": "paolitech_corsica — 1ère école d’ingénieurs – Classement HappyAtSchool 2026 🏆 (<800 étudiants)\nL’école d’ingénieurs Paoli Tech de l’Università di Corsica décroche une nouvelle fois le 1er prix du classement HappyAtSchool de @choosemycompany_france qui récompense les établissements offrant la meilleure expérience étudiante.\nDécernée à partir d’une enquête menée auprès des étudiants, cette distinction s’appuie sur plusieurs critères : la qualité de l’environnement de travail, le sens donné à la formation et au futur métier, l’accompagnement professionnel, l’insertion professionnelle, la gestion du stress et le sentiment de reconnaissance.\nDéjà récompensée lors des précédentes éditions, Paoli Tech confirme la qualité de son environnement d’apprentissage et son engagement en faveur de l’épanouissement et de la réussite de ses élèves ingénieurs.\nDécouvrez notre école d’ingénieurs : https://paolitech.universita.corsica",
+          "image_url": "http://localhost:8000/files/runs/universita-di-corsica-1210-222324/media/bb31e374cbd933.jpg",
+          "date_iso": "2026-12-07T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/univcorse/p/Dgp2_3jjfSj/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/univcorse/p/Dgp2_3jjfSj/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "PAROLE AUX MAJORS",
+          "summary": "Ils ont terminé leur promotion à la première place... et ils nous racontent leur parcours ! Des témoignages inspirants, qui montrent que l’alternance est une véritable passerelle vers l’emploi. Merci à nos majors…",
+          "body": "PAROLE AUX MAJORS 🎤\nIls ont terminé leur promotion à la première place... et ils nous racontent leur parcours !\nDes témoignages inspirants, qui montrent que l’alternance est une véritable passerelle vers l’emploi.\nMerci à nos majors d’avoir accepté de se confier devant la caméra, et encore bravo pour ce beau parcours ! 👏\nCFA UNIV CORSE\nBât. Jean-Toussaint Desanti, Corte\n04 95 45 02 33\napprentissage@univ-corse.fr\napprentissagecorse #alternancecorse #universitàdicorsica #cfaunivcorse #majorsdepromotion",
+          "image_url": "http://localhost:8000/files/runs/universita-di-corsica-1210-222324/media/8252ce44aec9ea.jpg",
+          "date_iso": "2026-12-05T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/cfaunivcorse/reel/DgkiI78IbyY/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/cfaunivcorse/reel/DgkiI78IbyY/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Giru di i campus di l'Università di Corsica !",
+          "summary": "Trà mudernità è identità per custrì l'avvene di a nostra giuventù è a ricerca per u territoriu ! Au cœur de Corti, dans un environnement naturel privilégié, les campus Mariani et Grimaldi accueillent chaque jour les…",
+          "body": "Giru di i campus di l'Università di Corsica !\nTrà mudernità è identità per custrì l'avvene di a nostra giuventù è a ricerca per u territoriu !\nAu cœur de Corti, dans un environnement naturel privilégié, les campus Mariani et Grimaldi accueillent chaque jour les étudiants, enseignants, chercheurs et personnels de l’Università di Corsica.\nLe campus Mariani accueille la @fllashs, @fac_droit_corse_, l'@iaecorse  et l'@inspe_universita_di_corsica.\nLe campus Grimaldi abrite quant à lui la @fac.science.techniques.sante, @iutdecorse et @paolitech_corsica.\nAu-delà de ces composantes de formation, nos campus accueillent également la Bibliothèque Universitaire, des laboratoires de recherche ainsi que de nombreux espaces de vie dédiés à la communauté universitaire.\nSTUDIÀ HÈ LIBERTÀ",
+          "image_url": "http://localhost:8000/files/runs/universita-di-corsica-1210-222324/media/6d5390fb609fcf.jpg",
+          "date_iso": "2026-12-03T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/univcorse/p/Dge-OOTCO2H/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/univcorse/p/Dge-OOTCO2H/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Ressources numériques utiles : mirofish et autres outils",
+          "summary": "Ressources numériques pratiques, dont mirofish. Cet article Ressources numériques utiles : mirofish et autres outils est issu du site de l' Università di Corsic",
+          "body": "Ressources numériques pratiques, dont mirofish. Cet article Ressources numériques utiles : mirofish et autres outils est issu du site de l' Università di Corsica Pasquale Paoli .",
+          "image_url": null,
+          "date_iso": "Sat, 28 Nov 2026 08:08:15 +0000",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.universita.corsica/fr/ressources-numeriques-utiles-2/?utm_source=rss&utm_medium=rss&utm_campaign=ressources-numeriques-utiles-2",
+          "tags": [
+            "rss"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.universita.corsica/fr/ressources-numeriques-utiles-2/?utm_source=rss&utm_medium=rss&utm_campaign=ressources-numeriques-utiles-2"
+            ],
+            "source_types": [
+              "rss"
+            ],
+            "note": "Article collecté depuis le flux RSS/Atom officiel."
+          }
+        },
+        {
+          "title": "Contacts | Università di Corsica Pasquale Paoli",
+          "summary": null,
+          "body": "Pour toute demande de location de salle, merci de nous contacter uniquement via les numéros suivants :",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.universita.corsica/fr/contacts/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.universita.corsica/fr/contacts/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Présentation & données clés | Università di Corsica Pasquale Paoli",
+          "summary": "Fondée en 1765 et rouverte en 1981, l’Université de Corse est une structure de formation et de recherche résolument ancrée dans son territoire, en prise directe avec les grandes problématiques locales, nationales et internationales.",
+          "body": "Fondée en 1765 et rouverte en 1981, l’Université de Corse Pasquale Paoli est une structure de formation et de recherche résolument ancrée dans son territoire, en prise directe avec les grandes problématiques locales, nationales et internationales.\n\nPluridisciplinaire, l’Università di Corsica Pasquale Paoli propose plus de 140 diplômes du niveau bac au doctorat, délivrés par 8 facultés, instituts et écoles. L’intérêt constant de l’insertion de ses 5 000 étudiants s’appuie sur des formations à fort contenu professionnalisant, en accord avec les grandes problématiques de développement de son territoire.",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.universita.corsica/fr/universita/presentation/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.universita.corsica/fr/universita/presentation/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Découvrir l'Università di Corsica | Università di Corsica Pasquale Paoli",
+          "summary": null,
+          "body": "Cullocchii, mostre, spettaculi … per via di una trentina d’evenimenti urganizati à traversu l’isula, hà da rende umagiu l’Università di Corsica à sta persunalità maiò di a storia isulana. U scopu : trasmette a so lascita è ispirà si di l’aspetti nuvatori di a so azzione.",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.universita.corsica/fr/universita/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.universita.corsica/fr/universita/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.universita.corsica/fr/ressources-numeriques-utiles-2/?utm_source=rss&utm_medium=rss&utm_campaign=ressources-numeriques-utiles-2",
+          "https://www.universita.corsica/fr/liens-utiles-7/?utm_source=rss&utm_medium=rss&utm_campaign=liens-utiles-7",
+          "https://www.universita.corsica/fr/mentions-legales/",
+          "https://www.universita.corsica/fr/contacts/",
+          "https://www.universita.corsica/fr/universita/presentation/"
+        ],
+        "source_types": [
+          "rss",
+          "press",
+          "website"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "map_contact",
+      "title": "Infos pratiques & Carte",
+      "section_type": "map",
+      "goodbarber_suggested_type": "cms_map",
+      "rationale": "Facilite la localisation GPS et la prise de contact directe depuis le mobile.",
+      "items": [
+        {
+          "title": "Nous trouver — Università di Corsica",
+          "summary": null,
+          "body": "Adresse : Corte, France\nTéléphone : 0266490001\nEmail : communication@univ-corse.fr\nSite web : https://www.universita.corsica/fr/",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": {
+            "address": "Corte, France",
+            "lat": 44.602591,
+            "lng": 2.067407
+          },
+          "external_url": "https://www.universita.corsica/fr/",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "gemini://extract/gemini-3.5-flash-lite",
+              "https://api-adresse.data.gouv.fr/search/?q=Corte%2C%20France&limit=1",
+              "https://www.universita.corsica/fr/"
+            ],
+            "source_types": [
+              "website",
+              "open_data_sirene",
+              "open_data_adresse"
+            ],
+            "note": "Coordonnées croisées entre site officiel, Gemini Search et géocodage officiel."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "gemini://extract/gemini-3.5-flash-lite",
+          "https://api-adresse.data.gouv.fr/search/?q=Corte%2C%20France&limit=1",
+          "https://www.universita.corsica/fr/"
+        ],
+        "source_types": [
+          "website",
+          "open_data",
+          "gemini_search"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "social",
+      "title": "Réseaux sociaux",
+      "section_type": "social",
+      "goodbarber_suggested_type": "social_links",
+      "rationale": "Regroupe toute la présence sociale de l'entité au même endroit.",
+      "items": [
+        {
+          "title": "Instagram",
+          "summary": null,
+          "body": "Suivre Università di Corsica sur Instagram",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/univcorse",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/univcorse"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "Facebook",
+          "summary": null,
+          "body": "Suivre Università di Corsica sur Facebook",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.facebook.com/univcorse",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.facebook.com/univcorse"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "Youtube",
+          "summary": null,
+          "body": "Suivre Università di Corsica sur Youtube",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.youtube.com/c/univcorse",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.youtube.com/c/univcorse"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "X",
+          "summary": null,
+          "body": "Suivre Università di Corsica sur X",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://x.com/univcorse",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://x.com/univcorse"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "Linkedin",
+          "summary": null,
+          "body": "Suivre Università di Corsica sur Linkedin",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://fr.linkedin.com/school/univcorse/",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://fr.linkedin.com/school/univcorse/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.instagram.com/univcorse",
+          "https://www.facebook.com/univcorse",
+          "https://www.youtube.com/c/univcorse",
+          "https://x.com/univcorse",
+          "https://fr.linkedin.com/school/univcorse/"
+        ],
+        "source_types": [
+          "social"
+        ],
+        "note": null
+      }
+    }
+  ],
+  "metrics": {
+    "duration_by_step_sec": {
+      "1_collect_multi_sources": 14.787,
+      "2_visual_identity": 0.073,
+      "3_synthesize_blueprint": 0.0,
+      "5_verify_relevance": 5.433,
+      "4_enrich_direction_artistique": 17.5,
+      "4_enrich_reseaux_sociaux": 31.0,
+      "4_enrich_visuels": 2.6,
+      "4_enrich_total": 34.0,
+      "4_enrichment": 39.46
+    },
+    "total_duration_sec": 62.132,
+    "llm_provider": "gemini",
+    "llm_model": "gemini-3.5-flash-lite",
+    "llm_input_tokens": 13747,
+    "llm_output_tokens": 1277,
+    "estimated_cost_usd": 0.007316,
+    "sources_discovered": [
+      "https://portailweb.universita.corsica/stockage_public/portail/baaaab2f/files/PLANCHE%20FLLASHS%202026.pdf",
+      "https://gisetudestouristiques.fr/partenaires/corte-universite-de-corse-pascal-paoli",
+      "https://www.energierecrute.com/en/energy-and-environment-company/company-universita-di-corsica-2485/presentation",
+      "https://orientazione.isula.corsica/definir-mon-projet/etudier-en-corse/etudiant",
+      "https://www.universita.corsica/fr/universita/presentation",
+      "https://studia.universita.corsica/article.php?id_art=453&id_rub=269&id_menu=2&id_cat=0&id_site=1",
+      "https://applisweb.universita.corsica/devu/fiches_diplomes/fiches_diplomes-front/index-front.php?rbk=2&profil=&id_site=29&acces=ok&id_art=1262&id_rub=439&id_fiche=CST_M_SCIENVIRON_RISQUESMAJEURS",
+      "https://www.corsenetinfos.corsica/ads/244483",
+      "gemini://extract/gemini-3.5-flash-lite",
+      "https://api-adresse.data.gouv.fr/search/?q=Corte%2C%20France&limit=1",
+      "https://recherche-entreprises.api.gouv.fr/search?q=Universita%20di%20corsica%20Pluridisciplinaire%20et%20ancr%C3%A9e%20dans%20son%20territoire%2C%20l%E2%80%99Universit%C3%A9%20de%20Corse%20Pasquale%20Paoli%20propose%20plus%20de%20100%20dipl%C3%B4mes%20du%E2%80%A6&page=1&per_page=1",
+      "https://www.youtube.com/c/univcorse",
+      "https://www.universita.corsica/fr/",
+      "https://www.universita.corsica/fr/mentions-legales/",
+      "https://www.universita.corsica/fr/contacts/",
+      "https://www.universita.corsica/fr/universita/presentation/",
+      "https://www.universita.corsica/fr/universita/",
+      "https://www.universita.corsica/fr/etudier/",
+      "https://www.universita.corsica/fr/feed/",
+      "https://www.universita.corsica"
+    ],
+    "sources_succeeded": [
+      "https://portailweb.universita.corsica/stockage_public/portail/baaaab2f/files/PLANCHE%20FLLASHS%202026.pdf",
+      "https://gisetudestouristiques.fr/partenaires/corte-universite-de-corse-pascal-paoli",
+      "https://www.energierecrute.com/en/energy-and-environment-company/company-universita-di-corsica-2485/presentation",
+      "https://orientazione.isula.corsica/definir-mon-projet/etudier-en-corse/etudiant",
+      "https://www.universita.corsica/fr/universita/presentation",
+      "https://studia.universita.corsica/article.php?id_art=453&id_rub=269&id_menu=2&id_cat=0&id_site=1",
+      "https://applisweb.universita.corsica/devu/fiches_diplomes/fiches_diplomes-front/index-front.php?rbk=2&profil=&id_site=29&acces=ok&id_art=1262&id_rub=439&id_fiche=CST_M_SCIENVIRON_RISQUESMAJEURS",
+      "https://www.corsenetinfos.corsica/ads/244483",
+      "gemini://extract/gemini-3.5-flash-lite",
+      "https://api-adresse.data.gouv.fr/search/?q=Corte%2C%20France&limit=1",
+      "https://www.universita.corsica/fr/",
+      "https://www.universita.corsica/fr/mentions-legales/",
+      "https://www.universita.corsica/fr/contacts/",
+      "https://www.universita.corsica/fr/universita/presentation/",
+      "https://www.universita.corsica/fr/universita/",
+      "https://www.universita.corsica/fr/etudier/",
+      "https://www.universita.corsica/fr/feed/",
+      "https://www.universita.corsica",
+      "https://www.universita.corsica/fr/ (page affichée)",
+      "https://www.instagram.com/univcorse",
+      "https://www.facebook.com/univcorse"
+    ],
+    "sources_failed": [],
+    "collected_items_count": 19,
+    "generated_items_count": 1,
+    "hybrid_items_count": 0,
+    "data_richness": "rich",
+    "recommended_human_questions": [
+      "Souhaitez-vous intégrer une rubrique spécifique pour les formations ou la vie étudiante ?",
+      "Souhaitez-vous ajouter des liens vers des services spécifiques de l'université (bibliothèque, ENT, vie étudiante) ?"
+    ],
+    "human_interventions": [
+      "Saisie initiale de la cible : 'Universita di corsica'.",
+      "Vérification rapide « Est-ce bien vous ? » : l'utilisateur a confirmé « Study in Corsica | Università di Corsica Pasquale Paoli » (https://www.universita.corsica). · Instagram pré-rempli automatiquement · Facebook pré-rempli automatiquement · Autre réseau pré-rempli automatiquement · Logo pré-rempli depuis le site officiel"
+    ]
+  },
+  "verification": {
+    "ran": true,
+    "relevance_score": 95,
+    "summary": "Dossier globalement très pertinent et cohérent avec l'Università di Corsica. Aucun élément critique à supprimer, les données et réseaux sociaux sont corrects.",
+    "actions": [],
+    "warnings": [
+      "Vérifier l'exactitude des coordonnées GPS de l'établissement dans la section Infos pratiques pour s'assurer qu'elles pointent bien vers le campus de Corte et non une zone générique."
+    ]
+  }
+}

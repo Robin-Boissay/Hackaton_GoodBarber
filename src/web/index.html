@@ -661,6 +661,9 @@ html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smo
 .qc-ico{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;margin-top:1px}
 .qc li.ok .qc-ico{background:var(--ok-soft);color:var(--ok)}
 .qc li.warn .qc-ico{background:#FEF3C7;color:#92400E}
+
+/* ================= Mode démo (tâche D) ================= */
+.demo-ready{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-size:11px;font-weight:700}
 </style>
 </head>
 <body>
@@ -931,9 +934,9 @@ const inkOn = (hex, bg = "#FFFFFF") => contrastRatio(hex, bg) >= 3 ? hex : onCol
 const stripHtml = s => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 const DEFAULT_DEMOS = [
-  { tag: "Activité locale", name: "A Muvrella Randonnées", desc: "Randonnées guidées en Corse", query: { name: "A Muvrella Randonnées", description: "Randonnées guidées en Corse" } },
-  { tag: "Entreprise", name: "Corsica Ferries", desc: "Compagnie maritime vers la Corse", query: { name: "Corsica Ferries", description: "Compagnie maritime Corse" } },
-  { tag: "Collectivité", name: "Ville de Corte", desc: "Mairie & capitale historique", query: { name: "Ville de Corte", description: "Collectivité et tourisme en Haute-Corse", entity_type_hint: "collectivite" } },
+  { tag: "Activité locale", name: "A Muvrella Randonnées", desc: "Randonnées guidées en Corse", demo: "demo-a-muvrella", query: { name: "A Muvrella Randonnées", description: "Randonnées guidées en Corse" } },
+  { tag: "Entreprise", name: "Corsica Ferries", desc: "Compagnie maritime vers la Corse", demo: "demo-corsica-ferries", query: { name: "Corsica Ferries", description: "Compagnie maritime Corse" } },
+  { tag: "Enseignement", name: "Università di Corsica", desc: "Université de Corse, Corte", demo: "demo-universita-di-corsica", query: { name: "Università di Corsica", description: "Université de Corse Pasquale Paoli, Corte", entity_type_hint: "collectivite" } },
   { tag: "Producteur", name: "Brasserie Pietra", desc: "Brasserie artisanale corse", query: { name: "Brasserie Pietra", description: "Brasserie corse Furiani", entity_type_hint: "entreprise" } },
 ];
 
@@ -1019,16 +1022,27 @@ $("#newAppBtn").onclick = goHome;
 $("#goHomeBrand").onclick = e => { e.preventDefault(); goHome(); };
 
 /* ---------- DEMOS ---------- */
+// exemples prêts (dossier demo/ du dépôt) : ils s'ouvrent tout de suite, sans réseau ni GoodBarber
+state.readyDemos = new Set();
+async function loadReadyDemos() {
+  try {
+    const runs = await api("/api/runs");
+    state.readyDemos = new Set(runs.filter(r => r.demo).map(r => r.id));
+    renderDemos();
+  } catch {}
+}
+
 function renderDemos() {
   $("#demoGrid").innerHTML = DEFAULT_DEMOS.map((d, idx) => `
     <button class="demo-card" data-demo="${idx}" type="button">
-      <span class="demo-tag">${esc(d.tag)}</span>
+      <span class="demo-tag">${esc(d.tag)}${state.readyDemos.has(d.demo) ? ` <span class="demo-ready">App prête</span>` : ""}</span>
       <strong>${esc(d.name)}</strong>
       <small>${esc(d.desc)}</small>
     </button>`).join("");
   $$(".demo-card").forEach(btn => {
     btn.onclick = () => {
       const d = DEFAULT_DEMOS[Number(btn.dataset.demo)];
+      if (state.readyDemos.has(d.demo)) { location.hash = "run-" + d.demo; openRun(d.demo); return; }
       $("#magicInput").value = d.query.name;
       startDiscovery({
         name: d.query.name,
@@ -1618,8 +1632,9 @@ async function renderDeploy(start) {
   const justDone = done && state.lastDeployState === "running";  // la création vient de se terminer sous nos yeux
   state.lastDeployState = d.state;
   if (justDone) toast("Votre app GoodBarber est prête.", 4000);
-  box.innerHTML = `<h3 class="${justDone ? "just-done" : ""}">${done ? `<span class="ready-mark" aria-hidden="true">✓</span>Votre app GoodBarber est prête` : "Créer votre app GoodBarber"}</h3>
+  box.innerHTML = `<h3 class="${justDone ? "just-done" : ""}">${replaced && d.demo ? "Exemple d'app GoodBarber" : done ? `<span class="ready-mark" aria-hidden="true">✓</span>Votre app GoodBarber est prête` : "Créer votre app GoodBarber"}</h3>
     <p class="hint">${done ? "Voici le rendu réel dans GoodBarber. Ouvrez l'aperçu pour naviguer dans l'app." :
+      replaced && d.demo ? "Exemple prêt : voici l'app créée pour ce client, rubrique par rubrique, et son contrôle qualité. « Recréer l'app » la reconstruit en direct dans GoodBarber (environ 3 minutes)." :
       replaced ? "L'app de démonstration contient maintenant une autre analyse. Recréez-la pour la retrouver (environ 3 minutes)." :
       waiting ? "Encore quelques secondes : nous terminons l'analyse de votre identité visuelle." :
       "Nous installons vos couleurs, votre logo et vos contenus dans une app GoodBarber (environ 3 minutes)."}</p>
@@ -1627,10 +1642,10 @@ async function renderDeploy(start) {
     ${d.state === "error" ? `<p class="err">La création n'a pas abouti. ${esc(d.error || "Réessayez dans un instant.")}</p>` : ""}
     <div class="dactions">
       ${done ? `<button class="btn coral big" id="previewBtn" type="button">Tester l'app (fenêtre téléphone)</button>` : ""}
-      <button class="btn ${done ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : "Créer mon app GoodBarber"}</button>
+      <button class="btn ${done || (replaced && d.demo) ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : replaced && d.demo ? "Recréer l'app en direct" : "Créer mon app GoodBarber"}</button>
     </div>
     ${done ? `<div class="phone-nav" id="phoneNav"></div><p class="hint phone-msg" id="phoneMsg"></p>` : ""}
-    ${done && (d.quality || []).length ? renderQuality(d.quality) : ""}`;
+    ${(done || replaced) && (d.quality || []).length ? renderQuality(d.quality) : ""}`;
   // captures du vrai rendu GoodBarber : un onglet par rubrique (ancien format : liste de fichiers = accueil)
   const groups = (d.shots || []).map(g => typeof g === "string" ? {label: "Accueil", files: [g]} : g)
     .reduce((acc, g) => { const last = acc[acc.length - 1]; if (last && last.label === g.label) last.files.push(...g.files); else acc.push({...g}); return acc; }, []);
@@ -1649,7 +1664,7 @@ async function renderDeploy(start) {
       : `<div class="device"><div class="shot-empty idle"><p>L'aperçu de votre app GoodBarber apparaîtra ici,<br>rubrique par rubrique.</p></div></div>`;
   }
   $("#deployBtn").onclick = () => {
-    if (!done || confirm("Recréer l'app à partir de cette analyse ?")) { state.phoneLinks = null; renderDeploy(true); }
+    if (!(done || (replaced && d.demo)) || confirm("Recréer l'app GoodBarber à partir de cette analyse (environ 3 minutes) ?")) { state.phoneLinks = null; renderDeploy(true); }
   };
   const pb = $("#previewBtn");
   if (pb) pb.onclick = () => openPhoneWindow(0);
@@ -1730,6 +1745,7 @@ function handleHash() {
 window.addEventListener("hashchange", handleHash);
 
 renderDemos();
+loadReadyDemos();
 loadHistory();
 api("/api/status").then(st => {
   state.browserAvailable = !!st.browser;

@@ -1,0 +1,526 @@
+{
+ "schema_version": "1.1.0",
+ "execution_id": "run_20261210_universita_di_corsica",
+ "identity": {
+  "app_name": "Università di Corsica",
+  "sector": "collectivite_tourisme",
+  "tagline": "Ancrée dans son territoire, ouverte sur le monde.",
+  "website": "https://www.universita.corsica/fr/",
+  "contact": {
+   "address": "Corte, France",
+   "phone": "0266490001",
+   "email": "communication@univ-corse.fr",
+   "opening_hours": null
+  },
+  "about_blocks": [
+   {
+    "kind": "text",
+    "text": "<p>Fondée en 1765 et rouverte en 1981, l’Université de Corse Pasquale Paoli est une structure pluridisciplinaire de formation et de recherche située à Corte. Elle propose plus de 130 diplômes du niveau bac au doctorat à ses 5 000 étudiants, tout en s&#x27;impliquant activement dans le développement socio-économique et culturel de son territoire.</p>",
+    "provenance": "ai_generated"
+   },
+   {
+    "kind": "text",
+    "text": "<p>AUSSI DANS L’ACTU actu.universita.corsica</p><p>Brochure Institutionnelle – Version Corse</p><p>Brochure Institutionnelle – Version Anglaise</p>",
+    "provenance": "collected"
+   },
+   {
+    "kind": "text",
+    "text": "<p>Fondée en 1765 et rouverte en 1981, l’Université de Corse Pasquale Paoli est une structure de formation et de recherche résolument ancrée dans son territoire, en prise directe avec les grandes problématiques locales, nationales et internationales.</p><p>Pluridisciplinaire, elle propose plus de 130 diplômes du niveau bac au doctorat, délivrés par 8 facultés, instituts et écoles. Ses formations à fort contenu professionnalisant s&#x27;articulent autour d&#x27;une identité scientifique forte et de projets structurants labellisés par le CNRS.</p>",
+    "provenance": "collected"
+   },
+   {
+    "kind": "text",
+    "text": "<p>Compte officiel de l&#x27;Università di Corsica Pasquale Paoli - Taguez vos photos avec #univcorsica #studiàincorsica  #studyincorsica #studiàincorti 🎓🗻🌅📸</p>",
+    "provenance": "collected"
+   }
+  ],
+  "social_links": [
+   {
+    "name": "Instagram",
+    "url": "https://www.instagram.com/univcorse"
+   },
+   {
+    "name": "Facebook",
+    "url": "https://www.facebook.com/univcorse"
+   },
+   {
+    "name": "YouTube",
+    "url": "https://www.youtube.com/c/univcorse"
+   },
+   {
+    "name": "X",
+    "url": "https://x.com/univcorse"
+   },
+   {
+    "name": "LinkedIn",
+    "url": "https://fr.linkedin.com/school/univcorse/"
+   }
+  ]
+ },
+ "visual_identity": {
+  "source": "logo : site officiel ; couleurs : mesurées sur le site affiché",
+  "logo_url": "https://www.universita.corsica/wp-content/uploads/2025/12/logo_univ_2025.png",
+  "primary_hex": "#FF5722",
+  "secondary_hex": "#4E61A0",
+  "background_hex": "#F4F4F4",
+  "surface_hex": "#FFFFFF",
+  "text_primary_hex": "#454545",
+  "text_secondary_hex": "#4B5563",
+  "link_hex": "#FF5722",
+  "header": {
+   "background_hex": "#F4F4F4",
+   "text_hex": "#FF5722",
+   "font_weight": 300
+  },
+  "buttons": {
+   "background_hex": "#FF5722",
+   "text_hex": "#FFFFFF",
+   "radius_px": 0
+  },
+  "fonts": {
+   "title": "Ubuntu",
+   "title_weight": 400,
+   "body": "Ubuntu"
+  },
+  "brand_colors": [
+   "#FF5722",
+   "#4E61A0",
+   "#7283C3",
+   "#F4F4F4",
+   "#454545"
+  ]
+ },
+ "design_brief": null,
+ "design_overrides": {
+  "_aide": "Choix imposés (optionnel, null = automatique). Priorité : ce bloc > visual_identity (collecte) > Gemini. Valeurs : python ai_app_builder.py --list-styles",
+  "ui_preset": null,
+  "corner_radius": null,
+  "app_name": null,
+  "tagline": null,
+  "about_title": null,
+  "home_intro_title": null,
+  "home_intro_text": null,
+  "style_register": null,
+  "menu_type": null,
+  "menu_style": null,
+  "header_layout": null,
+  "button_shape": null,
+  "palette": {
+   "primary": null,
+   "accent": null,
+   "background": null,
+   "surface": null,
+   "text": null,
+   "text_muted": null
+  },
+  "fonts": {
+   "title": null,
+   "title_weight": null,
+   "body": null
+  },
+  "sections_order": null,
+  "sections": {
+   "articles": {
+    "title": null,
+    "icon": null,
+    "show_on_home": null,
+    "home_title": null,
+    "list_template": null,
+    "item_template": null,
+    "home_template": null
+   },
+   "places": {
+    "title": null,
+    "icon": null,
+    "show_on_home": null,
+    "home_title": null,
+    "list_template": null,
+    "item_template": null,
+    "home_template": null
+   },
+   "photos": {
+    "title": null,
+    "icon": null,
+    "show_on_home": null,
+    "home_title": null,
+    "list_template": null,
+    "item_template": null,
+    "home_template": null
+   }
+  }
+ },
+ "contents": {
+  "articles": [
+   {
+    "title": "Bienvenue à l'Université de Corse",
+    "summary": "Bienvenue sur l'application mobile de Università di Corsica",
+    "date": "2026-12-10T22:24:03+01:00",
+    "provenance": "ai_generated",
+    "source_url": "https://www.universita.corsica/fr/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "https://www.universita.corsica/wp-content/uploads/2026/12/Site-web_RDV-Orientation-2026-2027-01.jpg",
+      "caption": "Bienvenue à l'Université de Corse",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Découvrez l&#x27;ensemble de nos formations, toute l&#x27;actualité des campus et la vie étudiante de l&#x27;Università di Corsica.</p>"
+     }
+    ]
+   },
+   {
+    "title": "E STRADE DI L’AVVENE - Salon des Formations du Supérieur",
+    "summary": "En images, le Salon des Formations du Supérieur qui se déroule ce jeudi 10 décembre au Palais des Congrès d’Ajaccio ! Tout au long de la journée, nos enseignants et personnels accueillent les lycéens et leurs parents…",
+    "date": "2026-12-10T00:00:00+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.instagram.com/univcorse/p/DgxKADvDSsG/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "http://localhost:8000/files/runs/demo-universita-di-corsica/media/b653e5d48f6b05.jpg",
+      "caption": "E STRADE DI L’AVVENE · Salon des Formations du Supérieur",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>E STRADE DI L’AVVENE | Salon des Formations du Supérieur</p><p>En images, le Salon des Formations du Supérieur qui se déroule ce jeudi 10 décembre au Palais des Congrès d’Ajaccio !</p><p>Tout au long de la journée, nos enseignants et personnels accueillent les lycéens et leurs parents pour leur faire découvrir l’offre de formation de l’Università di Corsica, répondre à leurs questions et les accompagner dans la construction de leur projet d’études supérieures.</p><p>Prochain rendez-vous le mardi 15 décembre, de 8h30 à 19h, à l’Institut de formation Amparà Méditerranée à Borgo (ex-IMF).</p><p>Organisé par la @cdc_corsica en partenariat avec l’Università di Corsica et @academie_corse.</p><p>V’aspettemu !</p>"
+     }
+    ]
+   },
+   {
+    "title": "Festa di a Nazione - 8 di dicembre",
+    "summary": "Ghjornu di memoria, di spartera è di tramandera, l’8 di dicembre ci adunisce intorn’à a nostra storia, a nostra lingua è a nostra cultura. Sta festa piglia quist’annu un sensu particulare per a nostra Università. In…",
+    "date": "2026-12-07T00:00:00+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.instagram.com/univcorse/p/Dgrax2FjcMw/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "http://localhost:8000/files/runs/demo-universita-di-corsica/media/c95ec6c53bb925.jpg",
+      "caption": "Festa di a Nazione · 8 di dicembre",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Festa di a Nazione | 8 di dicembre</p><p>Ghjornu di memoria, di spartera è di tramandera, l’8 di dicembre ci adunisce intorn’à a nostra storia, a nostra lingua è a nostra cultura.</p><p>Sta festa piglia quist’annu un sensu particulare per a nostra Università. In core di a cità Paolina, in Palazzu Naziunale, locu maiò di a storia corsa, hè vultata a presidenza di l’Università.</p><p>Priservà u nostru patrimoniu, fà lu campà è tramandà lu : hè què una di l’ambizione di l’Università di Corsica !</p><p>À l’uccasione di sta festa, v’invitemu à scopre o à scopre torna parechje risorse dedicate à Pasquale Paoli è à a storia di a Corsica :</p><p>Duie mostre in linea annant’à a M3C :</p><p>Pasquale Paoli et la formation des élites corses au XVIIIe siècle », mostra realizata sott’à a direzzione d’Antoine Laurent Serpentini, prufessore à l’Università di Corsica.</p><p>Documents inédits sur l’Université de Pasquale Paoli (1765-1768) », mostra realizata sott’à a direzzione di Jean André Cancellieri, prufessore à l’Università di Corsica.</p><p>A rivista Cuscenza, cù un focus annant’à Pasquale Paoli.</p><p>L’appiecazione Memento Paoli, escape game urbanu chì permette di scopre a storia di Corti è quella di Pasquale Paoli à travers’à parechji cuntenuti interattivi. Dispunibile annant’à iOS è Android.</p><p>Vi prupunimu dinù di riscopre a figura di u Babbu di a Patria à traversu una selezzione di ritratti di Pasquale Paoli, realizati da parechji artisti à longu à i seculi !</p><p>Bona Festa di a Nazione à tutte è à tutti !</p><p>Pasquale Paoli dans le Gentleman’s Magazine – 1768</p><p>En avril 1768, le Gentleman’s Magazine, célèbre revue londonienne, publie ce portrait de PAOLI gravé sur métal. L’œuvre est anonyme. BOSWELL en est certainement l’inspirateur car la grande influence de la publication auprès de la « gentry » permet de sensibiliser l’élite britannique aux problèmes de la Corse.</p><p>Format original : 163 x 102 mm</p><p>Pasquale Paoli par Smith, d’après Bambridge – 1769</p><p>Portrait anglais gravé à la manière noire par SMITH d’après le dessin de BAMBRIDGE. Indépendamment de sa grande qualité artistique, l’intérêt de cette grav</p>"
+     }
+    ]
+   },
+   {
+    "title": "Paolitech_corsica - 1ère école d’ingénieurs - Classement HappyAtSchool 2026 (<800…",
+    "summary": "L’école d’ingénieurs Paoli Tech de l’Università di Corsica décroche une nouvelle fois le 1er prix du classement HappyAtSchool de @choosemycompany_france qui récompense les établissements offrant la meilleure expérience…",
+    "date": "2026-12-07T00:00:00+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.instagram.com/univcorse/p/Dgp2_3jjfSj/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "http://localhost:8000/files/runs/demo-universita-di-corsica/media/bb31e374cbd933.jpg",
+      "caption": "paolitech_corsica — 1ère école d’ingénieurs – Classement HappyAtSchool 2026 (<800…",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>paolitech_corsica — 1ère école d’ingénieurs – Classement HappyAtSchool 2026 🏆 (&lt;800 étudiants)</p><p>L’école d’ingénieurs Paoli Tech de l’Università di Corsica décroche une nouvelle fois le 1er prix du classement HappyAtSchool de @choosemycompany_france qui récompense les établissements offrant la meilleure expérience étudiante.</p><p>Décernée à partir d’une enquête menée auprès des étudiants, cette distinction s’appuie sur plusieurs critères : la qualité de l’environnement de travail, le sens donné à la formation et au futur métier, l’accompagnement professionnel, l’insertion professionnelle, la gestion du stress et le sentiment de reconnaissance.</p><p>Déjà récompensée lors des précédentes éditions, Paoli Tech confirme la qualité de son environnement d’apprentissage et son engagement en faveur de l’épanouissement et de la réussite de ses élèves ingénieurs.</p><p>Découvrez notre école d’ingénieurs : https://paolitech.universita.corsica</p>"
+     }
+    ]
+   },
+   {
+    "title": "Parole aux majors",
+    "summary": "Ils ont terminé leur promotion à la première place... et ils nous racontent leur parcours ! Des témoignages inspirants, qui montrent que l’alternance est une véritable passerelle vers l’emploi. Merci à nos majors…",
+    "date": "2026-12-05T00:00:00+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.instagram.com/cfaunivcorse/reel/DgkiI78IbyY/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "http://localhost:8000/files/runs/demo-universita-di-corsica/media/8252ce44aec9ea.jpg",
+      "caption": "PAROLE AUX MAJORS",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>PAROLE AUX MAJORS 🎤</p><p>Ils ont terminé leur promotion à la première place... et ils nous racontent leur parcours !</p><p>Des témoignages inspirants, qui montrent que l’alternance est une véritable passerelle vers l’emploi.</p><p>Merci à nos majors d’avoir accepté de se confier devant la caméra, et encore bravo pour ce beau parcours ! 👏</p><p>CFA UNIV CORSE</p><p>Bât. Jean-Toussaint Desanti, Corte</p><p>04 95 45 02 33</p><p>apprentissage@univ-corse.fr</p><p>apprentissagecorse #alternancecorse #universitàdicorsica #cfaunivcorse #majorsdepromotion</p>"
+     }
+    ]
+   },
+   {
+    "title": "Giru di i campus di l'Università di Corsica !",
+    "summary": "Trà mudernità è identità per custrì l'avvene di a nostra giuventù è a ricerca per u territoriu ! Au cœur de Corti, dans un environnement naturel privilégié, les campus Mariani et Grimaldi accueillent chaque jour les…",
+    "date": "2026-12-03T00:00:00+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.instagram.com/univcorse/p/Dge-OOTCO2H/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "http://localhost:8000/files/runs/demo-universita-di-corsica/media/6d5390fb609fcf.jpg",
+      "caption": "Giru di i campus di l'Università di Corsica !",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Giru di i campus di l&#x27;Università di Corsica !</p><p>Trà mudernità è identità per custrì l&#x27;avvene di a nostra giuventù è a ricerca per u territoriu !</p><p>Au cœur de Corti, dans un environnement naturel privilégié, les campus Mariani et Grimaldi accueillent chaque jour les étudiants, enseignants, chercheurs et personnels de l’Università di Corsica.</p><p>Le campus Mariani accueille la @fllashs, @fac_droit_corse_, l&#x27;@iaecorse  et l&#x27;@inspe_universita_di_corsica.</p><p>Le campus Grimaldi abrite quant à lui la @fac.science.techniques.sante, @iutdecorse et @paolitech_corsica.</p><p>Au-delà de ces composantes de formation, nos campus accueillent également la Bibliothèque Universitaire, des laboratoires de recherche ainsi que de nombreux espaces de vie dédiés à la communauté universitaire.</p><p>STUDIÀ HÈ LIBERTÀ</p>"
+     }
+    ]
+   },
+   {
+    "title": "Ressources numériques utiles : mirofish et autres outils",
+    "summary": "Ressources numériques pratiques, dont mirofish. Cet article Ressources numériques utiles : mirofish et autres outils est issu du site de l' Università di Corsic",
+    "date": "2026-11-28T08:08:15+00:00",
+    "provenance": "collected",
+    "source_url": "https://www.universita.corsica/fr/ressources-numeriques-utiles-2/?utm_source=rss&utm_medium=rss&utm_campaign=ressources-numeriques-utiles-2",
+    "blocks": [
+     {
+      "kind": "text",
+      "text": "<p>Ressources numériques pratiques, dont mirofish. Cet article Ressources numériques utiles : mirofish et autres outils est issu du site de l&#x27; Università di Corsica Pasquale Paoli .</p>"
+     }
+    ]
+   }
+  ],
+  "events": [],
+  "places": [],
+  "photos": [
+   {
+    "image": "https://www.universita.corsica/wp-content/uploads/2025/12/PPDB.jpg",
+    "title": "PPDB",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://www.universita.corsica/wp-content/uploads/2025/12/batiment-guelfucci.jpg",
+    "title": "Batiment guelfucci",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://www.universita.corsica/wp-content/uploads/2025/12/centre-dexamens.jpg",
+    "title": "Centre dexamens",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://www.universita.corsica/wp-content/uploads/2025/12/batiment-simeoni.jpg",
+    "title": "Batiment simeoni",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   },
+   {
+    "image": "http://localhost:8000/files/runs/demo-universita-di-corsica/media/9d8560063d1aeb.jpg",
+    "title": "E STRADE DI L’AVVENE - Salon des Formations du Supérieur",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   },
+   {
+    "image": "http://localhost:8000/files/runs/demo-universita-di-corsica/media/2c54bf15caceeb.jpg",
+    "title": "E STRADE DI L’AVVENE - Salon des Formations du Supérieur",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://www.universita.corsica/wp-content/uploads/2016/10/chantier-campus-mariani-1024x686.jpg",
+    "title": "Chantier campus mariani",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://www.universita.corsica/wp-content/uploads/2016/10/presentation_patrimoine-1024x683.jpg",
+    "title": "",
+    "description": "Visuel collecté pour Università di Corsica.",
+    "provenance": "collected"
+   }
+  ]
+ },
+ "telemetry": {
+  "sources_consulted": [
+   {
+    "type": "tavily",
+    "target": "https://portailweb.universita.corsica/stockage_public/portail/baaaab2f/files/PLANCHE%20FLLASHS%202026.pdf",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://gisetudestouristiques.fr/partenaires/corte-universite-de-corse-pascal-paoli",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.energierecrute.com/en/energy-and-environment-company/company-universita-di-corsica-2485/presentation",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://orientazione.isula.corsica/definir-mon-projet/etudier-en-corse/etudiant",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.universita.corsica/fr/universita/presentation",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://studia.universita.corsica/article.php?id_art=453&id_rub=269&id_menu=2&id_cat=0&id_site=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://applisweb.universita.corsica/devu/fiches_diplomes/fiches_diplomes-front/index-front.php?rbk=2&profil=&id_site=29&acces=ok&id_art=1262&id_rub=439&id_fiche=CST_M_SCIENVIRON_RISQUESMAJEURS",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.corsenetinfos.corsica/ads/244483",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "gemini_extract",
+    "target": "gemini://extract/gemini-3.5-flash-lite",
+    "status": "success",
+    "items_extracted": 2
+   },
+   {
+    "type": "open_data_adresse",
+    "target": "https://api-adresse.data.gouv.fr/search/?q=Corte%2C%20France&limit=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "open_data_sirene",
+    "target": "https://recherche-entreprises.api.gouv.fr/search?q=Universita%20di%20corsica%20Pluridisciplinaire%20et%20ancr%C3%A9e%20dans%20son%20territoire%2C%20l%E2%80%99Universit%C3%A9%20de%20Corse%20Pasquale%20Paoli%20propose%20plus%20de%20100%20dipl%C3%B4mes%20du%E2%80%A6&page=1&per_page=1",
+    "status": "skipped",
+    "items_extracted": 0
+   },
+   {
+    "type": "social",
+    "target": "https://www.youtube.com/c/univcorse",
+    "status": "skipped",
+    "items_extracted": 0
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/mentions-legales/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/contacts/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/universita/presentation/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/universita/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/etudier/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "rss",
+    "target": "https://www.universita.corsica/fr/feed/",
+    "status": "success",
+    "items_extracted": 2
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/mentions-legales/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/contacts/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/universita/presentation/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.universita.corsica/fr/universita/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "rss",
+    "target": "https://www.universita.corsica/fr/feed/",
+    "status": "success",
+    "items_extracted": 2
+   },
+   {
+    "type": "page_affichee",
+    "target": "https://www.universita.corsica/fr/",
+    "status": "success",
+    "items_extracted": 2
+   },
+   {
+    "type": "instagram",
+    "target": "https://www.instagram.com/univcorse",
+    "status": "success",
+    "items_extracted": 7
+   },
+   {
+    "type": "facebook",
+    "target": "https://www.facebook.com/univcorse",
+    "status": "success",
+    "items_extracted": 2
+   }
+  ],
+  "timings_seconds": {
+   "collection": 14.787,
+   "visual_identity": 0.073,
+   "llm_synthesis": 0.0,
+   "enrichment": 39.46,
+   "verification": 5.433
+  },
+  "llm_usage": {
+   "model": "gemini-3.5-flash-lite",
+   "prompt_tokens": 13747,
+   "completion_tokens": 1277,
+   "estimated_cost_usd": 0.007316
+  }
+ }
+}

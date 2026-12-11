@@ -1,0 +1,418 @@
+{
+ "status": "completed",
+ "generated_at": "2026-12-11T04:12:16",
+ "payload": "builder_payload.json",
+ "app": {
+  "name": "Corsica Ferries",
+  "preview_url": null,
+  "pages": {
+   "articles": "79741398",
+   "photos": "79741402",
+   "about": "79741407"
+  }
+ },
+ "design_plan": {
+  "app_name": "Corsica Ferries",
+  "tagline": "Réservez votre ferry pour la Corse, la Sardaigne et les Baléares",
+  "style_register": "editorial",
+  "rationale_identity": "La palette jaune et bleu marine évoque immédiatement l'identité maritime de la compagnie et ses navires, associée à des polices modernes et lisibles.",
+  "rationale_structure": "Les actualités regroupent les informations de voyage et les annonces, tandis que la galerie met en valeur les navires et les traversées.",
+  "audiences": [
+   "Vacanciers",
+   "Professionnels",
+   "Voyageurs réguliers"
+  ],
+  "palette": {
+   "primary": "#FFED00",
+   "accent": "#262C6C",
+   "background": "#F9F9F5",
+   "surface": "#FFFFFF",
+   "text": "#232215",
+   "text_muted": "#4B5563",
+   "header_bg": null,
+   "header_fg": null
+  },
+  "fonts": {
+   "title": "Montserrat",
+   "title_weight": 700,
+   "body": "Market Pro",
+   "header_weight": null
+  },
+  "menu_style": "brand",
+  "button_shape": "Rounded",
+  "home_intro_title": "Bienvenue à bord",
+  "home_intro_text": "Corsica Ferries assure le transport de passagers, de véhicules et de fret entre le continent et la Corse, la Sardaigne et les Baléares.",
+  "about_title": "À propos",
+  "about_html": "<p>Corsica Ferries est une compagnie maritime franco-italienne qui assure le transport de passagers, de véhicules et de fret entre le continent (France et Italie) et la Corse, la Sardaigne et les Baléares.</p><p>Fondée en 1968 par Pascal Lota, la compagnie est devenue un acteur incontournable du transport maritime en Méditerranée, reliant les ports continentaux aux îles de beauté et environnantes.</p>",
+  "practical_info_html": "<p>Adresse : Avenue Pascal Lota, 20296 Bastia</p><p>Email : infos@corsicaferries.com</p>",
+  "sections": [
+   {
+    "key": "articles",
+    "title": "Actualités",
+    "menu_label": "Actualités",
+    "icon": "newspaper",
+    "list_style": "editorial",
+    "show_on_home": true,
+    "home_title": "Dernières actualités"
+   },
+   {
+    "key": "photos",
+    "title": "Galerie",
+    "menu_label": "Galerie",
+    "icon": "photo",
+    "list_style": "visual",
+    "show_on_home": true,
+    "home_title": "En images"
+   }
+  ],
+  "ui_preset": "modern_cards",
+  "corner_radius": 16
+ },
+ "design_tokens": {
+  "primary": "#FFED00",
+  "on_primary": "#111111",
+  "accent": "#262C6C",
+  "on_accent": "#FFFFFF",
+  "accent_text": "#262C6C",
+  "background": "#F9F9F5",
+  "surface": "#FFFFFF",
+  "text": "#232215",
+  "text_muted": "#4B5563",
+  "title": "#111111",
+  "border": "#E5E4E3",
+  "header_bg": "#FFED00",
+  "header_fg": "#232215",
+  "menu_bg": "#FFED00",
+  "menu_active": "#262C6C",
+  "menu_inactive": "#645E0B"
+ },
+ "contrast_ratios": {
+  "text": 16.02,
+  "text_muted": 7.56,
+  "title": 18.88,
+  "accent_text": 12.66,
+  "header": 13.25,
+  "menu_active": 10.47
+ },
+ "llm_usage_design": {
+  "model": "gemini-3.5-flash-lite",
+  "mode": "gemini",
+  "prompt_tokens": 5487,
+  "completion_tokens": 726,
+  "seconds": 5.15,
+  "estimated_cost_usd": 0.00346,
+  "design_brief": null
+ },
+ "published_contents": [
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Bienvenue à bord !",
+   "image": true,
+   "provenance": "ai_generated",
+   "source": "https://www.corsica-ferries.fr",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Comparez, embarquez",
+   "image": false,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/corsicaferries_officiel/reel/DYkP80CAJ_m/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Entre mer et montagne, notre Mega Serena amarré port de Bastia.",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/corsicaferries_officiel/p/DgsgHUtGxBN/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Une belle table, la Méditerranée pour horizon...",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/corsicaferries_officiel/p/DgpYQDfiFRN/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Escapade d'automne à Nice",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/corsicaferries_officiel/p/DgLBFy-CGSV/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Nous nous engageons à réduire notre impact environnemental grâce à notre Eco-Programme…",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/corsicaferries_officiel/p/DgF3gFtCItS/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Quand le Pascal Lota quitte le port de Bastia et croise l'un de nos navire !",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/corsicaferries_officiel/p/DgNDjLmFdXY/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Billets de ferry Corse, Sardaigne, Baléares : tarifs Standard et Flex",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.corsica-ferries.fr/promo/tarifs.html",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Yellow friday - Jusqu'à -70% ☀️",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.youtube.com/shorts/zdS6Olqowt8",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Top départ pour l’été 2027 ☀️",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.youtube.com/shorts/1cKtW0MCD_c",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Rencontre avec notre Commissaire de Bord ⛴️",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.youtube.com/shorts/0We2XXc61HE",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Entre mer et montagne, notre Mega Serena amarré port de Bastia.",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Highlight voyage landscape",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Highlight restauration",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "À propos",
+   "type": "page",
+   "title": "À propos",
+   "provenance": "ai_generated (à partir des données collectées)",
+   "source": "gemini",
+   "ok": true,
+   "error": null
+  }
+ ],
+ "contrast_fixes": [],
+ "collected_style": {
+  "palette": {
+   "primary": "#FFED00",
+   "accent": "#262C6C",
+   "background": "#F9F9F5",
+   "surface": "#FFFFFF",
+   "text": "#232215",
+   "text_muted": "#4B5563"
+  },
+  "fonts": {
+   "title": "Montserrat",
+   "body": "Market Pro"
+  }
+ },
+ "layout_overrides": {
+  "menu_type": "floating_tab_bar",
+  "header_layout": null,
+  "ui_preset": "modern_cards",
+  "corner_radius": 16,
+  "templates": {
+   "articles": {
+    "list_template": "Une Grid Visual",
+    "item_template": "ToolBar Down",
+    "home_template": "Slideshow"
+   },
+   "videos": {
+    "list_template": "Visual Card",
+    "home_template": "Visual Cards"
+   },
+   "places": {
+    "list_template": "Visual",
+    "home_template": "MapView"
+   },
+   "about": {
+    "page_template": "Banner"
+   },
+   "photos": {}
+  },
+  "template_only": {
+   "articles": [
+    "home_template",
+    "item_template",
+    "list_template"
+   ],
+   "videos": [
+    "home_template",
+    "list_template"
+   ],
+   "places": [
+    "home_template",
+    "list_template"
+   ],
+   "about": [
+    "page_template"
+   ]
+  },
+  "app_template": "contenu",
+  "home_order": [
+   "articles",
+   "videos",
+   "places"
+  ]
+ },
+ "verification": {
+  "checks": [
+   {
+    "section": "articles",
+    "page": "Actualités",
+    "id": "79741398",
+    "published": true,
+    "in_menu": true,
+    "items": 11,
+    "layouts": {
+     "list": "Enriched Classic",
+     "item_page": "ToolBar Down Classic"
+    }
+   },
+   {
+    "section": "photos",
+    "page": "Galerie",
+    "id": "79741402",
+    "published": true,
+    "in_menu": true,
+    "items": 3,
+    "layouts": {
+     "list": "Visual Card"
+    }
+   },
+   {
+    "section": "about",
+    "page": "À propos",
+    "id": "79741407",
+    "published": true,
+    "in_menu": true,
+    "items": null,
+    "layouts": {
+     "list": "Banner"
+    }
+   }
+  ],
+  "preview_url": null,
+  "home_blocks": [
+   "Texte",
+   "Actualités"
+  ],
+  "foreign_in_menu": []
+ },
+ "steps": [
+  {
+   "step": "identity",
+   "seconds": 25.12,
+   "settings_changed": 30
+  },
+  {
+   "step": "structure",
+   "seconds": 11.28,
+   "pages": {
+    "articles": "79741398",
+    "photos": "79741402",
+    "about": "79741407"
+   },
+   "hidden": 1
+  },
+  {
+   "step": "contents",
+   "seconds": 22.73,
+   "removed": 14,
+   "published": 15,
+   "failed": 0
+  },
+  {
+   "step": "style_sections",
+   "seconds": 41.24,
+   "settings_changed": 37
+  },
+  {
+   "step": "home",
+   "seconds": 32.44,
+   "blocks": 2
+  },
+  {
+   "step": "verify",
+   "seconds": 12.72
+  }
+ ],
+ "human_interventions": [
+  "Cliquer sur « Publier » dans le back-office GoodBarber : les changements de design restent en brouillon (visibles dans l'aperçu) tant qu'ils ne sont pas publiés ; les contenus sont déjà en ligne.",
+  "Image écartée (trop petite, 360x640 px) : « Comparez, embarquez » [articles] — fournir un visuel d'au moins 480 px de large si elle est importante.",
+  "1 ancienne(s) page(s) masquée(s) et sortie(s) du menu : à supprimer depuis le back-office si souhaité (la suppression demande une confirmation humaine)."
+ ],
+ "mcp": {
+  "tool_calls": 160,
+  "refusals": []
+ },
+ "duration_seconds": 152.8,
+ "cost_estimate_usd": {
+  "design_llm": 0.00346,
+  "collection_llm": 0.006779,
+  "total": 0.01024
+ }
+}

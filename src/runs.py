@@ -116,6 +116,7 @@ def list_runs() -> list[dict[str, Any]]:
         dep = _read_json_safe(f.parent / "deploy_status.json") or {}
         out.append({"id": f.parent.name, "name": st.get("name"), "status": st.get("enrichment", "none"),
                     "installed": f.parent.name == installed, "built": dep.get("state") == "done",
+                    "demo": bool(st.get("demo")),
                     "when": time.strftime("%d/%m %H:%M", time.localtime(st.get("created", f.stat().st_mtime)))})
     return out
 

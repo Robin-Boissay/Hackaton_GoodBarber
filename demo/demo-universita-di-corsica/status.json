@@ -1,0 +1,60 @@
+{
+ "name": "Universita di corsica",
+ "created": 1796937804.108953,
+ "query": {
+  "name": "Universita di corsica",
+  "description": "Pluridisciplinaire et ancrée dans son territoire, l’Université de Corse Pasquale Paoli propose plus de 100 diplômes du…",
+  "urls": [
+   "https://www.universita.corsica/fr/",
+   "https://www.universita.corsica",
+   "https://www.instagram.com/univcorse",
+   "https://www.facebook.com/univcorse",
+   "https://www.youtube.com/c/univcorse"
+  ],
+  "references": [],
+  "entity_type_hint": null,
+  "logo_url": "https://www.universita.corsica/wp-content/uploads/2025/12/logo_univ_2025.png",
+  "language": "fr",
+  "authorized_site": false,
+  "no_official_website": false
+ },
+ "enrichment": "done",
+ "contract": {
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "contents.events est vide : la rubrique correspondante sera vide ou absente",
+   "7 image(s) servies par ce poste (http://localhost:8000) : GoodBarber ne pourra pas les télécharger. Définir PUBLIC_BASE_URL avec l'adresse publique du serveur (tunnel, hébergement)",
+   "articles[6] « Ressources numériques utiles : mirofish  » n'a pas d'image",
+   "articles[7] « Contacts | Università di Corsica Pasqual » n'a pas d'image",
+   "articles[8] « Présentation & données clés | Università » n'a pas d'image",
+   "articles[9] « Découvrir l'Università di Corsica | Univ » n'a pas d'image",
+   "1 contenu(s) marqué(s) ai_generated"
+  ]
+ },
+ "website": "https://www.universita.corsica/fr/",
+ "social_links": {
+  "instagram": "https://www.instagram.com/univcorse",
+  "facebook": "https://www.facebook.com/univcorse",
+  "youtube": "https://www.youtube.com/c/univcorse",
+  "x": "https://x.com/univcorse",
+  "linkedin": "https://fr.linkedin.com/school/univcorse/"
+ },
+ "pages": 12,
+ "source_errors": {
+  "https://recherche-entreprises.api.gouv.fr/search?q=Universita%20di%20corsica%20Pluridisciplinaire%20et%20ancr%C3%A9e%20dans%20son%20territoire%2C%20l%E2%80%99Universit%C3%A9%20de%20Corse%20Pasquale%20Paoli%20propose%20plus%20de%20100%20dipl%C3%B4mes%20du%E2%80%A6&page=1&per_page=1": "Aucun résultat SIRENE",
+  "https://www.youtube.com/c/univcorse": "channel_id YouTube introuvable"
+ },
+ "steps": {
+  "direction_artistique": "done",
+  "reseaux_sociaux": "done",
+  "visuels": "done"
+ },
+ "enrich_started": 1796937804.160792,
+ "changes": [
+  "couleur principale mesurée sur le site : #4E61A0 → #FF5722",
+  "15 visuels sélectionnés (logos, icônes et doublons écartés)",
+  "5 publications Instagram/Facebook ajoutées aux actualités"
+ ],
+ "demo": true
+}

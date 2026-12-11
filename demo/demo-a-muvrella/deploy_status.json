@@ -1,0 +1,40 @@
+{
+ "state": "done",
+ "shots": [
+  {
+   "label": "Accueil",
+   "files": [
+    "preview/p0_1.jpg",
+    "preview/p0_2.jpg"
+   ]
+  },
+  {
+   "label": "Randonnées",
+   "files": [
+    "preview/p1_1.jpg",
+    "preview/p1_2.jpg"
+   ]
+  },
+  {
+   "label": "Lieux",
+   "files": [
+    "preview/p2_1.jpg"
+   ]
+  },
+  {
+   "label": "Galerie",
+   "files": [
+    "preview/p3_1.jpg",
+    "preview/p3_2.jpg"
+   ]
+  },
+  {
+   "label": "À propos",
+   "files": [
+    "preview/p4_1.jpg",
+    "preview/p4_2.jpg"
+   ]
+  }
+ ],
+ "demo": true
+}

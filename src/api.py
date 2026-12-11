@@ -34,6 +34,7 @@ from src.models.input import InputQuery
 from src.pipeline import enrich_blueprint, enrichment_dir_for, run_data_pipeline
 from src import runs
 from src.quality import quality_for_run
+from src.demo import install_demos
 
 PRESETS_PATH = Path(__file__).resolve().parent.parent / "presets" / "demo_cases.json"
 
@@ -42,6 +43,19 @@ app = FastAPI(
     version="1.0.0",
     description="Collecte multi-sources, identité visuelle et génération du payload exact GoodBarber (Collecté vs Généré).",
 )
+
+
+async def _install_demo_examples() -> None:
+    """Exemples prêts du dossier demo/ (mode démo sans réseau) : recopiés dans output/runs s'ils manquent."""
+    try:
+        added = install_demos(runs.RUNS)
+        if added:
+            print(f"Exemples de démonstration installés : {', '.join(added)}")
+    except OSError as exc:  # un exemple illisible ne doit pas empêcher le serveur de démarrer
+        print(f"Exemples de démonstration non installés : {exc}")
+
+
+app.router.on_startup.append(_install_demo_examples)
 
 
 @app.get("/health")

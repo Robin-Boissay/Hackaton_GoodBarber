@@ -1,0 +1,477 @@
+{
+ "schema_version": "1.1.0",
+ "execution_id": "run_20261211_a_muvrella_randonnees",
+ "identity": {
+  "app_name": "A Muvrella Randonnées",
+  "sector": "collectivite_tourisme",
+  "tagline": "Randonnées à la journée en Corse avec un accompagnateur diplômé",
+  "website": "https://www.randonnee-corse-amuvrella.com",
+  "contact": {
+   "address": "125 Marine de Solaro, 20240 Solaro",
+   "phone": "06 74 66 00 48",
+   "email": "contact@amuvrella.com",
+   "opening_hours": "Ouvert toute l'année"
+  },
+  "about_blocks": [
+   {
+    "kind": "text",
+    "text": "<p>A Muvrella Randonnées propose des randonnées guidées à la journée en petits groupes sur les sites emblématiques de la montagne corse, tels que le plateau du Coscione, Bavella, l&#x27;Ospédale, les Pozzi et le Monte Renoso. Ouvert toute l&#x27;année, l&#x27;établissement propose également des sorties en raquettes à neige en hiver.</p>",
+    "provenance": "ai_generated"
+   },
+   {
+    "kind": "text",
+    "text": "<p>Randonnées à la journée en Corse, vers le Coscione, l&#x27;Ospédale, les Pozzi, Bavella, et le Renoso, au départ de Ghisonaccia, Solenzara et Porto Vecchio. Découvrez les merveilles de la montagne Corse guidés par un acompagnateur D.E. L&#x27;hiver, randonnées en raquettes à neige sur toute la Corse (Ghisoni, Quenza, Asco...)</p>",
+    "provenance": "collected"
+   },
+   {
+    "kind": "text",
+    "text": "<p>Encadrées par Christophe Melchers, accompagnateur en montagne diplômé d&#x27;État et passionné par la faune et la flore insulaires, les randonnées s&#x27;adressent à tous les niveaux dans une ambiance conviviale.</p><p>Spécialisé dans la découverte des paysages corses hors des sentiers battus, l&#x27;organisme propose des formules à la journée incluant des panoramas exceptionnels, des balades vers les pozzi ou encore des options de pique-nique corse.</p>",
+    "provenance": "collected"
+   }
+  ]
+ },
+ "visual_identity": {
+  "source": "logo : site officiel ; couleurs : mesurées sur le site affiché",
+  "logo_url": "https://u.jimcdn.com/cms/o/s9962dc72f7845791/emotion/crop/header.jpg?t=1398018603",
+  "primary_hex": "#EF7E01",
+  "secondary_hex": "#70703E",
+  "background_hex": "#2B2828",
+  "surface_hex": "#1F2937",
+  "text_primary_hex": "#FFFFFF",
+  "text_secondary_hex": "#CBD5E1",
+  "link_hex": "#EAC56A",
+  "header": {
+   "background_hex": null,
+   "text_hex": null,
+   "font_weight": null
+  },
+  "buttons": {
+   "background_hex": "#EFEFEF",
+   "text_hex": "#000000",
+   "radius_px": 0
+  },
+  "fonts": {
+   "title": "Trebuchet MS",
+   "title_weight": 400,
+   "body": "Verdana"
+  },
+  "brand_colors": [
+   "#EF7E01",
+   "#70703E",
+   "#EAC56A",
+   "#2B2828",
+   "#FFFFFF"
+  ]
+ },
+ "design_brief": null,
+ "design_overrides": {
+  "_aide": "Choix imposés (optionnel, null = automatique). Priorité : ce bloc > visual_identity (collecte) > Gemini. Valeurs : python ai_app_builder.py --list-styles",
+  "ui_preset": null,
+  "corner_radius": null,
+  "app_name": null,
+  "tagline": null,
+  "about_title": null,
+  "home_intro_title": null,
+  "home_intro_text": null,
+  "style_register": null,
+  "menu_type": null,
+  "menu_style": null,
+  "header_layout": null,
+  "button_shape": null,
+  "palette": {
+   "primary": null,
+   "accent": null,
+   "background": null,
+   "surface": null,
+   "text": null,
+   "text_muted": null
+  },
+  "fonts": {
+   "title": null,
+   "title_weight": null,
+   "body": null
+  },
+  "sections_order": null,
+  "sections": {
+   "articles": {
+    "title": null,
+    "icon": null,
+    "show_on_home": null,
+    "home_title": null,
+    "list_template": null,
+    "item_template": null,
+    "home_template": null
+   },
+   "places": {
+    "title": null,
+    "icon": null,
+    "show_on_home": null,
+    "home_title": null,
+    "list_template": null,
+    "item_template": null,
+    "home_template": null
+   },
+   "photos": {
+    "title": null,
+    "icon": null,
+    "show_on_home": null,
+    "home_title": null,
+    "list_template": null,
+    "item_template": null,
+    "home_template": null
+   }
+  }
+ },
+ "contents": {
+  "articles": [
+   {
+    "title": "Bienvenue avec A Muvrella Randonnées",
+    "summary": "Bienvenue sur l'application mobile de A Muvrella Randonnées",
+    "date": "2026-12-11T03:42:20+01:00",
+    "provenance": "ai_generated",
+    "source_url": "https://www.randonnee-corse-amuvrella.com",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "https://image.jimcdn.com/app/cms/image/transf/none/path/s9962dc72f7845791/image/if579e5984b79d119/version/1618167595/christophe-melchers-guide-en-corse-randonn%C3%A9es-en-corse.jpg",
+      "caption": "Bienvenue avec A Muvrella Randonnées",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Partez à la découverte des merveilles de la montagne corse en toute sécurité aux côtés d&#x27;un guide diplômé d&#x27;État.</p>"
+     }
+    ]
+   },
+   {
+    "title": "Présentation de la randonnée au plateau du Coscione",
+    "summary": "Eté comme hiver, le plateau du Cuscionu est un lieu d'excursion fantastique. Au printemps, en été et à l'automne, les nombreux animaux présents sur le site émer",
+    "date": "2020-02-19T06:59:49+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/2020/02/19/pr%C3%A9sentation-de-la-randonn%C3%A9e-au-plateau-du-coscione/",
+    "blocks": [
+     {
+      "kind": "text",
+      "text": "<p>Eté comme hiver, le plateau du Cuscionu est un lieu d&#x27;excursion fantastique. Au printemps, en été et à l&#x27;automne, les nombreux animaux présents sur le site émerveilleront petits et grands. L&#x27;hiver, lorsque la neige est présente, le paysage change totalement. Etendues blanches à perte de vue, rochers mystérieux couronnés de neige. Entre pozzines, torrents, landes et pâturages je vous guiderai dans ce labyrinthe de paysages fantastiques que parcour</p>"
+     }
+    ]
+   },
+   {
+    "title": "Mouflons de Corse dans le massif de Bavella",
+    "summary": "Mouflons de Corse dans le massif de Bavella",
+    "date": "2020-01-18T07:55:25+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/2020/01/18/mouflons-de-corse-dans-le-massif-de-bavella/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/ib042c0e06755df06/version/1579331184/image.jpg",
+      "caption": "Mouflons de Corse dans le massif de Bavella",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Mouflons de Corse dans le massif de Bavella</p>"
+     }
+    ]
+   },
+   {
+    "title": "Bavella décembre 2019",
+    "summary": "Randonnée à Bavella décembre 2019",
+    "date": "2019-12-02T19:25:55+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/2019/12/02/bavella-d%C3%A9cembre-2019/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/ibc656b9695e94d7a/version/1575311352/image.jpg",
+      "caption": "Bavella décembre 2019",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Randonnée à Bavella décembre 2019</p>"
+     }
+    ]
+   },
+   {
+    "title": "Randonnées en Corse en automne.",
+    "summary": "Programme des randonnées vacances de la Toussaint 2019 Mardi 15 octobre : Bavella, sur les traces des mouflons. Jeudi 17 octobre : Plateau du Coscione. Dimanche",
+    "date": "2019-10-13T11:36:15+02:00",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/2019/10/13/randonn%C3%A9es-en-corse-en-automne/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/ie4aa20cdf17eafa8/version/1570959755/image.jpg",
+      "caption": "Randonnées en Corse en automne.",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Programme des randonnées vacances de la Toussaint 2019 Mardi 15 octobre : Bavella, sur les traces des mouflons. Jeudi 17 octobre : Plateau du Coscione. Dimanche 20 octobre : Plateau du Coscione. Mardi 22 octobre : Plateau du Coscione. Jeudi 24 octobre : bavella, sur les traces des mouflons. Vendredi 25 octobre : Forêt de l&#x27;Ospedale. Mardi 29 octobre : Bavella, sur les traces des mouflons. Mercredi 30 octobtre : Plateau du Coscione. Vendredi 1er n</p>"
+     }
+    ]
+   },
+   {
+    "title": "Randonnée raquettes à neige 2018",
+    "summary": "Randonnées en raquettes à neige 2018 2 Types de randonnées faciles à la journée : - Adultes et Ados (à partir de 10 ans) : environ 4 heures de marche et 350 m d",
+    "date": "2018-03-31T17:16:54+02:00",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/2018/03/31/randonn%C3%A9e-raquettes-%C3%A0-neige-2018/",
+    "blocks": [
+     {
+      "kind": "photo",
+      "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/i044e6d95edc4e75d/version/1522509963/image.jpg",
+      "caption": "Randonnée raquettes à neige 2018",
+      "is_thumbnail": true
+     },
+     {
+      "kind": "text",
+      "text": "<p>Randonnées en raquettes à neige 2018 2 Types de randonnées faciles à la journée : - Adultes et Ados (à partir de 10 ans) : environ 4 heures de marche et 350 m de dénivelé - Famille (enfants à partir de 7 ans) : Environ 2 heures de marche et 200 m de dénivelé. Tarifs : Adulte 35 € avec location du matériel (raquettes et bâtons) 25 € sans location Enfant (- de 15 ans) 25 € avec location du matériel (raquettes et bâtons) 15 € sans location Café, thé</p>"
+     }
+    ]
+   },
+   {
+    "title": "Programme des randos du 3 au 8 mai 2017",
+    "summary": "Programme des randonnées du 3 mai au 8 mai 2017 Venez découvrir les plus beaux paysages du Sud de la Corse. Randonnées sur Bavella, l'Ospédale, le plateau du Co",
+    "date": "2017-05-02T21:46:41+02:00",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/2017/05/02/programme-des-randos-du-3-au-8-mai-2017/",
+    "blocks": [
+     {
+      "kind": "text",
+      "text": "<p>Programme des randonnées du 3 mai au 8 mai 2017 Venez découvrir les plus beaux paysages du Sud de la Corse. Randonnées sur Bavella, l&#x27;Ospédale, le plateau du Coscione et les pozzi pour partir à la découverte de ces lieux magiques au printemps. Randonnées entre 3 et 5 heures, picnic sur place. Niveau facile, entre 200 et 550 m de dénivelé. Mercredi 3 mai : Bavella (sur les traces des mouflons) Vendredi 5 mai : L’Ospedale Samedi 6 mai : Bavella (su</p>"
+     }
+    ]
+   },
+   {
+    "title": "Tarifs randonnées Corse",
+    "summary": "Randonnées Corse à la journée, tous niveaux, vers les Pozzi, Bavella, le Renoso. Day-walks in Corsica for every level, to Pozzi, Bavella, Renoso.",
+    "date": "2026-12-11T03:42:20+01:00",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/français/tarifs/",
+    "blocks": [
+     {
+      "kind": "text",
+      "text": "<p>35 € adulte et 20 € enfant (- de 15 ans)</p><p>(café et canistrelli, et jus d&#x27;orange).</p>"
+     }
+    ]
+   }
+  ],
+  "events": [],
+  "places": [
+   {
+    "title": "Bavella",
+    "summary": "Aiguilles de granit, forêt sauvage et vallons secrets avec panorama sur le sud de la Corse.",
+    "address": "Col de Bavella",
+    "latitude": 41.851429,
+    "longitude": 9.359036,
+    "phone": "06 74 66 00 48",
+    "website": "https://www.randonnee-corse-amuvrella.com",
+    "pin_color": "#EF7E01",
+    "provenance": "collected",
+    "source_url": "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+    "blocks": [
+     {
+      "kind": "text",
+      "text": "<p>Aiguilles de granit, forêt sauvage et vallons secrets avec panorama sur le sud de la Corse.</p><p>Adresse : Col de Bavella</p><p>Site web : https://www.randonnee-corse-amuvrella.com</p>"
+     }
+    ]
+   }
+  ],
+  "photos": [
+   {
+    "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=4096x4096:format=jpg/path/s9962dc72f7845791/image/i966a8500820c5823/version/1560206483/image.jpg",
+    "title": "Randonnées Corse",
+    "description": "Visuel collecté pour A Muvrella Randonnées.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x10000:format=jpg/path/s9962dc72f7845791/image/i1ecb7705742e50a5/version/1708154853/image.jpg",
+    "title": "Randonnées Corse",
+    "description": "Visuel collecté pour A Muvrella Randonnées.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://image.jimcdn.com/app/cms/image/transf/none/path/s9962dc72f7845791/image/iad4aff0596287786/version/1508438349/image.jpg",
+    "title": "",
+    "description": "Visuel collecté pour A Muvrella Randonnées.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=630x10000:format=jpg/path/s9962dc72f7845791/image/i8b60c919bd1a6555/version/1493369161/image.jpg",
+    "title": "Mouflons de Bavella",
+    "description": "Visuel collecté pour A Muvrella Randonnées.",
+    "provenance": "collected"
+   },
+   {
+    "image": "https://image.jimcdn.com/app/cms/image/transf/dimension=4096x4096:format=png/path/s9962dc72f7845791/image/i7ad46c4e195dee8d/version/1753426021/image.png",
+    "title": "Randonnées Corse",
+    "description": "Visuel collecté pour A Muvrella Randonnées.",
+    "provenance": "collected"
+   }
+  ]
+ },
+ "telemetry": {
+  "sources_consulted": [
+   {
+    "type": "tavily",
+    "target": "https://www.randonnee-corse-amuvrella.com",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.randonnee-corse-amuvrella.com/english/walks",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.visit-corsica.com/en/Mon-sejour/Activites-Loisirs/Toutes-les-activites/A-MUVRELLA-RANDONNEES",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.zonza-saintelucie.com/activite/a-muvrella-randonnees",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.corse-randos.com/hebergement-3-refuge-d-ascu-stagnu.html",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.randonnee-corse-amuvrella.com/english/prices",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.tripadvisor.com/Attraction_Review-g1899213-d8036042-Reviews-A_Muvrella_Randonnees-Solaro_Haute_Corse_Corsica.html",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "tavily",
+    "target": "https://www.randonnee-corse-amuvrella.com/fran%C3%A7ais/pr%C3%A9sentation",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "gemini_extract",
+    "target": "gemini://extract/gemini-3.5-flash-lite",
+    "status": "success",
+    "items_extracted": 7
+   },
+   {
+    "type": "open_data_adresse",
+    "target": "https://api-adresse.data.gouv.fr/search/?q=125%20Marine%20de%20Solaro%2C%2020240%20Solaro&limit=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "open_data_adresse",
+    "target": "https://api-adresse.data.gouv.fr/search/?q=Col%20de%20Bavella&limit=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "open_data_adresse",
+    "target": "https://api-adresse.data.gouv.fr/search/?q=L%27Osp%C3%A9dale&limit=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "open_data_adresse",
+    "target": "https://api-adresse.data.gouv.fr/search/?q=Monte%20Renoso&limit=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "open_data_adresse",
+    "target": "https://api-adresse.data.gouv.fr/search/?q=Plateau%20du%20Coscione&limit=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "open_data_osm",
+    "target": "https://nominatim.openstreetmap.org/search?q=Les%20Pozzi&format=json&limit=1&addressdetails=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "open_data_sirene",
+    "target": "https://recherche-entreprises.api.gouv.fr/search?q=534582952&page=1&per_page=1",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.randonnee-corse-amuvrella.com",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.randonnee-corse-amuvrella.com/français/présentation/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.randonnee-corse-amuvrella.com/français/programme-2026/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.randonnee-corse-amuvrella.com/français/tarifs/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "website",
+    "target": "https://www.randonnee-corse-amuvrella.com/français/contact/",
+    "status": "success",
+    "items_extracted": 1
+   },
+   {
+    "type": "rss",
+    "target": "https://www.randonnee-corse-amuvrella.com/rss/blog",
+    "status": "success",
+    "items_extracted": 8
+   },
+   {
+    "type": "page_affichee",
+    "target": "https://www.randonnee-corse-amuvrella.com",
+    "status": "success",
+    "items_extracted": 2
+   }
+  ],
+  "timings_seconds": {
+   "collection": 5.153,
+   "visual_identity": 0.091,
+   "llm_synthesis": 0.0,
+   "enrichment": 38.685,
+   "verification": 5.958
+  },
+  "llm_usage": {
+   "model": "gemini-3.5-flash-lite",
+   "prompt_tokens": 15239,
+   "completion_tokens": 1807,
+   "estimated_cost_usd": 0.009089
+  }
+ }
+}

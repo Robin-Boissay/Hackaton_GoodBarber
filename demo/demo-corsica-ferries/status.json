@@ -1,0 +1,55 @@
+{
+ "name": "Corsica Ferries",
+ "created": 1796939045.1016982,
+ "query": {
+  "name": "Corsica Ferries",
+  "description": "Compagnie maritime Corse",
+  "urls": [
+   "https://www.corsica-ferries.fr",
+   "https://www.instagram.com/corsicaferries_officiel",
+   "https://www.facebook.com/CorsicaFerries.officiel",
+   "https://www.youtube.com/channel/UC5FfdNy8BbU0D3a1cX46Xbw"
+  ],
+  "references": [],
+  "entity_type_hint": null,
+  "logo_url": "https://co.corsicaferries.com/html/2017/img/logo/corsica-logo_fr.png",
+  "language": "fr",
+  "authorized_site": false,
+  "no_official_website": false
+ },
+ "enrichment": "done",
+ "contract": {
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "contents.events est vide : la rubrique correspondante sera vide ou absente",
+   "7 image(s) servies par ce poste (http://localhost:8000) : GoodBarber ne pourra pas les télécharger. Définir PUBLIC_BASE_URL avec l'adresse publique du serveur (tunnel, hébergement)",
+   "1 contenu(s) marqué(s) ai_generated"
+  ]
+ },
+ "website": "https://www.corsica-ferries.fr",
+ "social_links": {
+  "instagram": "https://www.instagram.com/corsicaferries_officiel",
+  "facebook": "https://www.facebook.com/CorsicaFerries.officiel",
+  "youtube": "https://www.youtube.com/channel/UC5FfdNy8BbU0D3a1cX46Xbw",
+  "linkedin": "https://www.linkedin.com/company/corsica-ferries",
+  "x": "https://x.com/Corsicaferries",
+  "tiktok": "https://www.tiktok.com/@corsicaferries.officiel?_t=8rYKD4UGZ1s&_r=1"
+ },
+ "pages": 6,
+ "source_errors": {
+  "https://www.corsica-ferries.fr": "vérification anti-robot"
+ },
+ "steps": {
+  "direction_artistique": "done",
+  "reseaux_sociaux": "done",
+  "visuels": "done"
+ },
+ "enrich_started": 1796939045.164947,
+ "changes": [
+  "16 visuels sélectionnés (logos, icônes et doublons écartés)",
+  "6 publications Instagram/Facebook ajoutées aux actualités",
+  "non disponible : Bloqué : https://www.corsica-ferries.fr présente une vérification anti-robot au navigateur. Pas de capture ni de DA mesurée ; couleurs reprises du logo et du code du site."
+ ],
+ "demo": true
+}

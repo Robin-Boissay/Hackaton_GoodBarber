@@ -1,0 +1,604 @@
+{
+  "schema_version": "1.0.0",
+  "enrichment": "done",
+  "app_name": "A Muvrella Randonnées",
+  "entity_type": "entreprise",
+  "suggested_sector": "collectivite_tourisme",
+  "tagline": "Randonnées à la journée en Corse avec un accompagnateur diplômé",
+  "activity_summary": "A Muvrella Randonnées propose des randonnées guidées à la journée en petits groupes sur les sites emblématiques de la montagne corse, tels que le plateau du Coscione, Bavella, l'Ospédale, les Pozzi et le Monte Renoso. Ouvert toute l'année, l'établissement propose également des sorties en raquettes à neige en hiver.",
+  "target_audiences": [
+    "Amateurs de randonnée",
+    "Touristes en visite en Corse",
+    "Familles",
+    "Groupes"
+  ],
+  "tone": "Chaleureux, professionnel et aventureux",
+  "language": "fr",
+  "contact": {
+    "email": "contact@amuvrella.com",
+    "phone": "06 74 66 00 48",
+    "address": "125 Marine de Solaro, 20240 Solaro",
+    "website": "https://www.randonnee-corse-amuvrella.com",
+    "opening_hours": "Ouvert toute l'année"
+  },
+  "social_links": {},
+  "visual_identity": {
+    "primary_color": "#EF7E01",
+    "secondary_color": "#70703E",
+    "accent_color": "#EAC56A",
+    "background_color": "#2B2828",
+    "text_color": "#FFFFFF",
+    "palette": [
+      "#EF7E01",
+      "#70703E",
+      "#EAC56A",
+      "#2B2828",
+      "#FFFFFF"
+    ],
+    "palette_strategy": "collected",
+    "palette_theme": "Nature & Tourisme",
+    "contrast_ratio_primary_on_bg": 5.33,
+    "logo_url": "https://u.jimcdn.com/cms/o/s9962dc72f7845791/emotion/crop/header.jpg?t=1398018603",
+    "icon_url": "https://u.jimcdn.com/cms/o/s9962dc72f7845791/img/favicon.png?t=1399393604",
+    "font_suggestion": "Trebuchet MS",
+    "body_font": "Verdana",
+    "heading_font_weight": 400,
+    "header_style": null,
+    "header_bg": null,
+    "header_text": null,
+    "header_font_weight": null,
+    "button_bg": "#EFEFEF",
+    "button_text": "#000000",
+    "button_radius_px": 0,
+    "link_color": null,
+    "cover_image_url": "https://image.jimcdn.com/app/cms/image/transf/none/path/s9962dc72f7845791/image/if579e5984b79d119/version/1618167595/christophe-melchers-guide-en-corse-randonn%C3%A9es-en-corse.jpg",
+    "screenshot_path": "shots/site_desktop.png",
+    "provenance": {
+      "origin": "collected",
+      "source_urls": [
+        "https://www.randonnee-corse-amuvrella.com/"
+      ],
+      "source_types": [
+        "website_rendered"
+      ],
+      "note": "Couleurs, polices et forme des boutons mesurées sur la page d'accueil affichée dans un navigateur."
+    }
+  },
+  "sections": [
+    {
+      "id": "home",
+      "title": "Accueil",
+      "section_type": "home",
+      "goodbarber_suggested_type": "home",
+      "rationale": "Point d'entrée principal présentant l'identité et les accès rapides.",
+      "items": [
+        {
+          "title": "Bienvenue avec A Muvrella Randonnées",
+          "summary": "Bienvenue sur l'application mobile de A Muvrella Randonnées",
+          "body": "Partez à la découverte des merveilles de la montagne corse en toute sécurité aux côtés d'un guide diplômé d'État.",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=4096x4096:format=png/path/s9962dc72f7845791/image/i7ad46c4e195dee8d/version/1753426021/image.png",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": null,
+          "tags": [],
+          "provenance": {
+            "origin": "generated",
+            "source_urls": [],
+            "source_types": [
+              "ai_synthesizer"
+            ],
+            "note": "Texte d'accueil généré pour offrir une entrée mobile engageante."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "generated",
+        "source_urls": [],
+        "source_types": [
+          "architecture_planner"
+        ],
+        "note": "Rubrique d'accueil standard générée."
+      }
+    },
+    {
+      "id": "about",
+      "title": "À propos",
+      "section_type": "about",
+      "goodbarber_suggested_type": "cms_about",
+      "rationale": "Présente l'activité, l'histoire et les informations officielles vérifiées.",
+      "items": [
+        {
+          "title": "Randonnées Corse",
+          "summary": "Randonnées à la journée en Corse, vers le Coscione, l'Ospédale, les Pozzi, Bavella, et le Renoso, au départ de Ghisonaccia, Solenzara et Porto Vecchio. Découvrez les merveilles de la montagne Corse guidés par un acompagnateur D.E. L'hiver, randonnées en raquettes à neige sur toute la Corse (Ghisoni, Quenza, Asco...)",
+          "body": "Randonnées à la journée en Corse, vers le Coscione, l'Ospédale, les Pozzi, Bavella, et le Renoso, au départ de Ghisonaccia, Solenzara et Porto Vecchio. Découvrez les merveilles de la montagne Corse guidés par un acompagnateur D.E. L'hiver, randonnées en raquettes à neige sur toute la Corse (Ghisoni, Quenza, Asco...)",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=4096x4096:format=png/path/s9962dc72f7845791/image/i7ad46c4e195dee8d/version/1753426021/image.png",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait directement du site officiel."
+          }
+        },
+        {
+          "title": "Présentation de A Muvrella Randonnées",
+          "summary": "Randonnées à la journée en Corse avec un accompagnateur diplômé",
+          "body": "Encadrées par Christophe Melchers, accompagnateur en montagne diplômé d'État et passionné par la faune et la flore insulaires, les randonnées s'adressent à tous les niveaux dans une ambiance conviviale.\n\nSpécialisé dans la découverte des paysages corses hors des sentiers battus, l'organisme propose des formules à la journée incluant des panoramas exceptionnels, des balades vers les pozzi ou encore des options de pique-nique corse.",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com",
+              "https://www.randonnee-corse-amuvrella.com/français/présentation/",
+              "https://www.randonnee-corse-amuvrella.com/français/randonnées/"
+            ],
+            "source_types": [
+              "gemini_search"
+            ],
+            "note": "Présentation collectée et sourcée via Gemini Google Search Grounding."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.randonnee-corse-amuvrella.com",
+          "https://www.randonnee-corse-amuvrella.com",
+          "https://www.randonnee-corse-amuvrella.com/français/présentation/",
+          "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+          "https://recherche-entreprises.api.gouv.fr/search?q=534582952&page=1&per_page=1"
+        ],
+        "source_types": [
+          "website",
+          "open_data"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "news",
+      "title": "Actualités",
+      "section_type": "articles",
+      "goodbarber_suggested_type": "cms_articles",
+      "rationale": "Centralise les actualités officielles, flux RSS et retombées presse.",
+      "items": [
+        {
+          "title": "Présentation de la randonnée au plateau du Coscione",
+          "summary": "Eté comme hiver, le plateau du Cuscionu est un lieu d'excursion fantastique. Au printemps, en été et à l'automne, les nombreux animaux présents sur le site émer",
+          "body": "Eté comme hiver, le plateau du Cuscionu est un lieu d'excursion fantastique. Au printemps, en été et à l'automne, les nombreux animaux présents sur le site émerveilleront petits et grands. L'hiver, lorsque la neige est présente, le paysage change totalement. Etendues blanches à perte de vue, rochers mystérieux couronnés de neige. Entre pozzines, torrents, landes et pâturages je vous guiderai dans ce labyrinthe de paysages fantastiques que parcour",
+          "image_url": null,
+          "date_iso": "Wed, 19 Feb 2020 06:59:49 +0100",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/2020/02/19/pr%C3%A9sentation-de-la-randonn%C3%A9e-au-plateau-du-coscione/",
+          "tags": [
+            "rss"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/2020/02/19/pr%C3%A9sentation-de-la-randonn%C3%A9e-au-plateau-du-coscione/"
+            ],
+            "source_types": [
+              "rss"
+            ],
+            "note": "Article collecté depuis le flux RSS/Atom officiel."
+          }
+        },
+        {
+          "title": "Mouflons de Corse dans le massif de Bavella",
+          "summary": null,
+          "body": "Mouflons de Corse dans le massif de Bavella",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/ib042c0e06755df06/version/1579331184/image.jpg",
+          "date_iso": "Sat, 18 Jan 2020 07:55:25 +0100",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/2020/01/18/mouflons-de-corse-dans-le-massif-de-bavella/",
+          "tags": [
+            "rss"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/2020/01/18/mouflons-de-corse-dans-le-massif-de-bavella/"
+            ],
+            "source_types": [
+              "rss"
+            ],
+            "note": "Article collecté depuis le flux RSS/Atom officiel."
+          }
+        },
+        {
+          "title": "Bavella décembre 2019",
+          "summary": "Randonnée à Bavella décembre 2019",
+          "body": "Randonnée à Bavella décembre 2019",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/ibc656b9695e94d7a/version/1575311352/image.jpg",
+          "date_iso": "Mon, 02 Dec 2019 19:25:55 +0100",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/2019/12/02/bavella-d%C3%A9cembre-2019/",
+          "tags": [
+            "rss"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/2019/12/02/bavella-d%C3%A9cembre-2019/"
+            ],
+            "source_types": [
+              "rss"
+            ],
+            "note": "Article collecté depuis le flux RSS/Atom officiel."
+          }
+        },
+        {
+          "title": "Randonnées en Corse en automne.",
+          "summary": "Programme des randonnées vacances de la Toussaint 2019 Mardi 15 octobre : Bavella, sur les traces des mouflons. Jeudi 17 octobre : Plateau du Coscione. Dimanche",
+          "body": "Programme des randonnées vacances de la Toussaint 2019 Mardi 15 octobre : Bavella, sur les traces des mouflons. Jeudi 17 octobre : Plateau du Coscione. Dimanche 20 octobre : Plateau du Coscione. Mardi 22 octobre : Plateau du Coscione. Jeudi 24 octobre : bavella, sur les traces des mouflons. Vendredi 25 octobre : Forêt de l'Ospedale. Mardi 29 octobre : Bavella, sur les traces des mouflons. Mercredi 30 octobtre : Plateau du Coscione. Vendredi 1er n",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/ie4aa20cdf17eafa8/version/1570959755/image.jpg",
+          "date_iso": "Sun, 13 Oct 2019 11:36:15 +0200",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/2019/10/13/randonn%C3%A9es-en-corse-en-automne/",
+          "tags": [
+            "rss"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/2019/10/13/randonn%C3%A9es-en-corse-en-automne/"
+            ],
+            "source_types": [
+              "rss"
+            ],
+            "note": "Article collecté depuis le flux RSS/Atom officiel."
+          }
+        },
+        {
+          "title": "Randonnée raquettes à neige 2018",
+          "summary": "Randonnées en raquettes à neige 2018 2 Types de randonnées faciles à la journée : - Adultes et Ados (à partir de 10 ans) : environ 4 heures de marche et 350 m d",
+          "body": "Randonnées en raquettes à neige 2018 2 Types de randonnées faciles à la journée : - Adultes et Ados (à partir de 10 ans) : environ 4 heures de marche et 350 m de dénivelé - Famille (enfants à partir de 7 ans) : Environ 2 heures de marche et 200 m de dénivelé. Tarifs : Adulte 35 € avec location du matériel (raquettes et bâtons) 25 € sans location Enfant (- de 15 ans) 25 € avec location du matériel (raquettes et bâtons) 15 € sans location Café, thé",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s9962dc72f7845791/image/i044e6d95edc4e75d/version/1522509963/image.jpg",
+          "date_iso": "Sat, 31 Mar 2018 17:16:54 +0200",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/2018/03/31/randonn%C3%A9e-raquettes-%C3%A0-neige-2018/",
+          "tags": [
+            "rss"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/2018/03/31/randonn%C3%A9e-raquettes-%C3%A0-neige-2018/"
+            ],
+            "source_types": [
+              "rss"
+            ],
+            "note": "Article collecté depuis le flux RSS/Atom officiel."
+          }
+        },
+        {
+          "title": "Programme des randos du 3 au 8 mai 2017",
+          "summary": "Programme des randonnées du 3 mai au 8 mai 2017 Venez découvrir les plus beaux paysages du Sud de la Corse. Randonnées sur Bavella, l'Ospédale, le plateau du Co",
+          "body": "Programme des randonnées du 3 mai au 8 mai 2017 Venez découvrir les plus beaux paysages du Sud de la Corse. Randonnées sur Bavella, l'Ospédale, le plateau du Coscione et les pozzi pour partir à la découverte de ces lieux magiques au printemps. Randonnées entre 3 et 5 heures, picnic sur place. Niveau facile, entre 200 et 550 m de dénivelé. Mercredi 3 mai : Bavella (sur les traces des mouflons) Vendredi 5 mai : L’Ospedale Samedi 6 mai : Bavella (su",
+          "image_url": null,
+          "date_iso": "Tue, 02 May 2017 21:46:41 +0200",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/2017/05/02/programme-des-randos-du-3-au-8-mai-2017/",
+          "tags": [
+            "rss"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/2017/05/02/programme-des-randos-du-3-au-8-mai-2017/"
+            ],
+            "source_types": [
+              "rss"
+            ],
+            "note": "Article collecté depuis le flux RSS/Atom officiel."
+          }
+        },
+        {
+          "title": "guide Corse - randonnée Corse A Muvrella",
+          "summary": "Christophe Melchers, accompagnateur en montagne, vous fait découvrir la flore et la faune de Corse. Discover Corsican flora and fauna with a local mountain leader.",
+          "body": "Christophe Melchers, accompagnateur en montagne diplômé d'Etat, vit en Corse depuis 27 ans. Passionné de la flore et de la faune insulaire, il saura vous faire découvrir la nature Corse en toute convivialité, au travers de randonnées accompagnées adaptées à tous les niveaux.\n\nSpécialiste de la randonnée accompagnée au Plateau du Coscione.",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/none/path/s9962dc72f7845791/image/if579e5984b79d119/version/1618167595/christophe-melchers-guide-en-corse-randonn%C3%A9es-en-corse.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/français/présentation/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/français/présentation/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Randonnées Corse - randonnée Corse A Muvrella",
+          "summary": "Randonnées en Corse, Costa Serena, pozzi, Renoso, Bavella, Pinia. Walks in Corsica, Costa Serena, pozzi, Renoso, Bavella, Pinia.",
+          "body": "Entre pozzines, torrents, landes et pâturages je vous guiderai dans ce labyrinthe de paysages fantastiques que parcourent des troupeaux de chevaux en liberté. Hors des sentiers balisés, vous partirez à la découverte des merveilles cachées de ce lieu exceptionnel ! Durée : 3H30 aller/retour - déniv : 150 m - Niveau : très facile - Fin : 15h.\n\nLieu mythique de la montagne Corse. Nous vous ferons découvrir, à l’écart des sentiers fréquentés, les merveilles de ce site : aiguilles de granit, forêt sauvage, et vallons secrets. Nous prendrons un pique-nique bien mérité dans un site exceptionnel, avec un panorama à couper le souffle sur tout le sud de la Corse et parfois même la Sardaigne. Avec un peu de chance, nous croiserons le chemin du maître des lieux : le mouflon, animal majestueux et emblème de la montagne Corse. Durée : 4h30 aller/retour – déniv : 300 m – Niveau : facile - Fin : 14h30.",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=4096x4096:format=jpg/path/s9962dc72f7845791/image/i966a8500820c5823/version/1560206483/image.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/français/randonnées/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "randonnées Corse - randonnée Corse A Muvrella",
+          "summary": "randonnées en Corse en Costa Serena vers le Coscione, l'Ospédale, les Pozzi, le Renoso, Bavella. Randonnées à la journée tous niveaux.",
+          "body": "Je peux organiser des départs sur demande, n'hésitez pas à m'appeler\n\nRenseignements / Réservation : 06 74 66 00 48",
+          "image_url": "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x10000:format=jpg/path/s9962dc72f7845791/image/i1ecb7705742e50a5/version/1708154853/image.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/français/programme-2026/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/français/programme-2026/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Tarifs randonnées Corse - randonnée Corse A Muvrella",
+          "summary": "Randonnées Corse à la journée, tous niveaux, vers les Pozzi, Bavella, le Renoso. Day-walks in Corsica for every level, to Pozzi, Bavella, Renoso.",
+          "body": "35 € adulte et 20 € enfant (- de 15 ans)\n\n(café et canistrelli, et jus d'orange).",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.randonnee-corse-amuvrella.com/français/tarifs/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/français/tarifs/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.randonnee-corse-amuvrella.com/2020/02/19/pr%C3%A9sentation-de-la-randonn%C3%A9e-au-plateau-du-coscione/",
+          "https://www.randonnee-corse-amuvrella.com/2020/01/18/mouflons-de-corse-dans-le-massif-de-bavella/",
+          "https://www.randonnee-corse-amuvrella.com/2019/12/02/bavella-d%C3%A9cembre-2019/",
+          "https://www.randonnee-corse-amuvrella.com/2019/10/13/randonn%C3%A9es-en-corse-en-automne/",
+          "https://www.randonnee-corse-amuvrella.com/2018/03/31/randonn%C3%A9e-raquettes-%C3%A0-neige-2018/"
+        ],
+        "source_types": [
+          "rss",
+          "press",
+          "website"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "map_contact",
+      "title": "Infos pratiques & Carte",
+      "section_type": "map",
+      "goodbarber_suggested_type": "cms_map",
+      "rationale": "Facilite la localisation GPS et la prise de contact directe depuis le mobile.",
+      "items": [
+        {
+          "title": "Nous trouver — A Muvrella Randonnées",
+          "summary": null,
+          "body": "Adresse : 125 Marine de Solaro, 20240 Solaro\nTéléphone : 06 74 66 00 48\nEmail : contact@amuvrella.com\nHoraires : Ouvert toute l'année\nSite web : https://www.randonnee-corse-amuvrella.com",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": {
+            "address": "125 Marine de Solaro, 20240 Solaro",
+            "lat": 41.884322,
+            "lng": 9.397363
+          },
+          "external_url": "https://www.randonnee-corse-amuvrella.com",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "gemini://extract/gemini-3.5-flash-lite",
+              "https://api-adresse.data.gouv.fr/search/?q=125%20Marine%20de%20Solaro%2C%2020240%20Solaro&limit=1",
+              "https://api-adresse.data.gouv.fr/search/?q=Col%20de%20Bavella&limit=1"
+            ],
+            "source_types": [
+              "website",
+              "open_data_sirene",
+              "open_data_adresse"
+            ],
+            "note": "Coordonnées croisées entre site officiel, Gemini Search et géocodage officiel."
+          }
+        },
+        {
+          "title": "Bavella",
+          "summary": "Aiguilles de granit, forêt sauvage et vallons secrets avec panorama sur le sud de la Corse.",
+          "body": "Aiguilles de granit, forêt sauvage et vallons secrets avec panorama sur le sud de la Corse.\nAdresse : Col de Bavella\nSite web : https://www.randonnee-corse-amuvrella.com",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": {
+            "address": "Col de Bavella",
+            "lat": 41.851429,
+            "lng": 9.359036
+          },
+          "external_url": "https://www.randonnee-corse-amuvrella.com",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.randonnee-corse-amuvrella.com/français/randonnées/"
+            ],
+            "source_types": [
+              "gemini_search",
+              "open_data_adresse"
+            ],
+            "note": "Lieu collecté via Gemini Search et géocodé via API Adresse/OSM."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "gemini://extract/gemini-3.5-flash-lite",
+          "https://api-adresse.data.gouv.fr/search/?q=125%20Marine%20de%20Solaro%2C%2020240%20Solaro&limit=1",
+          "https://api-adresse.data.gouv.fr/search/?q=Col%20de%20Bavella&limit=1",
+          "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+          "https://www.randonnee-corse-amuvrella.com/français/randonnées/"
+        ],
+        "source_types": [
+          "website",
+          "open_data",
+          "gemini_search"
+        ],
+        "note": null
+      }
+    }
+  ],
+  "metrics": {
+    "duration_by_step_sec": {
+      "1_collect_multi_sources": 5.153,
+      "2_visual_identity": 0.091,
+      "3_synthesize_blueprint": 0.0,
+      "5_verify_relevance": 5.958,
+      "4_enrich_reseaux_sociaux": 0.0,
+      "4_enrich_direction_artistique": 21.7,
+      "4_enrich_visuels": 10.5,
+      "4_enrich_total": 32.7,
+      "4_enrichment": 38.685
+    },
+    "total_duration_sec": 47.297,
+    "llm_provider": "gemini",
+    "llm_model": "gemini-3.5-flash-lite",
+    "llm_input_tokens": 15239,
+    "llm_output_tokens": 1807,
+    "estimated_cost_usd": 0.009089,
+    "sources_discovered": [
+      "https://www.randonnee-corse-amuvrella.com",
+      "https://www.randonnee-corse-amuvrella.com/english/walks",
+      "https://www.visit-corsica.com/en/Mon-sejour/Activites-Loisirs/Toutes-les-activites/A-MUVRELLA-RANDONNEES",
+      "https://www.zonza-saintelucie.com/activite/a-muvrella-randonnees",
+      "https://www.corse-randos.com/hebergement-3-refuge-d-ascu-stagnu.html",
+      "https://www.randonnee-corse-amuvrella.com/english/prices",
+      "https://www.tripadvisor.com/Attraction_Review-g1899213-d8036042-Reviews-A_Muvrella_Randonnees-Solaro_Haute_Corse_Corsica.html",
+      "https://www.randonnee-corse-amuvrella.com/fran%C3%A7ais/pr%C3%A9sentation",
+      "gemini://extract/gemini-3.5-flash-lite",
+      "https://api-adresse.data.gouv.fr/search/?q=125%20Marine%20de%20Solaro%2C%2020240%20Solaro&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=Col%20de%20Bavella&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=L%27Osp%C3%A9dale&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=Monte%20Renoso&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=Plateau%20du%20Coscione&limit=1",
+      "https://nominatim.openstreetmap.org/search?q=Les%20Pozzi&format=json&limit=1&addressdetails=1",
+      "https://recherche-entreprises.api.gouv.fr/search?q=534582952&page=1&per_page=1",
+      "https://www.randonnee-corse-amuvrella.com/français/présentation/",
+      "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+      "https://www.randonnee-corse-amuvrella.com/français/programme-2026/",
+      "https://www.randonnee-corse-amuvrella.com/français/tarifs/",
+      "https://www.randonnee-corse-amuvrella.com/français/contact/",
+      "https://www.randonnee-corse-amuvrella.com/rss/blog"
+    ],
+    "sources_succeeded": [
+      "https://www.randonnee-corse-amuvrella.com",
+      "https://www.randonnee-corse-amuvrella.com/english/walks",
+      "https://www.visit-corsica.com/en/Mon-sejour/Activites-Loisirs/Toutes-les-activites/A-MUVRELLA-RANDONNEES",
+      "https://www.zonza-saintelucie.com/activite/a-muvrella-randonnees",
+      "https://www.corse-randos.com/hebergement-3-refuge-d-ascu-stagnu.html",
+      "https://www.randonnee-corse-amuvrella.com/english/prices",
+      "https://www.tripadvisor.com/Attraction_Review-g1899213-d8036042-Reviews-A_Muvrella_Randonnees-Solaro_Haute_Corse_Corsica.html",
+      "https://www.randonnee-corse-amuvrella.com/fran%C3%A7ais/pr%C3%A9sentation",
+      "gemini://extract/gemini-3.5-flash-lite",
+      "https://api-adresse.data.gouv.fr/search/?q=125%20Marine%20de%20Solaro%2C%2020240%20Solaro&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=Col%20de%20Bavella&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=L%27Osp%C3%A9dale&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=Monte%20Renoso&limit=1",
+      "https://api-adresse.data.gouv.fr/search/?q=Plateau%20du%20Coscione&limit=1",
+      "https://nominatim.openstreetmap.org/search?q=Les%20Pozzi&format=json&limit=1&addressdetails=1",
+      "https://recherche-entreprises.api.gouv.fr/search?q=534582952&page=1&per_page=1",
+      "https://www.randonnee-corse-amuvrella.com/français/présentation/",
+      "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+      "https://www.randonnee-corse-amuvrella.com/français/programme-2026/",
+      "https://www.randonnee-corse-amuvrella.com/français/tarifs/",
+      "https://www.randonnee-corse-amuvrella.com/français/contact/",
+      "https://www.randonnee-corse-amuvrella.com/rss/blog",
+      "https://www.randonnee-corse-amuvrella.com/ (page affichée)"
+    ],
+    "sources_failed": [],
+    "collected_items_count": 14,
+    "generated_items_count": 1,
+    "hybrid_items_count": 0,
+    "data_richness": "rich",
+    "recommended_human_questions": [
+      "Souhaitez-vous ajouter des liens vers vos pages de réseaux sociaux (Facebook, Instagram) ?",
+      "Souhaitez-vous ajouter des liens vers vos réseaux sociaux (Facebook, Instagram) pour faciliter le contact avec vos clients ?"
+    ],
+    "human_interventions": [
+      "Saisie initiale de la cible : 'A Muvrella Randonnées'."
+    ]
+  },
+  "verification": {
+    "ran": true,
+    "relevance_score": 95,
+    "summary": "Le dossier est globalement très pertinent et cohérent avec l'activité de randonnée en Corse. Seul un point de géolocalisation incorrect pour l'Ospédale a été identifié.",
+    "actions": [
+      {
+        "target": "map",
+        "item_label": "La forêt de l'Ospédale",
+        "action": "removed",
+        "reason": "Les coordonnées géographiques ou l'adresse de l'Ospédale pointent vers une autre commune en dehors de la zone directe de Solaro/Alta-Rocca."
+      }
+    ],
+    "warnings": [
+      "Vérifier les coordonnées GPS du lieu 'La forêt de l'Ospédale' dans la section carte pour s'assurer qu'elles correspondent bien au site de l'Alta-Rocca."
+    ]
+  }
+}

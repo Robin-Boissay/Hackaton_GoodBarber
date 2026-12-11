@@ -1,0 +1,930 @@
+{
+  "schema_version": "1.0.0",
+  "enrichment": "done",
+  "app_name": "Corsica Ferries",
+  "entity_type": "entreprise",
+  "suggested_sector": "collectivite_tourisme",
+  "tagline": "Réservez votre ferry pour la Corse, la Sardaigne et les Baléares",
+  "activity_summary": "Corsica Ferries est une compagnie maritime franco-italienne qui assure le transport de passagers, de véhicules et de fret entre le continent (France et Italie) et la Corse, la Sardaigne et les Baléares.",
+  "target_audiences": [
+    "Voyageurs en route vers la Corse",
+    "Touristes en direction de la Sardaigne et des Baléares",
+    "Résidents insulaires",
+    "Transporteurs de fret"
+  ],
+  "tone": "Professionnel, accueillant et inspirant",
+  "language": "fr",
+  "contact": {
+    "email": "infos@corsicaferries.com",
+    "phone": null,
+    "address": "Avenue Pascal Lota, 20296 Bastia",
+    "website": "https://www.corsica-ferries.fr",
+    "opening_hours": null
+  },
+  "social_links": {
+    "instagram": "https://www.instagram.com/corsicaferries_officiel",
+    "facebook": "https://www.facebook.com/CorsicaFerries.officiel",
+    "youtube": "https://www.youtube.com/channel/UC5FfdNy8BbU0D3a1cX46Xbw",
+    "linkedin": "https://www.linkedin.com/company/corsica-ferries",
+    "x": "https://x.com/Corsicaferries",
+    "tiktok": "https://www.tiktok.com/@corsicaferries.officiel?_t=8rYKD4UGZ1s&_r=1"
+  },
+  "visual_identity": {
+    "primary_color": "#FFED00",
+    "secondary_color": "#262C6C",
+    "accent_color": "#B3B274",
+    "background_color": "#F9F9F5",
+    "text_color": "#232215",
+    "palette": [
+      "#FFED00",
+      "#262C6C",
+      "#B3B274",
+      "#F9F9F5",
+      "#232215"
+    ],
+    "palette_strategy": "collected",
+    "palette_theme": "Maritime & Littoral",
+    "contrast_ratio_primary_on_bg": 1.15,
+    "logo_url": "https://co.corsicaferries.com/html/2017/img/logo/corsica-logo_fr.png",
+    "icon_url": "https://www.corsica-ferries.fr/android-chrome-512x512.png",
+    "font_suggestion": "Montserrat",
+    "body_font": null,
+    "heading_font_weight": null,
+    "header_style": null,
+    "header_bg": null,
+    "header_text": null,
+    "header_font_weight": null,
+    "button_bg": null,
+    "button_text": null,
+    "button_radius_px": null,
+    "link_color": null,
+    "cover_image_url": "http://localhost:8000/files/runs/corsica-ferries-1210-224405/media/236eb7cdc96053.jpg",
+    "screenshot_path": null,
+    "provenance": {
+      "origin": "collected",
+      "source_urls": [
+        "https://www.corsica-ferries.fr",
+        "https://co.corsicaferries.com/html/2017/img/logo/corsica-logo_fr.png"
+      ],
+      "source_types": [
+        "website",
+        "logo"
+      ],
+      "note": "3 couleur(s) extraite(s) (CSS/logo) et complétée(s) harmonieusement en palette cohérente de 5 couleurs."
+    }
+  },
+  "sections": [
+    {
+      "id": "home",
+      "title": "Accueil",
+      "section_type": "home",
+      "goodbarber_suggested_type": "home",
+      "rationale": "Point d'entrée principal présentant l'identité et les accès rapides.",
+      "items": [
+        {
+          "title": "Bienvenue à bord !",
+          "summary": "Bienvenue sur l'application mobile de Corsica Ferries",
+          "body": "Préparez votre prochaine traversée vers la Corse, la Sardaigne ou les Baléares. Réservez dès maintenant votre voyage au meilleur tarif.",
+          "image_url": "https://co.corsicaferries.com/html/2018/img/illustration/sliderTopLanding/Slider_ME_Bastia.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": null,
+          "tags": [],
+          "provenance": {
+            "origin": "generated",
+            "source_urls": [],
+            "source_types": [
+              "ai_synthesizer"
+            ],
+            "note": "Texte d'accueil généré pour offrir une entrée mobile engageante."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "generated",
+        "source_urls": [],
+        "source_types": [
+          "architecture_planner"
+        ],
+        "note": "Rubrique d'accueil standard générée."
+      }
+    },
+    {
+      "id": "about",
+      "title": "À propos",
+      "section_type": "about",
+      "goodbarber_suggested_type": "cms_about",
+      "rationale": "Présente l'activité, l'histoire et les informations officielles vérifiées.",
+      "items": [
+        {
+          "title": "Corsica Ferries - Réservez votre ferry Corse, bateau corse",
+          "summary": "Réservez votre ferry pour la Corse, la Sardaigne et les Baléares avec Corsica Ferries, compagnie maritime de transport de passagers, véhicules & fret.",
+          "body": "Visitez une ville en dormant à bord : transport et hébergement en un seul voyage.\n\nL’essentiel à connaître pour bien voyager\n\nNotre cap pour réduire notre impact",
+          "image_url": "https://co.corsicaferries.com/html/2018/img/illustration/sliderTopLanding/Slider_ME_Bastia.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.corsica-ferries.fr",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.corsica-ferries.fr"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait directement du site officiel."
+          }
+        },
+        {
+          "title": "Présentation de Corsica Ferries",
+          "summary": "Réservez votre ferry pour la Corse, la Sardaigne et les Baléares",
+          "body": "Fondée en 1968 par Pascal Lota, la compagnie est devenue un acteur incontournable du transport maritime en Méditerranée, reliant les ports continentaux aux îles de beauté et environnantes.\n\nElle propose des liaisons régulières à bord de ses navires en offrant différentes formules de voyage adaptées aux besoins des vacanciers et des professionnels, tout en s'engageant dans des démarches de réduction de son impact environnemental.",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.corsica-ferries.fr",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.corsica-ferries.fr",
+              "https://www.corsica-ferries.fr/mentions-legales.html",
+              "https://www.corsica-ferries.fr/promo/tarifs.html"
+            ],
+            "source_types": [
+              "gemini_search"
+            ],
+            "note": "Présentation collectée et sourcée via Gemini Google Search Grounding."
+          }
+        },
+        {
+          "title": "Instagram : 62K abonnés",
+          "summary": null,
+          "body": "🛳️ Corse | Continent | Sardaigne | Baléares \n📸 Partagez vos photos & vidéos avec #corsicaferries",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Facebook : 176 306 abonnés",
+          "summary": null,
+          "body": "Corsica Ferries est une Compagnie Maritime Corse fondée par le bastiais Pascal P. LOTA.\navenue Pascal Lota, Bastia, France\ncorsicaferries_officiel\ncorsicaferries.officiel\nCorsicaFerries2012\nlinktr.ee/corsicaferries\nToujours ouvert\nFourchette de prix · €",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.facebook.com/CorsicaFerries.officiel",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.facebook.com/CorsicaFerries.officiel"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.corsica-ferries.fr",
+          "https://www.corsica-ferries.fr",
+          "https://www.corsica-ferries.fr/mentions-legales.html",
+          "https://www.corsica-ferries.fr/promo/tarifs.html",
+          "https://recherche-entreprises.api.gouv.fr/search?q=496320151&page=1&per_page=1"
+        ],
+        "source_types": [
+          "website",
+          "open_data"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "news",
+      "title": "Actualités",
+      "section_type": "articles",
+      "goodbarber_suggested_type": "cms_articles",
+      "rationale": "Centralise les actualités officielles, flux RSS et retombées presse.",
+      "items": [
+        {
+          "title": "COMPAREZ, EMBARQUEZ :",
+          "summary": "Corse, Sardaigne, Baléares... Trouvez la destination de vos vacances au meilleur prix ! Avec notre comparateur en ligne, comparez nos traversées et organisez facilement votre voyage. Pour plus d'informations : 🔗lien en…",
+          "body": "COMPAREZ, EMBARQUEZ :\nCorse, Sardaigne, Baléares... Trouvez la destination de vos vacances au meilleur prix !\nAvec notre comparateur en ligne, comparez nos traversées et organisez facilement votre voyage.\nPour plus d'informations : 🔗lien en bio",
+          "image_url": "http://localhost:8000/files/runs/corsica-ferries-1210-224405/media/b76bef7f016951.jpg",
+          "date_iso": "2026-05-20T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel/reel/DYkP80CAJ_m/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel/reel/DYkP80CAJ_m/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Entre mer et montagne, notre Mega Serena amarré port de Bastia.",
+          "summary": "Qui a voyagé à son bord cette année ? corsica_ti_tengu_cara_ CorsicaFerries #Corse #Bastia #Ferry",
+          "body": "Entre mer et montagne, notre Mega Serena amarré port de Bastia.\nQui a voyagé à son bord cette année ?\ncorsica_ti_tengu_cara_\nCorsicaFerries #Corse #Bastia #Ferry",
+          "image_url": "http://localhost:8000/files/runs/corsica-ferries-1210-224405/media/70d9f2e9f5279b.jpg",
+          "date_iso": "2026-12-08T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel/p/DgsgHUtGxBN/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel/p/DgsgHUtGxBN/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Une belle table, la Méditerranée pour horizon... ️",
+          "summary": "Installez-vous confortablement au restaurant Dolce Vita et laissez-vous porter par les saveurs et le plaisir de voyager. Parce que les vacances commencent aussi autour d'un bon repas à bord.",
+          "body": "Une belle table, la Méditerranée pour horizon... 🍽️\nInstallez-vous confortablement au restaurant Dolce Vita et laissez-vous porter par les saveurs et le plaisir de voyager.\nParce que les vacances commencent aussi autour d'un bon repas à bord.",
+          "image_url": "http://localhost:8000/files/runs/corsica-ferries-1210-224405/media/df14851372236b.jpg",
+          "date_iso": "2026-12-07T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel/p/DgpYQDfiFRN/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel/p/DgpYQDfiFRN/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "ESCAPADE D'AUTOMNE À NICE ️",
+          "summary": "Embarquez pour une journée à Nice au départ de Bastia du 05 au 07 décembre 2026. À partir de 99€ TTC Pour plus d'infos : 🔗lien en bio",
+          "body": "ESCAPADE D'AUTOMNE À NICE 🍂☀️\nEmbarquez pour une journée à Nice au départ de Bastia du 05 au 07 décembre 2026.\nÀ partir de 99€ TTC\nPour plus d'infos : 🔗lien en bio",
+          "image_url": "http://localhost:8000/files/runs/corsica-ferries-1210-224405/media/79e565d1c0937e.jpg",
+          "date_iso": "2026-11-25T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel/p/DgLBFy-CGSV/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel/p/DgLBFy-CGSV/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Nous nous engageons à réduire notre impact environnemental grâce à notre Eco-Programme…",
+          "summary": "À bord, nous mettons en place des mesures pour réduire les déchets : tri sélectif, compacteurs de bouteilles en plastique et canettes en métal et réduction du plastique à usage unique. ♻️🌍💛 Pour découvrir notre…",
+          "body": "Nous nous engageons à réduire notre impact environnemental grâce à notre Eco-Programme #Yellow Cares.\nÀ bord, nous mettons en place des mesures pour réduire les déchets : tri sélectif, compacteurs de bouteilles en plastique et canettes en métal et réduction du plastique à usage unique. ♻️🌍💛\nPour découvrir notre Eco-Programme : 🔗lien en bio",
+          "image_url": "http://localhost:8000/files/runs/corsica-ferries-1210-224405/media/8ce6b031f36705.jpg",
+          "date_iso": "2026-11-23T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel/p/DgF3gFtCItS/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel/p/DgF3gFtCItS/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Quand le Pascal Lota quitte le port de Bastia et croise l'un de nos navire !",
+          "summary": "Le reconnaissez-vous d'après sa proue ? 🤔 hervetusoliphotographieoff",
+          "body": "Quand le Pascal Lota quitte le port de Bastia et croise l'un de nos navire !\nLe reconnaissez-vous d'après sa proue ? 🤔\nhervetusoliphotographieoff",
+          "image_url": "http://localhost:8000/files/runs/corsica-ferries-1210-224405/media/3155001635e388.jpg",
+          "date_iso": "2026-11-26T00:00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel/p/DgNDjLmFdXY/",
+          "tags": [
+            "instagram"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel/p/DgNDjLmFdXY/"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": null
+          }
+        },
+        {
+          "title": "Mentions légales - Corsica Ferries",
+          "summary": "Mentions légales de Corsica Ferries: adresse du siège social et autres données légales",
+          "body": "Visitez une ville en dormant à bord : transport et hébergement en un seul voyage.\n\nL’essentiel à connaître pour bien voyager",
+          "image_url": "https://co.corsicaferries.com/html/2018/images/resa.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.corsica-ferries.fr/mentions-legales.html",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.corsica-ferries.fr/mentions-legales.html"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Billets de ferry Corse, Sardaigne, Baléares : tarifs Standard et Flex",
+          "summary": "Bénéficiez de tarifs attractifs et d'une grande flexibilité pour organiser votre voyage. Partez à la découverte des îles avec Corsica Ferries",
+          "body": "Visitez une ville en dormant à bord : transport et hébergement en un seul voyage.\n\nL’essentiel à connaître pour bien voyager",
+          "image_url": "https://co.corsicaferries.com/html/2018/img/illustration/sliderTopLanding/Slider_jeunes.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.corsica-ferries.fr/promo/tarifs.html",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.corsica-ferries.fr/promo/tarifs.html"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Boutique ferries Corse - Corsica Ferries",
+          "summary": "Boutique ferries Corse et Sardaigne : la compagnie maritime Corsica Ferries vous accueille dans sa boutique et vous propose des produits au meilleur prix.",
+          "body": "Visitez une ville en dormant à bord : transport et hébergement en un seul voyage.\n\nL’essentiel à connaître pour bien voyager",
+          "image_url": "https://co.corsicaferries.com/html/2018/images/resa.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.corsica-ferries.fr/ferries/boutique.html",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.corsica-ferries.fr/ferries/boutique.html"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Corsica Ferries - Réservez votre ferry Corse, bateau corse",
+          "summary": "Réservez votre ferry pour la Corse, la Sardaigne et les Baléares avec Corsica Ferries, compagnie maritime de transport de passagers, véhicules & fret.",
+          "body": "Visitez une ville en dormant à bord : transport et hébergement en un seul voyage.\n\nL’essentiel à connaître pour bien voyager",
+          "image_url": "https://co.corsicaferries.com/html/2018/img/illustration/sliderTopLanding/Slider_ME_Bastia.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.corsica-ferries.fr/",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.corsica-ferries.fr/"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        },
+        {
+          "title": "Check-in carte d'embarquement - Corsica Ferries",
+          "summary": "Gagnez du temps avec le service de check-in en ligne. 7 jours avant votre départ, enregistrez-vous sur corsica-ferries.fr et obtenez votre carte d'embarquement.",
+          "body": "Visitez une ville en dormant à bord : transport et hébergement en un seul voyage.\n\nL’essentiel à connaître pour bien voyager",
+          "image_url": "https://co.corsicaferries.com/html/2018/images/resa.jpg",
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.corsica-ferries.fr/checkin.html",
+          "tags": [
+            "web"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.corsica-ferries.fr/checkin.html"
+            ],
+            "source_types": [
+              "website"
+            ],
+            "note": "Contenu extrait d'une page interne du site."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.corsica-ferries.fr/mentions-legales.html",
+          "https://www.corsica-ferries.fr/promo/tarifs.html",
+          "https://www.corsica-ferries.fr/ferries/boutique.html",
+          "https://www.corsica-ferries.fr/",
+          "https://www.corsica-ferries.fr/checkin.html"
+        ],
+        "source_types": [
+          "rss",
+          "press",
+          "website"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "videos",
+      "title": "Vidéos",
+      "section_type": "videos",
+      "goodbarber_suggested_type": "cms_videos",
+      "rationale": "Met en valeur les vidéos officielles directement dans l'application mobile.",
+      "items": [
+        {
+          "title": "YELLOW FRIDAY - JUSQU'À -70% ☀️",
+          "summary": "YELLOW FRIDAY ☀️ Jusqu'à -70% de réduction pour les passagers et véhicule sur un grand nombre de traversées de et vers la Corse, la Sardaigne et les Baléares. ⏰",
+          "body": "YELLOW FRIDAY ☀️ Jusqu'à -70% de réduction pour les passagers et véhicule sur un grand nombre de traversées de et vers la Corse, la Sardaigne et les Baléares. ⏰ Jusqu'au lundi 30.11.2026 Pour en profiter : 🌐https://corsica-ferries.pulse.ly/ybl3svaisi",
+          "image_url": "https://i3.ytimg.com/vi/zdS6Olqowt8/hqdefault.jpg",
+          "date_iso": "2026-11-20T22:48:08+00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.youtube.com/shorts/zdS6Olqowt8",
+          "tags": [
+            "youtube",
+            "video"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.youtube.com/shorts/zdS6Olqowt8"
+            ],
+            "source_types": [
+              "rss",
+              "social"
+            ],
+            "note": "Vidéo collectée depuis le flux RSS natif YouTube."
+          }
+        },
+        {
+          "title": "TOP DÉPART POUR L’ÉTÉ 2027 ☀️",
+          "summary": "TOP DÉPART POUR L’ÉTÉ 2027 ☀️ 🛳️🌊 Corse, Sardaigne ou Baléares, choisissez votre destination et réservez dès maintenant votre traversée pour l'été 2027 ! À part",
+          "body": "TOP DÉPART POUR L’ÉTÉ 2027 ☀️ 🛳️🌊 Corse, Sardaigne ou Baléares, choisissez votre destination et réservez dès maintenant votre traversée pour l'été 2027 ! À partir de 42€ TTC/pers. Pour plus d'infos : 🔗lien en bio",
+          "image_url": "https://i2.ytimg.com/vi/1cKtW0MCD_c/hqdefault.jpg",
+          "date_iso": "2026-11-30T21:32:09+00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.youtube.com/shorts/1cKtW0MCD_c",
+          "tags": [
+            "youtube",
+            "video"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.youtube.com/shorts/1cKtW0MCD_c"
+            ],
+            "source_types": [
+              "rss",
+              "social"
+            ],
+            "note": "Vidéo collectée depuis le flux RSS natif YouTube."
+          }
+        },
+        {
+          "title": "Rencontre avec notre Commissaire de Bord ⛴️",
+          "summary": "À la rencontre du Commissaire de bord de notre Mega Express Four ⛴️ Il nous ouvre les portes de son quotidien à bord, partage son parcours et nous raconte ce qu",
+          "body": "À la rencontre du Commissaire de bord de notre Mega Express Four ⛴️ Il nous ouvre les portes de son quotidien à bord, partage son parcours et nous raconte ce qu'il aime dans son métier 🎙️⚓",
+          "image_url": "https://i1.ytimg.com/vi/0We2XXc61HE/hqdefault.jpg",
+          "date_iso": "2026-11-29T08:47:48+00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.youtube.com/shorts/0We2XXc61HE",
+          "tags": [
+            "youtube",
+            "video"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.youtube.com/shorts/0We2XXc61HE"
+            ],
+            "source_types": [
+              "rss",
+              "social"
+            ],
+            "note": "Vidéo collectée depuis le flux RSS natif YouTube."
+          }
+        },
+        {
+          "title": "Carte Main Street",
+          "summary": "Découvrez toutes les spécialités du Main Street",
+          "body": "Découvrez toutes les spécialités du Main Street",
+          "image_url": "https://i2.ytimg.com/vi/AnPleCA-SaY/hqdefault.jpg",
+          "date_iso": "2026-10-28T16:35:49+00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.youtube.com/watch?v=AnPleCA-SaY",
+          "tags": [
+            "youtube",
+            "video"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.youtube.com/watch?v=AnPleCA-SaY"
+            ],
+            "source_types": [
+              "rss",
+              "social"
+            ],
+            "note": "Vidéo collectée depuis le flux RSS natif YouTube."
+          }
+        },
+        {
+          "title": "Carte Main Street (italien)",
+          "summary": "Découvrez les spécialités du Main Street",
+          "body": "Découvrez les spécialités du Main Street",
+          "image_url": "https://i4.ytimg.com/vi/Szu90HuTqhs/hqdefault.jpg",
+          "date_iso": "2026-11-18T02:54:13+00:00",
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.youtube.com/watch?v=Szu90HuTqhs",
+          "tags": [
+            "youtube",
+            "video"
+          ],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.youtube.com/watch?v=Szu90HuTqhs"
+            ],
+            "source_types": [
+              "rss",
+              "social"
+            ],
+            "note": "Vidéo collectée depuis le flux RSS natif YouTube."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.youtube.com/feeds/videos.xml?channel_id=UC5FfdNy8BbU0D3a1cX46Xbw"
+        ],
+        "source_types": [
+          "rss",
+          "social"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "map_contact",
+      "title": "Infos pratiques & Carte",
+      "section_type": "map",
+      "goodbarber_suggested_type": "cms_map",
+      "rationale": "Facilite la localisation GPS et la prise de contact directe depuis le mobile.",
+      "items": [
+        {
+          "title": "Nous trouver — Corsica Ferries",
+          "summary": null,
+          "body": "Adresse : Avenue Pascal Lota, 20296 Bastia\nEmail : infos@corsicaferries.com\nSite web : https://www.corsica-ferries.fr",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": {
+            "address": "Avenue Pascal Lota, 20296 Bastia",
+            "lat": 42.663639,
+            "lng": 9.439
+          },
+          "external_url": "https://www.corsica-ferries.fr",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "gemini://extract/gemini-3.5-flash-lite",
+              "https://api-adresse.data.gouv.fr/search/?q=Avenue%20Pascal%20Lota%2C%2020296%20Bastia&limit=1",
+              "https://recherche-entreprises.api.gouv.fr/search?q=496320151&page=1&per_page=1"
+            ],
+            "source_types": [
+              "website",
+              "open_data_sirene",
+              "open_data_adresse"
+            ],
+            "note": "Coordonnées croisées entre site officiel, Gemini Search et géocodage officiel."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "gemini://extract/gemini-3.5-flash-lite",
+          "https://api-adresse.data.gouv.fr/search/?q=Avenue%20Pascal%20Lota%2C%2020296%20Bastia&limit=1",
+          "https://recherche-entreprises.api.gouv.fr/search?q=496320151&page=1&per_page=1"
+        ],
+        "source_types": [
+          "website",
+          "open_data",
+          "gemini_search"
+        ],
+        "note": null
+      }
+    },
+    {
+      "id": "social",
+      "title": "Réseaux sociaux",
+      "section_type": "social",
+      "goodbarber_suggested_type": "social_links",
+      "rationale": "Regroupe toute la présence sociale de l'entité au même endroit.",
+      "items": [
+        {
+          "title": "Instagram",
+          "summary": null,
+          "body": "Suivre Corsica Ferries sur Instagram",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.instagram.com/corsicaferries_officiel",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.instagram.com/corsicaferries_officiel"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "Facebook",
+          "summary": null,
+          "body": "Suivre Corsica Ferries sur Facebook",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.facebook.com/CorsicaFerries.officiel",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.facebook.com/CorsicaFerries.officiel"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "Youtube",
+          "summary": null,
+          "body": "Suivre Corsica Ferries sur Youtube",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.youtube.com/channel/UC5FfdNy8BbU0D3a1cX46Xbw",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.youtube.com/channel/UC5FfdNy8BbU0D3a1cX46Xbw"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "Linkedin",
+          "summary": null,
+          "body": "Suivre Corsica Ferries sur Linkedin",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.linkedin.com/company/corsica-ferries",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.linkedin.com/company/corsica-ferries"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "X",
+          "summary": null,
+          "body": "Suivre Corsica Ferries sur X",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://x.com/Corsicaferries",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://x.com/Corsicaferries"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        },
+        {
+          "title": "Tiktok",
+          "summary": null,
+          "body": "Suivre Corsica Ferries sur Tiktok",
+          "image_url": null,
+          "date_iso": null,
+          "end_date_iso": null,
+          "location": null,
+          "external_url": "https://www.tiktok.com/@corsicaferries.officiel?_t=8rYKD4UGZ1s&_r=1",
+          "tags": [],
+          "provenance": {
+            "origin": "collected",
+            "source_urls": [
+              "https://www.tiktok.com/@corsicaferries.officiel?_t=8rYKD4UGZ1s&_r=1"
+            ],
+            "source_types": [
+              "social"
+            ],
+            "note": "Lien officiel détecté sur le site web ou via recherche."
+          }
+        }
+      ],
+      "provenance": {
+        "origin": "collected",
+        "source_urls": [
+          "https://www.instagram.com/corsicaferries_officiel",
+          "https://www.facebook.com/CorsicaFerries.officiel",
+          "https://www.youtube.com/channel/UC5FfdNy8BbU0D3a1cX46Xbw",
+          "https://www.linkedin.com/company/corsica-ferries",
+          "https://x.com/Corsicaferries"
+        ],
+        "source_types": [
+          "social"
+        ],
+        "note": null
+      }
+    }
+  ],
+  "metrics": {
+    "duration_by_step_sec": {
+      "1_collect_multi_sources": 4.38,
+      "2_visual_identity": 0.203,
+      "3_synthesize_blueprint": 0.0,
+      "5_verify_relevance": 2.194,
+      "4_enrich_direction_artistique": 11.8,
+      "4_enrich_reseaux_sociaux": 30.7,
+      "4_enrich_visuels": 0.9,
+      "4_enrich_total": 31.8,
+      "4_enrichment": 34.077
+    },
+    "total_duration_sec": 40.021,
+    "llm_provider": "gemini",
+    "llm_model": "gemini-3.5-flash-lite",
+    "llm_input_tokens": 14648,
+    "llm_output_tokens": 954,
+    "estimated_cost_usd": 0.006779,
+    "sources_discovered": [
+      "https://www.linkedin.com/company/corsica-ferries",
+      "https://fr.linkedin.com/company/corsica-ferries",
+      "https://rocketreach.co/corsica-ferries-profile_b5ccd007f42e0af2",
+      "https://www.petitfute.com/v33531-toulon-83000/c1122-voyage-transports/c1145-avion-bateau-bus-train-taxi-parking/c1152-bateau-ferry/c901-compagnie-fluviale-maritime/438848-corsica-ferries.html",
+      "https://fr.wikipedia.org/wiki/Corsica_Ferries_-_Sardinia_Ferries",
+      "https://dis-leur.fr/sete-corsica-ferries-renforce-son-offre-pour-la-corse-et-lance-une-traversee-vers-la-sardaigne",
+      "https://www.corsica-ferries.fr/compagnie-maritime/corse.html",
+      "https://petitfute.com/v13572-bastia-20200/c1122-voyage-transports/c1145-avion-bateau-bus-train-taxi-parking/c1152-bateau-ferry/c901-compagnie-fluviale-maritime/123312-corsica-ferries.html",
+      "gemini://extract/gemini-3.5-flash-lite",
+      "https://api-adresse.data.gouv.fr/search/?q=Avenue%20Pascal%20Lota%2C%2020296%20Bastia&limit=1",
+      "https://recherche-entreprises.api.gouv.fr/search?q=496320151&page=1&per_page=1",
+      "https://www.youtube.com/feeds/videos.xml?channel_id=UC5FfdNy8BbU0D3a1cX46Xbw",
+      "https://www.corsica-ferries.fr",
+      "https://www.corsica-ferries.fr/site.webmanifest",
+      "https://www.corsica-ferries.fr/mentions-legales.html",
+      "https://www.corsica-ferries.fr/promo/tarifs.html",
+      "https://www.corsica-ferries.fr/ferries/boutique.html",
+      "https://www.corsica-ferries.fr/",
+      "https://www.corsica-ferries.fr/checkin.html"
+    ],
+    "sources_succeeded": [
+      "https://www.linkedin.com/company/corsica-ferries",
+      "https://fr.linkedin.com/company/corsica-ferries",
+      "https://rocketreach.co/corsica-ferries-profile_b5ccd007f42e0af2",
+      "https://www.petitfute.com/v33531-toulon-83000/c1122-voyage-transports/c1145-avion-bateau-bus-train-taxi-parking/c1152-bateau-ferry/c901-compagnie-fluviale-maritime/438848-corsica-ferries.html",
+      "https://fr.wikipedia.org/wiki/Corsica_Ferries_-_Sardinia_Ferries",
+      "https://dis-leur.fr/sete-corsica-ferries-renforce-son-offre-pour-la-corse-et-lance-une-traversee-vers-la-sardaigne",
+      "https://www.corsica-ferries.fr/compagnie-maritime/corse.html",
+      "https://petitfute.com/v13572-bastia-20200/c1122-voyage-transports/c1145-avion-bateau-bus-train-taxi-parking/c1152-bateau-ferry/c901-compagnie-fluviale-maritime/123312-corsica-ferries.html",
+      "gemini://extract/gemini-3.5-flash-lite",
+      "https://api-adresse.data.gouv.fr/search/?q=Avenue%20Pascal%20Lota%2C%2020296%20Bastia&limit=1",
+      "https://recherche-entreprises.api.gouv.fr/search?q=496320151&page=1&per_page=1",
+      "https://www.youtube.com/feeds/videos.xml?channel_id=UC5FfdNy8BbU0D3a1cX46Xbw",
+      "https://www.corsica-ferries.fr",
+      "https://www.corsica-ferries.fr/site.webmanifest",
+      "https://www.corsica-ferries.fr/mentions-legales.html",
+      "https://www.corsica-ferries.fr/promo/tarifs.html",
+      "https://www.corsica-ferries.fr/ferries/boutique.html",
+      "https://www.corsica-ferries.fr/",
+      "https://www.corsica-ferries.fr/checkin.html",
+      "https://www.instagram.com/corsicaferries_officiel",
+      "https://www.facebook.com/CorsicaFerries.officiel"
+    ],
+    "sources_failed": [],
+    "collected_items_count": 27,
+    "generated_items_count": 1,
+    "hybrid_items_count": 0,
+    "data_richness": "rich",
+    "recommended_human_questions": [
+      "Le site bloque les navigateurs automatisés : vérifier les couleurs et fournir une capture si besoin."
+    ],
+    "human_interventions": [
+      "Saisie initiale de la cible : 'Corsica Ferries'.",
+      "Vérification rapide « Est-ce bien vous ? » : l'utilisateur a confirmé « Histoire de la compagnie maritime Corsica Ferries » (https://www.corsica-ferries.fr). · Instagram pré-rempli automatiquement · Facebook pré-rempli automatiquement · Autre réseau pré-rempli automatiquement · Logo pré-rempli depuis le site officiel"
+    ]
+  },
+  "verification": {
+    "ran": true,
+    "relevance_score": 95,
+    "summary": "Dossier très cohérent et parfaitement aligné avec la cible Corsica Ferries, aucun élément majeur à supprimer.",
+    "actions": [],
+    "warnings": []
+  }
+}

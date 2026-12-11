@@ -1,0 +1,47 @@
+{
+ "name": "A Muvrella Randonnées",
+ "created": 1796956902.125802,
+ "query": {
+  "name": "A Muvrella Randonnées",
+  "description": null,
+  "urls": [
+   "https://www.randonnee-corse-amuvrella.com"
+  ],
+  "references": [],
+  "entity_type_hint": null,
+  "logo_url": null,
+  "language": "fr",
+  "authorized_site": false,
+  "no_official_website": false
+ },
+ "enrichment": "done",
+ "contract": {
+  "ok": true,
+  "errors": [],
+  "warnings": [
+   "1 article(s) écarté(s) : page utilitaire (mentions légales…) ou doublon",
+   "contents.events est vide : la rubrique correspondante sera vide ou absente",
+   "articles[1] « Présentation de la randonnée au plateau  » n'a pas d'image",
+   "articles[6] « Programme des randos du 3 au 8 mai 2017 » n'a pas d'image",
+   "articles[9] « Tarifs randonnées Corse » n'a pas d'image",
+   "1 contenu(s) marqué(s) ai_generated"
+  ]
+ },
+ "website": "https://www.randonnee-corse-amuvrella.com",
+ "social_links": {},
+ "pages": 6,
+ "source_errors": {},
+ "steps": {
+  "direction_artistique": "done",
+  "reseaux_sociaux": "done",
+  "visuels": "done"
+ },
+ "enrich_started": 1796956902.160932,
+ "changes": [
+  "accent repris du logo de l'en-tête : #283E4B → #70703E",
+  "logo repris de l'en-tête du site (au lieu du favicon ou d'un monogramme)",
+  "10 visuels sélectionnés (logos, icônes et doublons écartés)",
+  "audit Gemini post-enrichissement : 1 ajustement(s) (score 95/100)"
+ ],
+ "demo": true
+}

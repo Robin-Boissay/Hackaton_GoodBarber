@@ -1,0 +1,467 @@
+{
+ "status": "completed",
+ "generated_at": "2026-12-11T04:08:29",
+ "payload": "builder_payload.json",
+ "app": {
+  "name": "A Muvrella Randonnées",
+  "preview_url": null,
+  "pages": {
+   "articles": "79741398",
+   "places": "79741401",
+   "photos": "79741402",
+   "about": "79741407"
+  }
+ },
+ "design_plan": {
+  "app_name": "A Muvrella Randonnées",
+  "tagline": "Randonnées à la journée en Corse avec un guide diplômé",
+  "style_register": "natural",
+  "rationale_identity": "La palette aux tons terreux et chaleureux reflète l'esprit montagnard corse, associée à une typographie classique et lisible.",
+  "rationale_structure": "Les rubriques sont organisées pour accéder directement au programme des randonnées, aux sites incontournables et aux galeries visuelles.",
+  "audiences": [
+   "Randonneurs",
+   "Touristes",
+   "Familles"
+  ],
+  "palette": {
+   "primary": "#EF7E01",
+   "accent": "#EFEFEF",
+   "background": "#2B2828",
+   "surface": "#1F2937",
+   "text": "#FFFFFF",
+   "text_muted": "#CBD5E1",
+   "header_bg": null,
+   "header_fg": null
+  },
+  "fonts": {
+   "title": "Trebuchet MS",
+   "title_weight": 400,
+   "body": "Verdana",
+   "header_weight": null
+  },
+  "menu_style": "brand",
+  "button_shape": "Square",
+  "home_intro_title": "Bienvenue",
+  "home_intro_text": "A Muvrella Randonnées propose des randonnées guidées à la journée en petits groupes sur les sites emblématiques de la montagne corse.",
+  "about_title": "À propos",
+  "about_html": "<p>A Muvrella Randonnées propose des randonnées guidées à la journée en petits groupes sur les sites emblématiques de la montagne corse, tels que le plateau du Coscione, Bavella, l'Ospédale, les Pozzi et le Monte Renoso. Ouvert toute l'année, l'établissement propose également des sorties en raquettes à neige en hiver.</p><p>Encadrées par Christophe Melchers, accompagnateur en montagne diplômé d'État et passionné par la faune et la flore insulaires, les randonnées s'adressent à tous les niveaux dans une ambiance conviviale.</p>",
+  "practical_info_html": "<p><strong>Adresse :</strong> 125 Marine de Solaro, 20240 Solaro</p><p><strong>Téléphone :</strong> 06 74 66 00 48</p><p><strong>Horaires :</strong> Ouvert toute l'année</p>",
+  "sections": [
+   {
+    "key": "articles",
+    "title": "Randonnées",
+    "menu_label": "Randonnées",
+    "icon": "newspaper",
+    "list_style": "editorial",
+    "show_on_home": true,
+    "home_title": "Nos randonnées"
+   },
+   {
+    "key": "places",
+    "title": "Lieux",
+    "menu_label": "Lieux",
+    "icon": "map",
+    "list_style": "visual",
+    "show_on_home": true,
+    "home_title": "Sites emblématiques"
+   },
+   {
+    "key": "photos",
+    "title": "Galerie",
+    "menu_label": "Galerie",
+    "icon": "photo",
+    "list_style": "visual",
+    "show_on_home": true,
+    "home_title": "Photos"
+   }
+  ],
+  "ui_preset": "modern_cards",
+  "corner_radius": 0
+ },
+ "design_tokens": {
+  "primary": "#EF7E01",
+  "on_primary": "#111111",
+  "accent": "#EFEFEF",
+  "on_accent": "#111111",
+  "accent_text": "#111111",
+  "background": "#DFDFDF",
+  "surface": "#FFFFFF",
+  "text": "#111111",
+  "text_muted": "#111111",
+  "title": "#A75801",
+  "border": "#E2E2E2",
+  "header_bg": "#EF7E01",
+  "header_fg": "#111111",
+  "menu_bg": "#EF7E01",
+  "menu_active": "#111111",
+  "menu_inactive": "#5F370B"
+ },
+ "contrast_ratios": {
+  "text": 18.88,
+  "text_muted": 18.88,
+  "title": 5.2,
+  "accent_text": 18.88,
+  "header": 6.88,
+  "menu_active": 6.88
+ },
+ "llm_usage_design": {
+  "model": "gemini-3.5-flash-lite",
+  "mode": "gemini",
+  "prompt_tokens": 5801,
+  "completion_tokens": 861,
+  "seconds": 2.32,
+  "estimated_cost_usd": 0.00389,
+  "design_brief": null
+ },
+ "published_contents": [
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Bienvenue avec A Muvrella Randonnées",
+   "image": true,
+   "provenance": "ai_generated",
+   "source": "https://www.randonnee-corse-amuvrella.com",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Présentation de la randonnée au plateau du Coscione",
+   "image": false,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/2020/02/19/pr%C3%A9sentation-de-la-randonn%C3%A9e-au-plateau-du-coscione/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Mouflons de Corse dans le massif de Bavella",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/2020/01/18/mouflons-de-corse-dans-le-massif-de-bavella/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Bavella décembre 2019",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/2019/12/02/bavella-d%C3%A9cembre-2019/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Randonnées en Corse en automne.",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/2019/10/13/randonn%C3%A9es-en-corse-en-automne/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Randonnée raquettes à neige 2018",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/2018/03/31/randonn%C3%A9e-raquettes-%C3%A0-neige-2018/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Programme des randos du 3 au 8 mai 2017",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/2017/05/02/programme-des-randos-du-3-au-8-mai-2017/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Randonnées",
+   "type": "article",
+   "title": "Tarifs randonnées Corse",
+   "image": false,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/français/tarifs/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Lieux",
+   "type": "map",
+   "title": "Bavella",
+   "image": false,
+   "provenance": "collected",
+   "source": "https://www.randonnee-corse-amuvrella.com/français/randonnées/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Randonnées Corse",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Randonnées Corse",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Mouflons de Bavella",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Randonnées Corse",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "À propos",
+   "type": "page",
+   "title": "À propos",
+   "provenance": "ai_generated (à partir des données collectées)",
+   "source": "gemini",
+   "ok": true,
+   "error": null
+  }
+ ],
+ "contrast_fixes": [
+  {
+   "target": {
+    "scope": "menu",
+    "part": "menu"
+   },
+   "item": "link_title",
+   "before": "#5F370B",
+   "background": "#EF7E01",
+   "ratio_before": 3.76,
+   "after": "#111111"
+  },
+  {
+   "target": {
+    "scope": "home_block",
+    "item": "79742158",
+    "part": "block"
+   },
+   "item": "header",
+   "before": "#A75801",
+   "background": "#DFDFDF",
+   "ratio_before": 3.9,
+   "after": "#964F01"
+  }
+ ],
+ "collected_style": {
+  "palette": {
+   "primary": "#EF7E01",
+   "accent": "#EFEFEF",
+   "background": "#2B2828",
+   "surface": "#1F2937",
+   "text": "#FFFFFF",
+   "text_muted": "#CBD5E1"
+  },
+  "fonts": {
+   "title": "Trebuchet MS",
+   "title_weight": 400,
+   "body": "Verdana"
+  },
+  "button_shape": "Square"
+ },
+ "layout_overrides": {
+  "menu_type": "floating_tab_bar",
+  "header_layout": null,
+  "ui_preset": "modern_cards",
+  "corner_radius": 0,
+  "templates": {
+   "articles": {
+    "list_template": "Une Grid Visual",
+    "item_template": "ToolBar Down",
+    "home_template": "Slideshow"
+   },
+   "videos": {
+    "list_template": "Visual Card",
+    "home_template": "Visual Cards"
+   },
+   "places": {
+    "list_template": "Visual",
+    "home_template": "MapView"
+   },
+   "about": {
+    "page_template": "Banner"
+   },
+   "photos": {}
+  },
+  "template_only": {
+   "articles": [
+    "home_template",
+    "item_template",
+    "list_template"
+   ],
+   "videos": [
+    "home_template",
+    "list_template"
+   ],
+   "places": [
+    "home_template",
+    "list_template"
+   ],
+   "about": [
+    "page_template"
+   ]
+  },
+  "app_template": "contenu",
+  "home_order": [
+   "articles",
+   "videos",
+   "places"
+  ]
+ },
+ "verification": {
+  "checks": [
+   {
+    "section": "articles",
+    "page": "Randonnées",
+    "id": "79741398",
+    "published": true,
+    "in_menu": true,
+    "items": 8,
+    "layouts": {
+     "list": "Enriched Classic",
+     "item_page": "ToolBar Down Classic"
+    }
+   },
+   {
+    "section": "places",
+    "page": "Lieux",
+    "id": "79741401",
+    "published": true,
+    "in_menu": true,
+    "items": 1,
+    "layouts": {
+     "list": "Split Enriched",
+     "item_page": "ToolBar Up Classic"
+    }
+   },
+   {
+    "section": "photos",
+    "page": "Galerie",
+    "id": "79741402",
+    "published": true,
+    "in_menu": true,
+    "items": 5,
+    "layouts": {
+     "list": "Visual Card"
+    }
+   },
+   {
+    "section": "about",
+    "page": "À propos",
+    "id": "79741407",
+    "published": true,
+    "in_menu": true,
+    "items": null,
+    "layouts": {
+     "list": "Banner"
+    }
+   }
+  ],
+  "preview_url": null,
+  "home_blocks": [
+   "Texte",
+   "Randonnées",
+   "Lieux"
+  ],
+  "foreign_in_menu": []
+ },
+ "steps": [
+  {
+   "step": "identity",
+   "seconds": 24.92,
+   "settings_changed": 35
+  },
+  {
+   "step": "structure",
+   "seconds": 13.03,
+   "pages": {
+    "articles": "79741398",
+    "places": "79741401",
+    "photos": "79741402",
+    "about": "79741407"
+   },
+   "hidden": 0
+  },
+  {
+   "step": "contents",
+   "seconds": 23.18,
+   "removed": 15,
+   "published": 15,
+   "failed": 0
+  },
+  {
+   "step": "style_sections",
+   "seconds": 63.87,
+   "settings_changed": 47
+  },
+  {
+   "step": "home",
+   "seconds": 43.6,
+   "blocks": 3
+  },
+  {
+   "step": "verify",
+   "seconds": 18.0
+  }
+ ],
+ "human_interventions": [
+  "Cliquer sur « Publier » dans le back-office GoodBarber : les changements de design restent en brouillon (visibles dans l'aperçu) tant qu'ils ne sont pas publiés ; les contenus sont déjà en ligne.",
+  "Header : nom affiché à la place du logo — logo (#946C2D) peu visible sur le header (#EF7E01)."
+ ],
+ "mcp": {
+  "tool_calls": 196,
+  "refusals": []
+ },
+ "duration_seconds": 191.2,
+ "cost_estimate_usd": {
+  "design_llm": 0.00389,
+  "collection_llm": 0.009089,
+  "total": 0.01298
+ }
+}

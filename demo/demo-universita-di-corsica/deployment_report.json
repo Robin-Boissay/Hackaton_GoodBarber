@@ -1,0 +1,434 @@
+{
+ "status": "completed",
+ "generated_at": "2026-12-11T04:04:19",
+ "payload": "builder_payload.json",
+ "app": {
+  "name": "Università di Corsica",
+  "preview_url": null,
+  "pages": {
+   "articles": "79741398",
+   "photos": "79741402",
+   "about": "79741407"
+  }
+ },
+ "design_plan": {
+  "app_name": "Università di Corsica",
+  "tagline": "Ancrée dans son territoire, ouverte sur le monde.",
+  "style_register": "institutional",
+  "rationale_identity": "Palette institutionnelle reprenant les codes officiels de l'Université de Corse avec une typographie Ubuntu claire et lisible.",
+  "rationale_structure": "Accès direct aux actualités de l'université puis aux visuels des campus et de la vie étudiante.",
+  "audiences": [
+   "Étudiants",
+   "Futurs étudiants",
+   "Personnels et enseignants",
+   "Grand public"
+  ],
+  "palette": {
+   "primary": "#FF5722",
+   "accent": "#FF5722",
+   "background": "#F4F4F4",
+   "surface": "#FFFFFF",
+   "text": "#454545",
+   "text_muted": "#4B5563",
+   "header_bg": "#F4F4F4",
+   "header_fg": "#FF5722"
+  },
+  "fonts": {
+   "title": "Ubuntu",
+   "title_weight": 400,
+   "body": "Ubuntu",
+   "header_weight": 300
+  },
+  "menu_style": "light",
+  "button_shape": "Square",
+  "home_intro_title": "Bienvenue à l'Université de Corse",
+  "home_intro_text": "Découvrez l'ensemble de nos formations, toute l'actualité des campus et la vie étudiante de l'Università di Corsica.",
+  "about_title": "À propos",
+  "about_html": "<p>Fondée en 1765 et rouverte en 1981, l’Université de Corse Pasquale Paoli est une structure pluridisciplinaire de formation et de recherche située à Corte. Elle propose plus de 130 diplômes du niveau bac au doctorat à ses 5 000 étudiants, tout en s'impliquant activement dans le développement socio-économique et culturel de son territoire.</p><p>Pluridisciplinaire, elle propose plus de 130 diplômes du niveau bac au doctorat, délivrés par 8 facultés, instituts et écoles. Ses formations à fort contenu professionnalisant s'articulent autour d'une identité scientifique forte et de projets structurants labellisés par le CNRS.</p>",
+  "practical_info_html": "<p>Corte, France</p><p>Téléphone : 0266490001</p><p>Email : communication@univ-corse.fr</p>",
+  "sections": [
+   {
+    "key": "articles",
+    "title": "Actualités",
+    "menu_label": "Actus",
+    "icon": "newspaper",
+    "list_style": "editorial",
+    "show_on_home": true,
+    "home_title": "Dernières actualités"
+   },
+   {
+    "key": "photos",
+    "title": "Galerie",
+    "menu_label": "Photos",
+    "icon": "photo",
+    "list_style": "visual",
+    "show_on_home": true,
+    "home_title": "En images"
+   }
+  ],
+  "ui_preset": "modern_cards",
+  "corner_radius": 0
+ },
+ "design_tokens": {
+  "primary": "#FF5722",
+  "on_primary": "#111111",
+  "accent": "#FF5722",
+  "on_accent": "#FFFFFF",
+  "accent_text": "#CC461B",
+  "background": "#F4F4F4",
+  "surface": "#FFFFFF",
+  "text": "#454545",
+  "text_muted": "#4B5563",
+  "title": "#CC461B",
+  "border": "#E9E9E9",
+  "header_bg": "#F4F4F4",
+  "header_fg": "#454545",
+  "menu_bg": "#FFFFFF",
+  "menu_active": "#FF5722",
+  "menu_inactive": "#6F7782"
+ },
+ "contrast_ratios": {
+  "text": 9.59,
+  "text_muted": 7.56,
+  "title": 4.71,
+  "accent_text": 4.71,
+  "header": 8.72,
+  "menu_active": 3.16
+ },
+ "llm_usage_design": {
+  "model": "gemini-3.5-flash-lite",
+  "mode": "gemini",
+  "prompt_tokens": 5404,
+  "completion_tokens": 808,
+  "seconds": 2.67,
+  "estimated_cost_usd": 0.00364,
+  "design_brief": null
+ },
+ "published_contents": [
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Bienvenue à l'Université de Corse",
+   "image": true,
+   "provenance": "ai_generated",
+   "source": "https://www.universita.corsica/fr/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "E STRADE DI L’AVVENE - Salon des Formations du Supérieur",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/univcorse/p/DgxKADvDSsG/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Festa di a Nazione - 8 di dicembre",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/univcorse/p/Dgrax2FjcMw/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Paolitech_corsica - 1ère école d’ingénieurs - Classement HappyAtSchool 2026 (<800…",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/univcorse/p/Dgp2_3jjfSj/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Parole aux majors",
+   "image": false,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/cfaunivcorse/reel/DgkiI78IbyY/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Giru di i campus di l'Università di Corsica !",
+   "image": true,
+   "provenance": "collected",
+   "source": "https://www.instagram.com/univcorse/p/Dge-OOTCO2H/",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Actualités",
+   "type": "article",
+   "title": "Ressources numériques utiles : mirofish et autres outils",
+   "image": false,
+   "provenance": "collected",
+   "source": "https://www.universita.corsica/fr/ressources-numeriques-utiles-2/?utm_source=rss&utm_medium=rss&utm_campaign=ressources-numeriques-utiles-2",
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "PPDB",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Batiment guelfucci",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Centre dexamens",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Batiment simeoni",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "E STRADE DI L’AVVENE - Salon des Formations du Supérieur",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "E STRADE DI L’AVVENE - Salon des Formations du Supérieur",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "Chantier campus mariani",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "Galerie",
+   "type": "photo",
+   "title": "",
+   "image": true,
+   "provenance": "collected",
+   "source": null,
+   "ok": true,
+   "error": null
+  },
+  {
+   "section": "À propos",
+   "type": "page",
+   "title": "À propos",
+   "provenance": "ai_generated (à partir des données collectées)",
+   "source": "gemini",
+   "ok": true,
+   "error": null
+  }
+ ],
+ "contrast_fixes": [],
+ "collected_style": {
+  "palette": {
+   "primary": "#FF5722",
+   "accent": "#FF5722",
+   "background": "#F4F4F4",
+   "surface": "#FFFFFF",
+   "text": "#454545",
+   "text_muted": "#4B5563",
+   "header_bg": "#F4F4F4",
+   "header_fg": "#FF5722"
+  },
+  "fonts": {
+   "title": "Ubuntu",
+   "title_weight": 400,
+   "body": "Ubuntu",
+   "header_weight": 300
+  },
+  "button_shape": "Square"
+ },
+ "layout_overrides": {
+  "menu_type": "floating_tab_bar",
+  "header_layout": null,
+  "ui_preset": "modern_cards",
+  "corner_radius": 0,
+  "templates": {
+   "articles": {
+    "list_template": "Une Grid Visual",
+    "item_template": "ToolBar Down",
+    "home_template": "Slideshow"
+   },
+   "videos": {
+    "list_template": "Visual Card",
+    "home_template": "Visual Cards"
+   },
+   "places": {
+    "list_template": "Visual",
+    "home_template": "MapView"
+   },
+   "about": {
+    "page_template": "Banner"
+   },
+   "photos": {}
+  },
+  "template_only": {
+   "articles": [
+    "home_template",
+    "item_template",
+    "list_template"
+   ],
+   "videos": [
+    "home_template",
+    "list_template"
+   ],
+   "places": [
+    "home_template",
+    "list_template"
+   ],
+   "about": [
+    "page_template"
+   ]
+  },
+  "app_template": "contenu",
+  "home_order": [
+   "articles",
+   "videos",
+   "places"
+  ]
+ },
+ "verification": {
+  "checks": [
+   {
+    "section": "articles",
+    "page": "Actualités",
+    "id": "79741398",
+    "published": true,
+    "in_menu": true,
+    "items": 7,
+    "layouts": {
+     "list": "Enriched Classic",
+     "item_page": "ToolBar Down Classic"
+    }
+   },
+   {
+    "section": "photos",
+    "page": "Galerie",
+    "id": "79741402",
+    "published": true,
+    "in_menu": true,
+    "items": 8,
+    "layouts": {
+     "list": "Visual Card"
+    }
+   },
+   {
+    "section": "about",
+    "page": "À propos",
+    "id": "79741407",
+    "published": true,
+    "in_menu": true,
+    "items": null,
+    "layouts": {
+     "list": "Banner"
+    }
+   }
+  ],
+  "preview_url": null,
+  "home_blocks": [
+   "Texte",
+   "Actualités"
+  ],
+  "foreign_in_menu": []
+ },
+ "steps": [
+  {
+   "step": "identity",
+   "seconds": 28.01,
+   "settings_changed": 37
+  },
+  {
+   "step": "structure",
+   "seconds": 10.94,
+   "pages": {
+    "articles": "79741398",
+    "photos": "79741402",
+    "about": "79741407"
+   },
+   "hidden": 1
+  },
+  {
+   "step": "contents",
+   "seconds": 36.35,
+   "removed": 14,
+   "published": 16,
+   "failed": 0
+  },
+  {
+   "step": "style_sections",
+   "seconds": 48.35,
+   "settings_changed": 44
+  },
+  {
+   "step": "home",
+   "seconds": 35.51,
+   "blocks": 2
+  },
+  {
+   "step": "verify",
+   "seconds": 13.74
+  }
+ ],
+ "human_interventions": [
+  "Cliquer sur « Publier » dans le back-office GoodBarber : les changements de design restent en brouillon (visibles dans l'aperçu) tant qu'ils ne sont pas publiés ; les contenus sont déjà en ligne.",
+  "Image écartée (trop petite, 360x640 px) : « Parole aux majors » [articles] — fournir un visuel d'au moins 480 px de large si elle est importante.",
+  "1 ancienne(s) page(s) masquée(s) et sortie(s) du menu : à supprimer depuis le back-office si souhaité (la suppression demande une confirmation humaine)."
+ ],
+ "mcp": {
+  "tool_calls": 165,
+  "refusals": []
+ },
+ "duration_seconds": 177.9,
+ "cost_estimate_usd": {
+  "design_llm": 0.00364,
+  "collection_llm": 0.007316,
+  "total": 0.01096
+ }
+}
