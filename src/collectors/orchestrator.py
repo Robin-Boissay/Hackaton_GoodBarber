@@ -238,7 +238,8 @@ def _site_hit_score(hit: CollectedSource, query: InputQuery, all_hits: list[Coll
         if is_french:
             score += 3  # départage un site français devant un homonyme anglophone (ex. full.life vs fulllife.org)
     same_host = sum(1 for h in all_hits if h.status == "ok" and urlparse(h.url).netloc.lower().removeprefix("www.") == host)
-    score += min(2, same_host - 1)  # plusieurs pages du même site dans les résultats = site de référence
+    if host_match:  # plusieurs pages du même site (au nom de l'entité) = site de référence ; pas pour un site de presse
+        score += min(2, same_host - 1)
     if query.description:
         desc_tokens = {t for t in re.findall(r"\w{4,}", query.description.lower())}
         blob = f"{title} {(hit.snippet or '').lower()}"

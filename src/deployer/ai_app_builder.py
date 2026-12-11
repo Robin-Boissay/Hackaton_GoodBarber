@@ -31,6 +31,7 @@ from mcp.client.stdio import stdio_client
 from design_director import DesignPlan, apply_overrides, build_tokens, choose_app_template, contrast, make_plan, readable_on
 from payload_contract import (check_payload, effective_payload, normalize_payload, product_as_article,
                               social_network, video_embed)
+from assistant_page import build_files as assistant_files, build_knowledge
 from gb_mcp import GBMCP
 from titles import tidy_contents
 from illustrate import illustrate
@@ -42,6 +43,9 @@ load_dotenv()
 HERE = Path(__file__).resolve().parent
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "https://mcp.goodbarber.dev/v2/mcp").strip()
 AI_LABEL = os.getenv("AI_LABEL", "1") != "0"
+ASSISTANT_ENABLED = os.getenv("ASSISTANT_ENABLED", "1") == "1"  # page « Assistant » + bulle du header
+ASSISTANT_AI = os.getenv("ASSISTANT_AI", "0") == "1"            # 0 (défaut) = recherche ; 1 = réponses Gemini (clé GEMINI à donner dans le studio)
+ASSISTANT_NAME = "Assistant"
 HEADER_USE_LOGO = os.getenv("HEADER_USE_LOGO", "1") == "1"  # logo dans le header quand il existe et reste lisible
 AI_NOTE = "<p><em>Contenu rédigé avec l'aide de l'IA à partir d'informations publiques.</em></p>"
 
@@ -914,6 +918,145 @@ class AppBuilder:
         print(f"  ✓ {added} bloc(s) d'accueil composé(s)")
         self._step("home", t0, blocks=added)
 
+    # ================================================================== assistant (questions-réponses)
+    async def _read_studio_file(self, sid: str, path: str) -> str | None:
+        """Relit un fichier de la session studio. Réponse : « N<tab>texte » par ligne, coupée au-delà de ~20 000
+        caractères (« [cut: …] ») : on lit par petites plages, réduites tant que la réponse est coupée."""
+        lines: list[str] = []
+        total, span = None, 40
+        while total is None or len(lines) < total:
+            start = len(lines) + 1
+            g = await self.gb.call("studio_get", {"session_id": sid, "what": "file", "path": path,
+                                                  "start_line": start, "end_line": start + span - 1}, quiet=True)
+            if not g.ok:
+                return None
+            if "[cut:" in g.text:
+                if span == 1:
+                    return None  # ligne trop longue pour être relue en entier
+                span = max(1, span // 2)
+                continue
+            m = re.search(r"lines \d+-\d+ of (\d+)", g.text)
+            got = [t for n, t in re.findall(r"^ *(\d+)\t(.*)$", g.text, re.M) if int(n) >= start]
+            if not m or not got:
+                return "\n".join(lines) if lines else None
+            total = int(m.group(1))
+            lines += got
+        return "\n".join(lines)
+
+    async def _replace_big_file(self, sid: str, path: str, content: str):
+        """Remplace un gros fichier que le studio refuse de réécrire d'un bloc : premier morceau -> nouveau contenu
+        + marqueur unique, puis « marqueur + morceau suivant » -> marqueur (toujours unique), puis retrait du marqueur."""
+        old = await self._read_studio_file(sid, path)
+        if not old:
+            return await self.gb.call("studio_edit_file", {"session_id": sid, "path": path, "content": content}, quiet=True)
+        chunks, cur = [], ""
+        for ln in old.split("\n"):
+            if cur and len(cur) + len(ln) > 6000:
+                chunks.append(cur); cur = ""
+            cur += ln + "\n"
+        chunks.append(cur.rstrip("\n"))
+        mark = "/*__gb_replace__*/"
+        edit = lambda o, n: self.gb.call("studio_edit_file", {"session_id": sid, "path": path,  # noqa: E731
+                                                              "old_text": o, "new_text": n}, quiet=True)
+        w = await edit(chunks[0], content + mark)
+        for ch in chunks[1:]:
+            if not w.ok:
+                return w
+            w = await edit(mark + ch, mark)
+        return await edit(mark, "") if w.ok else w
+
+    async def _write_assistant(self, pid: str, files: dict[str, str]) -> tuple[bool, str]:
+        """Écrit les 4 fichiers de la page dans le studio et enregistre. Ferme toujours la session."""
+        r = await self.gb.call("studio_open_page", {"page_id": pid})
+        sid = (r.data or {}).get("session_id") if r.ok and isinstance(r.data, dict) else None
+        if not sid:
+            return False, r.message
+        saved = False
+        try:
+            for path in ("index.html", "style.css", "app.js", "manifest.json"):
+                w = await self.gb.call("studio_edit_file", {"session_id": sid, "path": path, "content": files[path]}, quiet=True)
+                if not w.ok and "studio_edit_file" in w.message:  # gros fichier existant : réécriture entière refusée
+                    w = await self._replace_big_file(sid, path, files[path])
+                if not w.ok:
+                    return False, f"{path} : {w.message}"
+            sv = await self.gb.call("studio_save", {"session_id": sid, "not_done": "",
+                                                    "summary": f"Assistant qui répond aux questions sur {self.plan.app_name} "
+                                                               "à partir des données de l'app."})
+            if sv.code == "save_pending":  # l'enregistrement continue : on redemande son issue
+                for _ in range(6):
+                    await asyncio.sleep(10)
+                    sv = await self.gb.call("studio_save", {"session_id": sid, "not_done": "", "summary": "Assistant"}, quiet=True)
+                    if sv.code != "save_pending":
+                        break
+            saved = sv.ok
+            return sv.ok, sv.text if sv.ok else sv.message
+        finally:
+            if not saved:
+                await self.gb.call("studio_close", {"session_id": sid}, quiet=True)
+
+    async def step_assistant(self) -> None:
+        """Page « Assistant » (Custom code) + bulle de conversation du header qui l'ouvre."""
+        if not ASSISTANT_ENABLED:
+            return
+        t0 = time.perf_counter()
+        print("\n💬 Assistant (questions-réponses sur les données de l'app)")
+        find = lambda st: next((pg for pg in st.get("pages", []) if pg.get("type") == "custom_code"  # noqa: E731
+                                and pg.get("name") == ASSISTANT_NAME), None)
+        page = find(await self.gb.app_state())
+        if page is None:
+            r = await self.gb.add({"kind": "page", "type": "custom_code", "name": ASSISTANT_NAME, "where": {"in_menu": False}})
+            page = find(await self.gb.app_state()) if r.ok else None
+        if page is None:
+            self.human.append("Assistant : la page « Custom code » n'a pas pu être créée.")
+            return
+        pid = str(page["id"])
+        kb = build_knowledge(self.payload, self.plan.app_name, self.plan.about_html, self.plan.practical_info_html)
+        mode = "IA (Gemini)" if ASSISTANT_AI else "recherche"
+        ok, info = await self._write_assistant(pid, assistant_files(kb, self.t, self.title_font, self.body_font, use_ai=ASSISTANT_AI))
+        if not ok and "page_busy" in info:  # page ouverte ailleurs (studio du back-office, autre session)
+            self.human.append("Assistant : page « Assistant » ouverte dans une autre session du studio (back-office ou "
+                              "session interrompue) ; fermez-la ou attendez 30 min, puis relancez le déploiement.")
+            print("  ⚠ page « Assistant » occupée par une autre session du studio : non mise à jour")
+            return
+        if not ok and ASSISTANT_AI:
+            # le plus souvent : la clé Gemini n'est pas encore enregistrée dans le back-office -> mode recherche
+            self.human.append("Assistant : mode recherche (sans IA) — GoodBarber n'a pas encore la clé Gemini, et seule une "
+                              "personne peut la donner. Dans le back-office, ouvrez la page « Assistant » dans le studio et "
+                              "demandez : « Active les réponses IA avec Gemini (clé GEMINI, generativelanguage.googleapis.com, "
+                              "en-tête x-goog-api-key) » ; le studio demande alors la clé. Relancez ensuite le déploiement : "
+                              "l'assistant passera en mode IA.")
+            mode = "recherche (sans IA)"
+            ok, info = await self._write_assistant(pid, assistant_files(kb, self.t, self.title_font, self.body_font, use_ai=False))
+        if not ok:
+            self.human.append(f"Assistant : page non enregistrée — {info[:400]}")
+            print(f"  ✗ page « {ASSISTANT_NAME} » non enregistrée : {info[:200]}")
+            return
+        print(f"  ✓ page « {ASSISTANT_NAME} » : {len(kb['docs'])} fiches de connaissance, mode {mode}")
+
+        # bulle du header : la 1re action du header ouvre l'assistant (créée si l'app n'en a pas)
+        header = {"scope": "app", "part": "header"}
+        def action_ids(opts: list[dict[str, Any]]) -> list[str]:
+            cur = next((o.get("current") for o in opts if o.get("item") == "action"), None)
+            return list(cur) if isinstance(cur, dict) else []
+        ids = action_ids(await self.gb.options(header, "link", fresh=True))
+        if not ids:
+            await self.gb.add({"kind": "header_action", "source": pid})
+            ids = action_ids(await self.gb.options(header, "link", fresh=True))
+        if not ids:
+            self.human.append("Assistant : bouton du header non créé ; ajoutez une action « Assistant » au header dans le back-office.")
+        else:
+            tgt = {**header, "element": f"action:{ids[0]}"}
+            n = await self.gb.change(tgt, [{"intent": "link", "item": "action", "value": {"page": pid}}])
+            await self.gb.change(tgt, [{"intent": "texts", "item": "action.title", "value": "Assistant"}])
+            icon = await self._icon(tgt, "chat")
+            if icon:
+                await self.gb.change(tgt, [{"intent": "link", "item": "action.icon", "value": icon}])
+            print(f"  {'✓' if n else '⚠'} bulle du header -> « {ASSISTANT_NAME} »")
+        self.published.append({"section": ASSISTANT_NAME, "type": "custom_code", "title": ASSISTANT_NAME,
+                               "provenance": "généré à partir des données collectées", "source": f"{len(kb['docs'])} fiches",
+                               "ok": ok, "error": None if ok else info})
+        self._step("assistant", t0, docs=len(kb["docs"]), mode=mode)
+
     # ================================================================== contrôle qualité des contrastes
     _BG_FALLBACKS = ("cell.background", "level_2.cell.background", "page.background", "background",
                      "widget.background", "toolbar.background", "header.background")
@@ -1223,6 +1366,7 @@ async def main(payload_path: str, plan_only: bool, reuse_plan: bool, brief: str 
         await b.step_contents()
         await b.step_style_sections()
         await b.step_home()
+        await b.step_assistant()
         verify = await b.step_verify()
     elapsed = round(time.perf_counter() - t0, 1)
     write_reports(str(path.name), payload, plan, usage, b, verify, elapsed)

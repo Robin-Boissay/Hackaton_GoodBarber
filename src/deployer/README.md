@@ -27,6 +27,8 @@ GEMINI_MODEL=gemini-3.5-flash       # 3 essais si Gemini est surchargé (503)
 # GEMINI_FALLBACK_MODEL=…           # optionnel : modèle de secours après ces essais
 AI_LABEL=1                          # mention « rédigé avec l'aide de l'IA » sur les contenus générés
 HEADER_USE_LOGO=1                   # 1 (défaut) = logo dans le header s'il existe et reste lisible, sinon le nom ; 0 = toujours le nom
+ASSISTANT_ENABLED=1                 # 1 (défaut) = page « Assistant » ouverte par la bulle du header
+ASSISTANT_AI=0                      # 0 (défaut) = recherche dans les données ; 1 = réponses Gemini (clé GEMINI à donner dans le studio)
 GEMINI_PRICE_IN_PER_M=0.30          # tarifs pour l'estimation du coût
 GEMINI_PRICE_OUT_PER_M=2.50
 ```
@@ -141,6 +143,22 @@ Le groupe collecte décrit la charte du client dans `visual_identity` : couleurs
 boutons (fond, texte, arrondi), polices, logo (voir [`FORMAT_JSON.md`](FORMAT_JSON.md)).
 Priorité : `design_overrides` > `visual_identity` > Gemini (qui reçoit la charte pour concevoir le reste).
 Le contrôle de contraste final s'applique aussi : un header jaune reçoit un texte noir si le texte fourni était illisible.
+
+## Assistant conversationnel (`assistant_page.py`)
+
+Chaque app reçoit une page **« Assistant »** (type *Custom code*, écrite via le studio GoodBarber),
+ouverte par la **bulle de conversation du header**. L'utilisateur pose une question, l'assistant répond
+**uniquement à partir des données collectées** : présentation, contact, horaires, produits (prix, promos,
+liens), actualités, événements, lieux, vidéos, réseaux sociaux. Ces données sont embarquées dans la page.
+
+- **Mode IA** : Gemini rédige la réponse à partir des fiches les plus pertinentes, avec les liens.
+  La clé n'est **jamais dans le code** : elle est déclarée dans le manifeste et appelée par le proxy du
+  studio (`gbProxyFetch("GEMINI", …)`). Elle s'enregistre **une fois, par un humain**, dans le back-office
+  (le rapport indique où). Sans clé, le déploiement bascule automatiquement en mode recherche.
+- **Mode recherche** (sans clé, ou si Gemini ne répond pas) : recherche locale (synonymes FR→EN du
+  commerce, pluriels, intentions « promo », « contact »…) et affichage des fiches réelles correspondantes.
+- Aucune réponse inventée : si l'information n'existe pas, l'assistant le dit et donne le contact.
+- La page apparaît dans l'app après la prochaine **publication** depuis le back-office.
 
 ## Garde-fous qualité (appliqués à chaque génération)
 
