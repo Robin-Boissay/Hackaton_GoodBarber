@@ -152,7 +152,7 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
             return out
 
         ok_hits = [
-            h.model_copy(update={"category": classify_discovered_url(h.url)})
+            h.model_copy(update={"category": classify_discovered_url(h.url, q_clean)})
             for h in web_hits
             if h.status == "ok" and h.url.startswith(("http://", "https://")) and not is_excluded_search_host(h.url, q_clean)
         ] if isinstance(web_hits, list) else []
@@ -172,7 +172,7 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
                     timeout=2.8,
                 )
                 extra_ok = [
-                    h.model_copy(update={"category": classify_discovered_url(h.url)})
+                    h.model_copy(update={"category": classify_discovered_url(h.url, q_clean)})
                     for h in extra_hits
                     if h.status == "ok" and h.url.startswith(("http://", "https://")) and not is_excluded_search_host(h.url, q_clean)
                 ]

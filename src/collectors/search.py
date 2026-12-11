@@ -139,12 +139,32 @@ def is_excluded_search_host(url: str, query: str = "") -> bool:
     return False
 
 
-def classify_discovered_url(url: str) -> SourceCategory:
+def _compact(text: str) -> str:
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", (text or "").lower())
+    return "".join(c for c in plain if c.isalnum() and not unicodedata.combining(c))
+
+
+def is_own_domain(url: str, query: str) -> bool:
+    """True si le domaine porte exactement le nom cherché (corsematin.com pour « Corse Matin »)."""
+    if not query:
+        return False
+    labels = urlparse(url).netloc.lower().removeprefix("www.").split(".")
+    stem = labels[-3] if len(labels) >= 3 and labels[-2] in ("co", "com") else labels[-2] if len(labels) >= 2 else ""
+    q = _compact(query)
+    return len(q) >= 4 and _compact(stem) == q
+
+
+def classify_discovered_url(url: str, query: str = "") -> SourceCategory:
     host = urlparse(url).netloc.lower()
     if "wikipedia.org" in host:
         return "wikipedia"
     if any(s in host for s in SOCIAL_HINTS):
         return "social"
+    # Un journal ou un annuaire cherché pour lui-même : son propre site est le site officiel.
+    if is_own_domain(url, query):
+        return "web_search"
     if any(p in host for p in PRESS_HINTS):
         return "press"
     if any(d in host for d in DIRECTORY_HINTS):
@@ -158,7 +178,7 @@ def is_valid_official_website(url: str | None, query: str = "") -> bool:
         return False
     if is_excluded_search_host(url, query):
         return False
-    return classify_discovered_url(url) == "web_search"
+    return classify_discovered_url(url, query) == "web_search"
 
 
 async def _search_tavily(query: str, api_key: str, client: httpx.AsyncClient, limit: int) -> list[CollectedSource]:
@@ -183,7 +203,7 @@ async def _search_tavily(query: str, api_key: str, client: httpx.AsyncClient, li
         out.append(
             CollectedSource(
                 url=u,
-                category=classify_discovered_url(u),
+                category=classify_discovered_url(u, query),
                 title=item.get("title"),
                 snippet=(item.get("content") or "")[:800],
                 label="tavily",
@@ -208,7 +228,7 @@ async def _search_serper(query: str, api_key: str, client: httpx.AsyncClient, li
         out.append(
             CollectedSource(
                 url=u,
-                category=classify_discovered_url(u),
+                category=classify_discovered_url(u, query),
                 title=item.get("title"),
                 snippet=(item.get("snippet") or "")[:250],
                 status="ok",
@@ -232,7 +252,7 @@ async def _search_brave(query: str, api_key: str, client: httpx.AsyncClient, lim
         out.append(
             CollectedSource(
                 url=u,
-                category=classify_discovered_url(u),
+                category=classify_discovered_url(u, query),
                 title=item.get("title"),
                 snippet=(item.get("description") or "")[:250],
                 status="ok",
@@ -267,7 +287,7 @@ async def _search_duckduckgo_html(query: str, client: httpx.AsyncClient, limit: 
         out.append(
             CollectedSource(
                 url=target,
-                category=classify_discovered_url(target),
+                category=classify_discovered_url(target, query),
                 title=a.get_text(" ", strip=True),
                 snippet=snip_el.get_text(" ", strip=True)[:250] if snip_el else None,
                 status="ok",
@@ -385,7 +405,7 @@ async def _verify_official_site(url: str, name: str, client: httpx.AsyncClient) 
                      if (m.get("property") or m.get("name") or "").lower() in ("og:site_name", "og:title", "application-name"))
     final = str(resp.url)
     host = urlparse(final).netloc.lower().removeprefix("www.")
-    if is_excluded_search_host(final, name) or classify_discovered_url(final) != "web_search":
+    if is_excluded_search_host(final, name) or classify_discovered_url(final, name) != "web_search":
         return None
     score = 0
     if brand in _slug(metas):

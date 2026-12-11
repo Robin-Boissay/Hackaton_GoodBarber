@@ -459,3 +459,13 @@ async def test_discover_domain_hack_fulllife_and_tavily_france(monkeypatch: pyte
     assert data["confident"] is True
     assert data["candidates"][0]["domain"] == "full.life"
     assert data["candidates"][0]["url"] == "https://full.life"
+
+
+def test_press_site_searched_for_itself_is_official():
+    from src.collectors.search import classify_discovered_url, is_valid_official_website
+
+    assert classify_discovered_url("https://www.corsematin.com/article/x") == "press"
+    assert classify_discovered_url("https://www.corsematin.com/", "Corse Matin") == "web_search"
+    assert classify_discovered_url("https://www.ouest-france.fr/", "Ouest France") == "web_search"
+    assert classify_discovered_url("https://www.corsematin.com/a", "La trattoria") == "press"
+    assert is_valid_official_website("https://www.corsematin.com", "corse matin")
