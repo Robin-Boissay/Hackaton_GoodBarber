@@ -168,3 +168,15 @@ ne donne une photo que si elle est *plausiblement liée* (mots significatifs com
 résumé), jamais deux fois la même, jamais une vignette vidéo, sinon **pas d'image** (gabarit sans
 grande image) ; 3) galerie sans les images déjà en actualité ni vignettes YouTube ; 4) rubrique lieux à
 un seul élément générique (« Nous trouver ») supprimée — l'adresse reste dans « À propos ».
+
+**B — fait (commit « Pertinence B1 »)** : `deployer/relevance.py` (pages de navigation, images répétées,
+rubrique lieux creuse, doublons de galerie), `illustrate.py` (photo liée seulement, sinon aucune),
+collecte RSS/Atom (photo propre à chaque publication : A Muvrella passe de 0 à 5 articles sur 8 avec
+leur vraie photo). Simulation sur les 3 clients : Corsica −3 pages de navigation, onglet « Escales »
+creux supprimé ; Università −3 pages, onglet « Campus » supprimé ; A Muvrella −2 pages. 96 tests verts.
+
+**Reste (limite d'utilisation atteinte à ~01:45, arrêt anticipé)** :
+- B : vérification par reconstruction réelle avant/après (0 / 8 utilisées) — pour A Muvrella il faut
+  une nouvelle analyse (la photo RSS se prend à la collecte) ; option Gemini titre↔photo non faite ;
+  badge « Lonely Planet » de l'article de bienvenue IA non détecté.
+- C (contrôle qualité affiché) et D (mode démo) : non commencés.
