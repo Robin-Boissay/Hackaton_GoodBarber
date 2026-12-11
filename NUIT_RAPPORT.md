@@ -1,6 +1,6 @@
 # Rapport de nuit — branche nuit-11-12
 
-**En bref** : les 5 tâches sont faites, testées et commitées (rien n'est poussé). 88 tests verts, sans
+**En bref** : les 5 tâches sont faites, testées et commitées (rien n'est poussé). 90 tests verts, sans
 réseau et indépendants du `.env`. 5 reconstructions réelles sur 6 ; l'app de démo 4661763 contient
 Corsica Ferries construite avec le constructeur par défaut (`current_app.txt` = `corsica-ferries-nuit-r1`).
 
@@ -101,7 +101,7 @@ de conflits côté GoodBarber la veille de la démo.
 
 ## Comment vérifier rapidement
 ```bash
-.venv/bin/python -m pytest -q                       # 88 tests, ~6 s, sans réseau
+.venv/bin/python -m pytest -q                       # 90 tests, ~6 s, sans réseau
 git log --oneline 9501f57..nuit-11-12               # les commits de la nuit
 .venv/bin/uvicorn src.api:app --port 8000           # puis ouvrir l'analyse corsica-ferries-nuit-r1
 ```
