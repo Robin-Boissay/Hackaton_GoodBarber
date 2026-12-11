@@ -109,7 +109,7 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
             seen: set[str] = set()
             ranked = sorted(
                 hits_list,
-                key=lambda h: score_discovery_hit(q_clean, h.url, h.category, h.title),
+                key=lambda h: score_discovery_hit(q_clean, h.url, h.category, h.title, h.snippet),
             )
             for h in ranked:
                 parsed = urlparse(h.url)

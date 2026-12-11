@@ -166,6 +166,8 @@ async def _search_tavily(query: str, api_key: str, client: httpx.AsyncClient, li
     payload: dict[str, object] = {
         "api_key": api_key,
         "query": query,
+        "topic": "general",
+        "country": "france",
         "max_results": limit,
         "search_depth": "basic",
     }

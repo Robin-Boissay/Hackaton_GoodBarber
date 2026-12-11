@@ -383,3 +383,79 @@ def test_discover_known_brand_ranks_official_fr_site_first_and_stays_confident(m
     assert data["candidates"][0]["domain"] == "corsica-ferries.fr"
     assert data["candidates"][0]["url"] == "https://www.corsica-ferries.fr"
     assert data["prefill"]["instagram"] == "https://www.instagram.com/corsicaferries"
+
+
+@pytest.mark.asyncio
+async def test_discover_domain_hack_fulllife_and_tavily_france(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fulllife (full.life) : Tavily cible la France, le domain hack full+life matche exactement 'fulllife'
+    et le shop français passe #1 devant des homonymes anglophones (fulllifecare.org, fulllife.org)."""
+    import httpx
+    import json
+    from src.collectors.search import _search_tavily
+
+    captured_payload: dict = {}
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        captured_payload.update(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(200, json={"results": [{"url": "https://full.life/", "title": "Fulllife", "content": "Boutique streetwear"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(_handler)) as http_client:
+        await _search_tavily("fulllife", "fake-key", http_client, limit=5)
+
+    assert captured_payload.get("topic") == "general"
+    assert captured_payload.get("country") == "france"
+
+    monkeypatch.setattr(
+        api_mod,
+        "discover_web_sources",
+        AsyncMock(
+            return_value=[
+                CollectedSource(
+                    url="https://www.fulllifecare.org/",
+                    category="web_search",
+                    title="Full Life Care — Seattle",
+                    snippet="Home care services in Washington State.",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://www.fulllife.org/",
+                    category="web_search",
+                    title="Fulllife Foundation",
+                    snippet="Nonprofit organization supporting communities in the US.",
+                    status="ok",
+                ),
+                CollectedSource(
+                    url="https://full.life/fr/collections/all",
+                    category="web_search",
+                    title="Fulllife — Boutique streetwear gaming & esport",
+                    snippet="Vêtements écoresponsables et collections gaming officielles, livraison en France.",
+                    status="ok",
+                ),
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        api_mod,
+        "fetch_sirene_company",
+        AsyncMock(return_value=(None, CollectedSource(url="https://sirene.example", category="open_data_sirene", status="failed"))),
+    )
+    monkeypatch.setattr(
+        api_mod,
+        "prefill_from_url",
+        AsyncMock(
+            return_value={
+                "name": "Fulllife",
+                "website": "https://full.life",
+                "domain": "full.life",
+                "instagram": "https://www.instagram.com/fulllife.gg",
+                "filled_fields": ["Site officiel", "Instagram"],
+            }
+        ),
+    )
+
+    resp = client.post("/api/discover", json={"query": "fulllife"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["confident"] is True
+    assert data["candidates"][0]["domain"] == "full.life"
+    assert data["candidates"][0]["url"] == "https://full.life"

@@ -217,6 +217,7 @@ def _site_hit_score(hit: CollectedSource, query: InputQuery, all_hits: list[Coll
     return score
 
 
+
 async def _geocode_address(
     address: str,
     client: httpx.AsyncClient,

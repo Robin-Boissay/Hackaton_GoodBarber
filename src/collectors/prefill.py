@@ -71,42 +71,68 @@ def _domain_stem(domain: str) -> str:
     return stem or (domain or "").lower()
 
 
+GENERIC_NON_HACK_TLDS = {"com", "org", "net", "edu", "gov", "int", "info", "biz"}
+_FRENCH_TEXT_RE = re.compile(
+    r"[éèêëàâùûîïôçœ]|(?:\b(?:boutique|v[eê]tements|livraison|accueil|officiel|officielle|france|"
+    r"fran[cç]ais|fran[cç]aise|corse|magasin|collection|travers[eé]e|horaires|tarifs|r[eé]servation|"
+    r"mairie|ville|restaurant|esport|streetwear|commande|panier)\b)",
+    re.I,
+)
+
+
 def _domain_match_ratio(query: str, domain: str) -> tuple[float, int]:
     q_tokens = tokens(query)
     if not q_tokens:
         return 0.0, 0
-    sub, stem, _ = _registrable_parts(domain)
+    sub, stem, tld = _registrable_parts(domain)
     compact_stem = _compact_alnum(stem)
     compact_full = _compact_alnum(f"{sub}{stem}") if sub and sub not in ("fr", "en", "it", "de", "es") else compact_stem
+    # Support des domain hacks avec TLD sémantique ou géo (ex. full.life -> fulllife, visit.corsica -> visitcorsica)
+    allow_hack = len(tld) >= 3 and tld not in GENERIC_NON_HACK_TLDS and "." not in tld
+    compact_hack = _compact_alnum(f"{stem}{tld}") if allow_hack else ""
     compact_q = _compact_alnum(query)
-    if compact_q and len(compact_q) >= 4 and (compact_q in compact_stem or compact_q in compact_full):
+    if compact_q and len(compact_q) >= 4 and (
+        compact_q in compact_stem
+        or compact_q in compact_full
+        or (compact_hack and compact_q in compact_hack)
+    ):
         return 1.0, len(q_tokens)
     hits_stem = sum(1 for t in q_tokens if t in compact_stem)
     hits_full = sum(1 for t in q_tokens if t in compact_full)
-    hits = max(hits_stem, hits_full)
+    hits_hack = sum(1 for t in q_tokens if compact_hack and t in compact_hack)
+    hits = max(hits_stem, hits_full, hits_hack)
     return hits / len(q_tokens), hits
 
 
 def is_exact_brand_domain(query: str, domain: str) -> bool:
-    """True si le domaine enregistrable correspond exactement au nom recherché (ex. corsica-ferries.fr pour 'Corsica Ferries')."""
+    """True si le domaine enregistrable correspond exactement au nom recherché
+    (ex. corsica-ferries.fr pour 'Corsica Ferries', ou domain hack full.life pour 'Fulllife')."""
     compact_q = _compact_alnum(query)
-    compact_stem = _compact_alnum(_domain_stem(domain))
+    _, stem, tld = _registrable_parts(domain)
+    compact_stem = _compact_alnum(stem)
+    compact_hack = _compact_alnum(f"{stem}{tld}") if tld and "." not in tld else ""
     if not compact_q or not compact_stem:
         return False
-    if compact_stem == compact_q:
+    if compact_stem == compact_q or (compact_hack and compact_hack == compact_q):
         return True
     # Aussi accepter sans mots-outils (« La Brasserie Pietra » -> « brasseriepietra »)
     plain = "".join(c for c in unicodedata.normalize("NFKD", (query or "").lower()) if not unicodedata.combining(c))
     sig_toks = tokens(query)
     sig_words = [w for w in re.findall(r"[a-z0-9]+", plain) if w in sig_toks or (len(w) > 4 and w.endswith("s") and w[:-1] in sig_toks)]
     compact_sig = "".join(sig_words)
-    if len(compact_sig) >= 5 and compact_stem == compact_sig:
+    if len(compact_sig) >= 5 and (compact_stem == compact_sig or (compact_hack and compact_hack == compact_sig)):
         return True
     return False
 
 
-def score_discovery_hit(query: str, url: str, category: str, title: str | None = None) -> tuple[int, float]:
-    """Clé de tri (cat_rank, -score) pour placer le vrai site officiel d'accueil en tête des résultats."""
+def score_discovery_hit(
+    query: str,
+    url: str,
+    category: str,
+    title: str | None = None,
+    snippet: str | None = None,
+) -> tuple[int, float]:
+    """Clé de tri (cat_rank, -score) pour placer le vrai site officiel français d'accueil en tête des résultats."""
     cat_rank = {"web_search": 0, "social": 1, "directory": 2, "wikipedia": 3, "press": 4}.get(category, 9)
     parsed = urlparse(url)
     domain = parsed.netloc.lower().removeprefix("www.")
@@ -122,18 +148,22 @@ def score_discovery_hit(query: str, url: str, category: str, title: str | None =
         if exact:
             score += 100.0
         score += dom_ratio * 50.0
-        if dom_hits >= 1 and same_entity(query, title or "", threshold=0.6):
+        if (dom_hits >= 1 or exact) and same_entity(query, title or "", threshold=0.6):
             score += 15.0
         # Préférer la racine / page d'accueil (plutôt qu'un article profond ou une sous-page)
         if not path or path.lower() in ("fr", "en", "index.html", "index.php", "accueil"):
             score += 12.0
         elif "/" not in path:
             score += 4.0
-        # Préférer un TLD français/corse (.fr / .corsica) devant .com/.org et devant un TLD étranger (.de/.co.uk/.it)
+        # Préférer un TLD français/corse (.fr / .corsica) devant .com/.org (ou un domain hack exact) et devant un TLD étranger (.de/.co.uk/.it)
         if tld in PREFERRED_FR_TLDS:
             score += 14.0
-        elif tld in COMMON_GLOBAL_TLDS:
+        elif tld in COMMON_GLOBAL_TLDS or (exact and tld not in ("co.uk", "uk", "de", "it", "es", "nl", "pl", "ru", "jp", "cn", "au", "ca")):
             score += 7.0
+        # Préférer un site en français (path /fr ou titre/extrait français) devant un homonyme anglophone
+        low_path = path.lower()
+        if low_path == "fr" or low_path.startswith("fr/") or sub == "fr" or _FRENCH_TEXT_RE.search(f"{title or ''} {snippet or ''}"):
+            score += 18.0
         # Préférer le domaine principal plutôt qu'un sous-domaine secondaire (blog., booking., m.…)
         if not sub or sub in ("fr",):
             score += 5.0
