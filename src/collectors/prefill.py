@@ -305,6 +305,7 @@ async def prefill_from_url(
     socials: dict[str, str] = {}
     logo_url: str | None = None
     description: str | None = None
+    home_title: str | None = None
     detected_name: str | None = (query_name or "").strip() or None
     website: str = "" if is_social_input else norm_url
 
@@ -334,6 +335,7 @@ async def prefill_from_url(
                         socials[c_plat] = c_url
                 logo_url = _pick_logo(page.logo_candidates)
                 description = _trim_description(page.og_description or page.meta_description)
+                home_title = (page.og_title or page.title or "").strip() or None
                 if not detected_name:
                     detected_name = _clean_site_name(page.title, page.og_site_name, domain)
         except Exception:
@@ -406,5 +408,6 @@ async def prefill_from_url(
         "other": other,
         "logo_url": logo_url,
         "description": description,
+        "home_title": home_title,
         "filled_fields": filled_fields,
     }

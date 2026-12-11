@@ -106,6 +106,27 @@ _KIND_META: dict[str, tuple[int, str, str]] = {
 }
 
 
+_FOREIGN_TLDS = ("co.uk", "uk", "de", "it", "es", "nl", "be", "ch", "us", "com.au", "ca")
+
+
+async def _french_twin(domain: str, client: httpx.AsyncClient) -> str | None:
+    """Site trouvé en version étrangère (corsica-ferries.co.uk) : version .fr du même nom si elle répond."""
+    bare = domain.removeprefix("www.")
+    tld = next((t for t in _FOREIGN_TLDS if bare.endswith("." + t)), None)
+    if not tld:
+        return None
+    stem = bare[: -len(tld) - 1]
+    if "." in stem:  # sous-domaine : on ne devine pas
+        return None
+    try:
+        r = await asyncio.wait_for(client.get(f"https://www.{stem}.fr"), timeout=3)
+    except Exception:  # noqa: BLE001
+        return None
+    final = r.url.host.removeprefix("www.") if r.url.host else ""
+    # 401/403 : le site existe mais refuse les robots, ce qui suffit à prouver qu’il est là
+    return f"www.{stem}.fr" if (r.status_code < 400 or r.status_code in (401, 403)) and final == f"{stem}.fr" else None
+
+
 @app.post("/api/discover")
 async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
     """Pré-recherche rapide pour « Est-ce bien vous ? » + pré-remplissage auto si site sûr."""
@@ -133,16 +154,22 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
                     continue
                 seen.add(domain)
                 _, kind, badge = _KIND_META.get(h.category, (9, "web", "Site web"))
+                title, snippet = h.title or domain, h.snippet or ""
                 if kind == "site_officiel" and (len(parsed.path) <= 1 or _domain_match_ratio(q_clean, domain)[0] >= 0.75):
                     clean_url = f"{parsed.scheme}://{parsed.netloc}"
+                    if len(parsed.path) > 1:
+                        # carte de la page d'accueil : pas le titre d'un PDF ou d'une page profonde trouvés par la recherche
+                        home = next((o for o in hits_list if len(urlparse(o.url).path) <= 1
+                                     and urlparse(o.url).netloc.lower().removeprefix("www.") == domain), None)
+                        title, snippet = (home.title or domain, home.snippet or "") if home else (domain, "")
                 else:
                     clean_url = h.url
                 out.append(
                     {
-                        "title": (h.title or domain)[:110],
+                        "title": title[:110],
                         "url": clean_url,
                         "domain": domain,
-                        "snippet": (h.snippet or "")[:190],
+                        "snippet": snippet[:190],
                         "kind": kind,
                         "badge": badge,
                     }
@@ -183,6 +210,11 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
             except Exception:
                 pass
 
+        if candidates and candidates[0]["kind"] == "site_officiel":
+            french = await _french_twin(candidates[0]["domain"], client)
+            if french:
+                candidates[0].update(url=f"https://{french}", domain=french, title=french.removeprefix("www."), snippet="")
+
         sirene_hint: dict[str, Any] | None = None
         if isinstance(sirene_res, tuple) and sirene_res[0] is not None:
             sd = sirene_res[0].structured_data
@@ -203,6 +235,10 @@ async def discover_candidates(req: DiscoverRequest) -> dict[str, Any]:
                 settings=cfg,
                 search_fn=discover_web_sources,
             )
+            if prefill and prefill.get("domain") == candidates[0]["domain"]:
+                # la carte montre la page d'accueil lue par le pré-remplissage
+                candidates[0]["title"] = (prefill.get("home_title") or candidates[0]["title"])[:110]
+                candidates[0]["snippet"] = (prefill.get("description") or candidates[0]["snippet"])[:190]
 
     return {
         "query": q_clean,

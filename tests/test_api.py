@@ -548,3 +548,20 @@ def test_discover_press_or_directory_when_explicitly_queried(monkeypatch: pytest
     assert data["candidates"][0]["domain"] == "corsematin.com"
     assert data["candidates"][0]["kind"] == "site_officiel"
     assert _pick_primary_website(InputQuery(name="corse matin"), hits) == "https://www.corsematin.com/"
+
+
+def test_french_twin_of_foreign_official_site():
+    import asyncio
+
+    import httpx
+
+    from src.api import _french_twin
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(403 if request.url.host == "www.corsica-ferries.fr" else 404)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+            return [await _french_twin(d, c) for d in ("www.corsica-ferries.co.uk", "bbc.co.uk", "aircorsica.com")]
+
+    assert asyncio.run(run()) == ["www.corsica-ferries.fr", None, None]
