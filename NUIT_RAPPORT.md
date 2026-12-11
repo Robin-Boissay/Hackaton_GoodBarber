@@ -136,3 +136,35 @@ commenté en fin de feuille (facile à retirer).
   Captures `nuit-captures/n3-ui-avant-*` / `n3-ui-a1…a5-*`.
 - Note : le nombre de boutons de rubrique de la fenêtre téléphone apparaît selon le délai de réponse de
   GoodBarber (5 à 1280 ou 390 selon le passage) : délai réseau, pas une régression.
+
+## B. Pertinence des apps générées — diagnostic (01:33, avant de coder)
+Aucune branche de collègue sur le sujet (fetch à 01:32). Pas d'analyse « La trattoria » dans
+`output/runs` : diagnostic sur Corsica Ferries, A Muvrella, Università di Corsica (captures de la
+première partie de nuit + JSON envoyés).
+
+**Photos**
+- *Photo au hasard* : `illustrate.py` (ajouté cette nuit) donne à 6 articles sur 10 de A Muvrella une
+  photo « inutilisée » sans lien : le badge **Lonely Planet** (pictogramme) illustre « Randonnées en
+  Corse en automne » et « Tarifs » ; Università : « Contacts », « Présentation » illustrés par des
+  photos de bâtiments prises au hasard.
+- *Même photo répétée* : A Muvrella, 2 images reprises 3 fois ; Corsica, `resa.jpg` (Boutique +
+  Check-in) et `Slider_ME_Bastia` (Bienvenue + page d'accueil).
+- *Doublons entre rubriques* : la galerie reprend les images des articles (A Muvrella : les 5 ;
+  Corsica : 2 vignettes YouTube « Yellow friday », « Top départ » ; Università : 4).
+- *Vignettes YouTube dans la galerie* (Corsica « Carte Main Street ») : ce ne sont pas des photos.
+
+**Pages**
+- *Pages de navigation devenues actualités* : Corsica « Réservez votre ferry Corse » (= page
+  d'accueil), « Boutique », « Check-in carte d'embarquement », « Billets… tarifs » ; Università
+  « Contacts », « Présentation & données clés », « Università di Corsica Pasquale Paoli » (accueil) ;
+  A Muvrella « Guide Corse » (présentation), « Randonnées Corse » (page liste).
+- *Rubrique creuse* : Corsica et Università ont un onglet lieux (« Escales », « Campus ») avec un seul
+  élément « Nous trouver » (l'adresse, déjà dans « À propos »).
+- Ordre : correct (articles par date, bienvenue IA en tête).
+
+**Plan de correction (déterministe, à la source)** : 1) écarter des actualités la page d'accueil et les
+pages de navigation (contact, présentation, boutique, réservation, check-in, compte…) ; 2) `illustrate`
+ne donne une photo que si elle est *plausiblement liée* (mots significatifs communs avec le titre ou le
+résumé), jamais deux fois la même, jamais une vignette vidéo, sinon **pas d'image** (gabarit sans
+grande image) ; 3) galerie sans les images déjà en actualité ni vignettes YouTube ; 4) rubrique lieux à
+un seul élément générique (« Nous trouver ») supprimée — l'adresse reste dans « À propos ».
