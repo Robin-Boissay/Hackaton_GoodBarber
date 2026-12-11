@@ -240,3 +240,9 @@ creux supprimé ; Università −3 pages, onglet « Campus » supprimé ; A Muvr
 - Question pour Yann : les pages du site sans date reçoivent la date de la collecte et passent donc en
   tête des actualités (« Tarifs » chez A Muvrella, « Billets » chez Corsica). Leur donner une date plus
   ancienne serait inventer une date : à trancher.
+
+## Tour critique n°3 (06:02)
+- Page de résultat de l'app installée (A + C) : propre. Écart restant relevé : « Ce que nous avons
+  repris » annonçait 9 actualités · 2 lieux · 10 photos quand l'app en a 8 · 1 · 5. Corrigé sans toucher
+  au contrat : le résumé calcule, pour l'affichage seulement, les contenus tels que le constructeur les
+  enverra (`runs.app_contents`). Parcours complet rejoué, 109 tests verts.
