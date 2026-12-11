@@ -255,3 +255,15 @@ def test_review_page_data_without_report_file(run) -> None:
     (d / "blueprint.json").write_text("{}", encoding="utf-8")
     r = TestClient(api_mod.app).get(f"/api/jobs/{run_id}")
     assert r.status_code == 200 and r.json()["report_markdown"] == ""
+
+
+def test_history_marks_installed_and_built_runs(run) -> None:
+    run_id, d, current = run
+    other = d.parent / "autre-1"
+    other.mkdir()
+    (other / "status.json").write_text(json.dumps({"name": "Autre"}), encoding="utf-8")
+    (d / "deploy_status.json").write_text(json.dumps({"state": "done"}), encoding="utf-8")
+    current.write_text(run_id, encoding="utf-8")
+    rows = {r["id"]: r for r in TestClient(api_mod.app).get("/api/runs").json()}
+    assert rows[run_id]["installed"] and rows[run_id]["built"]
+    assert not rows["autre-1"]["installed"] and not rows["autre-1"]["built"]

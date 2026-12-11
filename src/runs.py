@@ -103,6 +103,8 @@ def save_outputs(run_id: str, blueprint: AppBlueprint, bundle: CollectedBundle) 
 
 def list_runs() -> list[dict[str, Any]]:
     out = []
+    cur = RUNS / "current_app.txt"
+    installed = cur.read_text(encoding="utf-8").strip() if cur.exists() else ""
     for f in sorted(RUNS.glob("*/status.json"), key=lambda p: p.stat().st_mtime, reverse=True):
         st = _read_json_safe(f)
         if st is None:
@@ -111,7 +113,9 @@ def list_runs() -> list[dict[str, Any]]:
             if bp_data is None:
                 continue
             st = {"name": bp_data.get("app_name") or f.parent.name, "enrichment": bp_data.get("enrichment", "none")}
+        dep = _read_json_safe(f.parent / "deploy_status.json") or {}
         out.append({"id": f.parent.name, "name": st.get("name"), "status": st.get("enrichment", "none"),
+                    "installed": f.parent.name == installed, "built": dep.get("state") == "done",
                     "when": time.strftime("%d/%m %H:%M", time.localtime(st.get("created", f.stat().st_mtime)))})
     return out
 

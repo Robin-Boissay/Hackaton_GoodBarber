@@ -972,7 +972,8 @@ async function loadHistory() {
       ? runs.slice(0, 25).map(r => `
           <button class="hist-item ${r.id === state.runId ? "on" : ""}" data-run="${esc(r.id)}" type="button">
             <div><strong>${esc(r.name || r.id)}</strong><small>${esc(r.when)}</small></div>
-            <span class="pill ${r.status === "done" ? "p-ok" : r.status === "running" ? "p-warn" : "p-slate"}">${r.status === "done" ? "Enrichi" : r.status === "running" ? "En cours" : "Prêt"}</span>
+            ${r.installed ? `<span class="pill p-ok">Dans l'app</span>` : r.status === "running" || r.status === "queued"
+              ? `<span class="pill p-warn">Analyse en cours</span>` : r.built ? `<span class="pill p-slate">App créée</span>` : ""}
           </button>`).join("")
       : `<p style="color:var(--muted);font-size:13.5px">Aucune app générée pour l'instant.</p>`;
     $$(".hist-item").forEach(b => b.onclick = () => {
