@@ -1,6 +1,21 @@
 # Rapport de nuit — branche nuit-11-12
 
-**En bref** : les 5 tâches sont faites, testées et commitées (rien n'est poussé). 90 tests verts, sans
+**Bilan de la deuxième partie (07:46)** : A, B, C et D faits, vérifiés et commités sur `nuit-11-12`
+(rien poussé). 109 tests verts sans réseau. 8 / 8 reconstructions utilisées. App GoodBarber installée :
+**A Muvrella**. Fusion locale de `origin/dev` (travail d'AyScorp sur l'e-commerce et le contrôle d'images).
+Pour la démo devant le jury : les 3 cartes « App prête » de l'accueil ouvrent les exemples de `demo/`
+immédiatement, même sans réseau ; « Recréer l'app en direct » reste disponible.
+
+**Questions pour Yann (deuxième partie)**
+1. Pages du site sans date : elles prennent la date de la collecte et passent en tête des actualités.
+   Leur donner une date plus ancienne serait inventer une date : à trancher.
+2. Règles de pertinence dès l'export (et non plus seulement dans le constructeur) : plus cohérent, mais
+   change 3 tests du contrat de l'équipe (« Nous trouver » dans les lieux) → à décider avec l'équipe.
+3. Cartes vides dans l'aperçu GoodBarber (sa CSP bloque Google Maps) : garder le bloc carte d'accueil ?
+4. Les exemples `demo/` sont figés à la nuit du 11/12 ; pour en refaire un :
+   `python -m src.demo export <analyse> demo-<nom>` après une création réussie.
+
+**En bref (première partie)** : les 5 tâches sont faites, testées et commitées (rien n'est poussé). 90 tests verts, sans
 réseau et indépendants du `.env`. 5 reconstructions réelles sur 6 ; l'app de démo 4661763 contient
 Corsica Ferries construite avec le constructeur par défaut (`current_app.txt` = `corsica-ferries-nuit-r1`).
 
