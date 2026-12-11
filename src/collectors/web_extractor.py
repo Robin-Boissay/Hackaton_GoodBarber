@@ -486,6 +486,34 @@ def extract_events_from_json_ld(page: ExtractedPage) -> list[EventRecord]:
     return events
 
 
+_NOT_A_PHOTO = re.compile(r"(logo|icon|picto|sprite|emoji|gravatar|avatar|badge|pixel|spacer|blank|feedburner|"
+                          r"\.svg|\.gif)(\b|_|-|\.|$)", re.I)
+
+
+def _int(v: Any) -> int | None:
+    try:
+        return int(str(v).strip().rstrip("px"))
+    except (TypeError, ValueError):
+        return None
+
+
+def first_photo(html_text: str, base_url: str | None = None) -> str | None:
+    """Première vraie photo d'un contenu HTML (description d'un flux, corps d'article) : ni logo, ni icône,
+    ni image minuscule ou très allongée (bandeau) d'après ses dimensions déclarées."""
+    if not html_text or "<img" not in html_text:
+        return None
+    for img in BeautifulSoup(html_text, "html.parser").find_all("img"):
+        src = (img.get("src") or img.get("data-src") or "").strip()
+        if not src or src.startswith("data:") or _NOT_A_PHOTO.search(src):
+            continue
+        w = _int(img.get("data-orig-width")) or _int(img.get("width"))
+        h = _int(img.get("data-orig-height")) or _int(img.get("height"))
+        if w and h and (min(w, h) < 200 or max(w, h) / min(w, h) > 3):
+            continue
+        return urljoin(base_url or "", src)
+    return None
+
+
 def parse_rss_xml(source_url: str, xml_text: str, max_items: int = 8) -> list[RSSItem]:
     """Parse un flux RSS 2.0 ou Atom avec la bibliothèque standard (compatible Python 3.14)."""
     items: list[RSSItem] = []
@@ -503,6 +531,14 @@ def parse_rss_xml(source_url: str, xml_text: str, max_items: int = 8) -> list[RS
         pub = (item.findtext("pubDate") or "").strip() or None
         enclosure = item.find("enclosure")
         image_url = enclosure.get("url") if enclosure is not None and (enclosure.get("type") or "").startswith("image/") else None
+        if not image_url:  # photo de la publication elle-même : media RSS, puis première image du contenu
+            media = item.find("{http://search.yahoo.com/mrss/}content")
+            if media is None:  # (un élément sans enfant est « faux » : pas de « or » ici)
+                media = item.find("{http://search.yahoo.com/mrss/}thumbnail")
+            image_url = media.get("url") if media is not None and media.get("url") else None
+        if not image_url:
+            body = item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or ""
+            image_url = first_photo(desc_raw, link) or first_photo(body, link)
         if title:
             items.append(
                 RSSItem(
@@ -538,6 +574,8 @@ def parse_rss_xml(source_url: str, xml_text: str, max_items: int = 8) -> list[RS
         )
         thumb_el = entry.find(".//media:thumbnail", ns)
         image_url = thumb_el.get("url") if thumb_el is not None else None
+        if not image_url:
+            image_url = first_photo(summary_raw, link)
         if title:
             items.append(
                 RSSItem(

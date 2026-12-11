@@ -11,13 +11,12 @@ def _art(title: str, img: str | None = None) -> dict:
     return {"title": title, "blocks": ([{"kind": "photo", "image": img}] if img else []) + [{"kind": "text", "text": "x"}]}
 
 
-def test_bare_articles_get_unused_gallery_photos_first_never_the_logo() -> None:
-    contents = {"articles": [_art("a", "https://ex.fr/1.jpg"), _art("b"), _art("c", LOGO)],
-                "photos": [{"image": "https://ex.fr/1.jpg"}, {"image": LOGO}, {"image": "https://ex.fr/2.jpg"}]}
+def test_bare_articles_get_a_related_photo_never_the_logo() -> None:
+    contents = {"articles": [_art("Escale à Bastia", "https://ex.fr/1.jpg"), _art("Port de Bastia la nuit"), _art("Tarifs", LOGO)],
+                "photos": [{"image": LOGO}, {"title": "Le port de Bastia", "image": "https://ex.fr/2.jpg"}]}
     out, notes = illustrate(contents, LOGO)
     imgs = [item_image(a, LOGO) for a in out["articles"]]
-    assert imgs == ["https://ex.fr/1.jpg", "https://ex.fr/2.jpg", "https://ex.fr/1.jpg"]
-    assert all(sum(b["kind"] == "photo" for b in a["blocks"]) == 1 for a in out["articles"])  # logo remplacé
+    assert imgs == ["https://ex.fr/1.jpg", "https://ex.fr/2.jpg", None]  # « Tarifs » : rien de lié, pas de photo
     assert out["articles"][1]["blocks"][0]["is_thumbnail"] is True
     assert notes and contents["articles"][1]["blocks"][0]["kind"] == "text"  # l'entrée n'est pas modifiée
 

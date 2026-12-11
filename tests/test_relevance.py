@@ -1,0 +1,85 @@
+"""Pertinence des apps générées (tâche B) : règles déterministes, sans réseau."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "deployer"))
+
+from illustrate import illustrate, item_image  # noqa: E402
+from relevance import curate, is_navigation_page  # noqa: E402
+
+from src.collectors.web_extractor import first_photo, parse_rss_xml  # noqa: E402
+
+SITE = "https://www.corsica-ferries.fr"
+
+
+def _a(title: str, src: str, img: str | None = None, prov: str = "collected") -> dict:
+    return {"title": title, "source_url": src, "provenance": prov,
+            "blocks": ([{"kind": "photo", "image": img}] if img else []) + [{"kind": "text", "text": "x"}]}
+
+
+def test_navigation_pages_are_not_news() -> None:
+    for url in (SITE + "/", SITE + "/fr/", SITE + "/checkin.html", SITE + "/ferries/boutique.html",
+                "https://www.universita.corsica/fr/contacts/"):
+        assert is_navigation_page({"source_url": url}, "https://" + url.split("/")[2]), url
+    assert is_navigation_page({"source_url": "https://www.universita.corsica/fr/universita/"},
+                              "https://www.universita.corsica/fr/", "Università di Corsica")
+    for url in (SITE + "/promo/tarifs.html", "https://www.instagram.com/corsicaferries_officiel/p/X/",
+                "https://ex.fr/2020/01/18/mouflons-de-corse/"):
+        assert not is_navigation_page({"source_url": url}, SITE if "corsica" in url else "https://ex.fr"), url
+    assert not is_navigation_page({"source_url": SITE + "/", "provenance": "ai_generated"}, SITE)
+
+
+def test_curate_removes_nav_pages_repeats_hollow_places_and_gallery_duplicates() -> None:
+    contents = {
+        "articles": [_a("Bienvenue", SITE, "https://x/slider.jpg", "ai_generated"),
+                     _a("Réservez votre ferry", SITE + "/", "https://x/slider.jpg"),
+                     _a("Escapade à Nice", "https://www.instagram.com/p/1/", "https://x/nice.jpg"),
+                     _a("Soirée à bord", "https://www.instagram.com/p/2/", "https://x/nice.jpg")],
+        "places": [{"title": "Nous trouver", "address": "Bastia"}],
+        "photos": [{"image": "https://x/nice.jpg"}, {"image": "https://i.ytimg.com/vi/a/hqdefault.jpg"},
+                   {"image": "https://x/p1.jpg"}, {"image": "https://x/p2.jpg"}, {"image": "https://x/p3.jpg"}],
+    }
+    out, notes = curate(contents, SITE, "Corsica Ferries")
+    assert [a["title"] for a in out["articles"]] == ["Bienvenue", "Escapade à Nice", "Soirée à bord"]
+    assert item_image(out["articles"][2]) is None  # même photo que « Escapade » : retirée
+    assert out["places"] == []
+    assert [p["image"] for p in out["photos"]] == ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/p3.jpg"]
+    assert len(notes) == 4
+
+
+def test_curate_never_empties_a_section_or_a_small_gallery() -> None:
+    contents = {"articles": [_a("Contact", SITE + "/contact")],
+                "places": [{"title": "Forêt de l'Ospédale"}],
+                "photos": [{"image": "https://i.ytimg.com/vi/a/hqdefault.jpg"}, {"image": "https://x/p1.jpg"}]}
+    out, _ = curate(contents, SITE)
+    assert len(out["articles"]) == 1 and len(out["places"]) == 1 and len(out["photos"]) == 2
+
+
+def test_illustrate_only_with_a_related_photo() -> None:
+    contents = {"articles": [_a("Mouflons de Bavella", "https://ex.fr/1", "https://ex.fr/a.jpg"),
+                             _a("Raquettes à neige au Coscione", "https://ex.fr/2"),
+                             _a("Tarifs", "https://ex.fr/3")],
+                "photos": [{"title": "Lonely Planet", "image": "https://ex.fr/badge.png"},
+                           {"title": "", "image": "https://ex.fr/coscione-neige.jpg"},
+                           {"title": "Vidéo", "image": "https://i.ytimg.com/vi/x/hqdefault.jpg"}]}
+    out, notes = illustrate(contents, "https://ex.fr/logo.png", "A Muvrella Randonnées")
+    imgs = [item_image(a) for a in out["articles"]]
+    assert imgs == ["https://ex.fr/a.jpg", "https://ex.fr/coscione-neige.jpg", None]  # pas le badge au hasard
+    assert any("sans photo" in n for n in notes)
+
+
+def test_rss_items_take_their_own_photo() -> None:
+    xml = """<rss xmlns:media="http://search.yahoo.com/mrss/"><channel>
+      <item><title>Mouflons</title><link>https://ex.fr/m</link><description><![CDATA[
+        <img src="https://ex.fr/logo.png" width="300" height="300"/>
+        <img src="https://ex.fr/bandeau.jpg" width="2000" height="300"/>
+        <img src="https://ex.fr/mouflon.jpg" data-orig-width="2048" data-orig-height="1368"/>]]></description></item>
+      <item><title>Média</title><media:content url="https://ex.fr/media.jpg"/></item>
+      <item><title>Sans image</title><description>texte</description></item>
+    </channel></rss>"""
+    assert [i.image_url for i in parse_rss_xml("https://ex.fr/rss", xml)] == [
+        "https://ex.fr/mouflon.jpg", "https://ex.fr/media.jpg", None]
+    assert first_photo('<img src="/a.jpg" width="120" height="90">', "https://ex.fr/") is None

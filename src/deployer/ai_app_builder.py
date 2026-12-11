@@ -33,6 +33,7 @@ from payload_contract import check_payload, effective_payload, normalize_payload
 from gb_mcp import GBMCP
 from titles import tidy_contents
 from illustrate import illustrate
+from relevance import curate
 
 load_dotenv()
 
@@ -1022,9 +1023,15 @@ async def main(payload_path: str, plan_only: bool, reuse_plan: bool, brief: str 
                                                          (payload.get("identity") or {}).get("app_name", ""))
         for n in title_notes:
             print(f"  ✎ Titres — {n}")
-    if os.getenv("ILLUSTRATE", "1") != "0":  # contenus sans photo dans une liste visuelle : sinon case grise
-        logo = (payload.get("visual_identity") or {}).get("logo_url") or (payload.get("identity") or {}).get("logo_url")
-        payload["contents"], img_notes = illustrate(payload.get("contents") or {}, logo)
+    ident = payload.get("identity") or {}
+    if os.getenv("CURATE", "1") != "0":  # pages de navigation, rubriques creuses, images répétées
+        payload["contents"], cur_notes = curate(payload.get("contents") or {}, ident.get("website"),
+                                                   ident.get("app_name", ""))
+        for n in cur_notes:
+            print(f"  ✂ Pertinence — {n}")
+    if os.getenv("ILLUSTRATE", "1") != "0":  # contenu sans photo : une photo liée du client, sinon aucune
+        logo = (payload.get("visual_identity") or {}).get("logo_url") or ident.get("logo_url")
+        payload["contents"], img_notes = illustrate(payload.get("contents") or {}, logo, ident.get("app_name", ""))
         for n in img_notes:
             print(f"  🖼 Images — {n}")
     print("🎨 Charte fournie par la collecte : " + (json.dumps(style, ensure_ascii=False) if style
