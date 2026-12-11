@@ -623,6 +623,8 @@ REVIEW_UI_HTML = """<!doctype html>
     .tab { background: #f1f5f9; color: #334155; margin-top: 0; padding: .45rem .85rem; font-size: .84rem; }
     .tab.active { background: #0f172a; color: #fff; }
     .item-row { border: 1px solid #e2e8f0; border-radius: 8px; padding: .75rem; margin-bottom: .6rem; display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+    .item-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }  /* le texte se replie, le bouton reste visible */
+    .item-row > button { flex: none; }
     .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .75rem; }
     .photo-card { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #f8fafc; }
     .photo-card img { width: 100%; height: 110px; object-fit: cover; display: block; }
