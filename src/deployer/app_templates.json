@@ -1,15 +1,80 @@
 {
-  "_aide": "Templates d'application réutilisables. Le JSON d'une app choisit le sien avec \"app_template\": \"<nom>\" (sinon : default). Priorité : design_overrides.sections > template > choix automatique. Valeurs possibles : python ai_app_builder.py --list-styles",
+  "_aide": "Templates d'application réutilisables. Le JSON d'une app choisit le sien avec \"app_template\": \"<nom>\" (sinon : selon le secteur détecté par la collecte, table sector_templates, puis default). Priorité : design_overrides.sections > template > choix automatique. sections_order = ordre du menu ; home_order = blocs de l'accueil. Valeurs possibles : python ai_app_builder.py --list-styles",
   "default": "contenu",
+  "sector_templates": {
+    "ecommerce": "ecommerce",
+    "commerce": "ecommerce",
+    "boutique": "ecommerce",
+    "retail": "ecommerce",
+    "restaurant": "contenu",
+    "collectivite_tourisme": "contenu",
+    "association": "contenu",
+    "media": "contenu",
+    "other_content": "contenu"
+  },
   "templates": {
     "contenu": {
       "description": "Apps de contenu / information (ex. Corsica Ferries) : actus, vidéos, carte, présentation.",
-      "home_order": ["articles", "videos", "places"],
+      "home_order": [
+        "articles",
+        "videos",
+        "places"
+      ],
       "sections": {
-        "articles": { "list_template": "Une Grid Visual", "item_template": "ToolBar Down", "home_template": "Slideshow" },
-        "videos":   { "list_template": "Visual Card", "home_template": "Visual Cards" },
-        "places":   { "list_template": "Visual", "home_template": "MapView" },
-        "about":    { "page_template": "Banner" }
+        "articles": {
+          "list_template": "Une Grid Visual",
+          "item_template": "ToolBar Down",
+          "home_template": "Slideshow"
+        },
+        "videos": {
+          "list_template": "Visual Card",
+          "home_template": "Visual Cards"
+        },
+        "places": {
+          "list_template": "Visual",
+          "home_template": "MapView"
+        },
+        "about": {
+          "page_template": "Banner"
+        }
+      }
+    },
+    "ecommerce": {
+      "description": "Vitrine e-commerce (boutique, marque, commerce) : promos en slideshow, produits en grille, magasins, présentation.",
+      "sections_order": [
+        "products",
+        "articles",
+        "places",
+        "videos",
+        "photos"
+      ],
+      "home_order": [
+        "articles",
+        "products",
+        "places"
+      ],
+      "sections": {
+        "products": {
+          "list_template": "Grid Visual",
+          "item_template": "ToolBar Down",
+          "home_template": "Visual Cards Small"
+        },
+        "articles": {
+          "list_template": "Visual Card",
+          "item_template": "ToolBar Down",
+          "home_template": "Slideshow"
+        },
+        "places": {
+          "list_template": "Split Enriched",
+          "home_template": "MapView"
+        },
+        "videos": {
+          "list_template": "Visual Card",
+          "home_template": "Visual Cards"
+        },
+        "about": {
+          "page_template": "Banner"
+        }
       }
     }
   }

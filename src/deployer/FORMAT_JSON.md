@@ -29,6 +29,7 @@ Le builder accepte aussi le format plat de la collecte (`app_name` à la racine,
 | `events`, `agenda` | agenda (`date_iso`, `end_date_iso`) |
 | `contact`, `map` | carte (`location.address` + `location.lat`/`lng` ou `latitude`/`longitude`) |
 | `gallery`, `photos` | galerie |
+| `products`, `shop`, `boutique`… | rubrique Boutique (template `ecommerce`) : voir « Produits » ci-dessous |
 | `social` + `social_links` | bloc « Suivez-nous » de la page de présentation (un lien par réseau) |
 
 Couleurs : `primary_color` = header ; couleur des boutons = `button_bg` si relevé, sinon la couleur de marque la plus
@@ -145,6 +146,24 @@ Géocodez l'adresse (ex. API Adresse data.gouv.fr ou Nominatim) côté collecte.
 | `image` | ✅ | URL https publique ou data URI |
 | `title`, `description` | | légende |
 | `provenance`, `source_url` | recommandé | traçabilité |
+
+### `products` : vitrine e-commerce
+
+| Champ | Oblig. | Description |
+| --- | --- | --- |
+| `title` | ✅ | nom du produit |
+| `price` | recommandé | nombre ou texte (`29.9`, `"29,90"`) |
+| `compare_at_price` | | ancien prix, affiché barré s'il est supérieur au prix |
+| `currency` | | `EUR` (défaut), `USD`, `GBP`, `CHF` |
+| `images` | recommandé | liste d'URL `https://` publiques (la 1re sert de vignette, 6 max) |
+| `url` | recommandé | page du produit sur le site marchand -> bouton « Acheter en ligne » |
+| `summary`, `description` | | texte court / description (texte brut, retours à la ligne gardés) |
+| `brand`, `category`, `in_stock` | | affichés sous le prix |
+| `provenance`, `source_url` | recommandé | traçabilité |
+
+Format « sections » : `section_type: "products"` avec, par élément, `price`, `compare_at_price`, `currency`,
+`image_url` / `images`, `external_url`, `brand`, `category`, `in_stock`.
+Pour obtenir la mise en page boutique, mettre `"app_template": "ecommerce"` à la racine du JSON.
 
 ## `telemetry` (recommandé)
 

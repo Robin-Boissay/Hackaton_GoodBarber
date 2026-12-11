@@ -96,24 +96,25 @@ def test_more_tab_gets_a_french_label() -> None:
                            [{"intent": "texts", "item": "item.title", "value": "Plus"}])]
 
 
-def test_overlay_templates_get_light_text_and_leave_the_audit() -> None:
+def test_overlay_templates_get_light_text_and_a_bottom_gradient() -> None:
+    """Fusion avec dev (image_qa) : la version du collègue est gardée ; on vérifie son contrat."""
     import asyncio
-    import json as _json
 
-    opts = [{"intent": "colors", "role": "titles", "item": "title", "detail": "color", "current": "#232215"},
+    opts = [{"intent": "layout", "item": "layout", "current": "Slideshow"},
+            {"intent": "colors", "role": "titles", "item": "title", "detail": "color", "current": "#232215"},
             {"intent": "colors", "role": "titles", "item": "header", "detail": "color", "current": "#736A00"},
             {"intent": "colors", "role": "texts", "item": "info_above", "detail": "color", "current": "#4B5563"},
-            {"intent": "colors", "role": "image_effects", "item": "image_effect.gradient", "detail": "color", "current": "#211F20"}]
+            {"intent": "style", "item": "image_effect.type", "current": "Opacity"}]
     gb = _FakeGB(options=opts)
     blk = {"scope": "home_block", "item": "9", "part": "block"}
-    b = SimpleNamespace(gb=gb, styled={_json.dumps(blk, sort_keys=True): blk})
+    b = SimpleNamespace(gb=gb, styled={}, overlay=set())
     b._apply = lambda *a, **k: AppBuilder._apply(b, *a, **k)
     asyncio.run(AppBuilder._overlay_text(b, blk))
     sent = {c["item"]: c["value"] for _, chs in gb.changes for c in chs}
-    assert sent == {"title": "#FFFFFF", "info_above": "#F3F4F6"}  # en-tête du bloc (hors photo) inchangé
-    assert not b.styled  # plus contrôlé contre le fond de l'app
+    assert sent["title"] == "#FFFFFF" and sent["info_above"] == "#FFFFFF" and "header" not in sent
+    assert sent["image_effect.type"] == "Gradient" and b.overlay  # sorti de l'audit de contraste
 
-    gb2 = _FakeGB(options=[o for o in opts if o["role"] != "image_effects"])  # pas de texte sur photo
-    b2 = SimpleNamespace(gb=gb2, styled={})
+    gb2 = _FakeGB(options=[dict(opts[0], current="Visual Cards")] + opts[1:])
+    b2 = SimpleNamespace(gb=gb2, styled={}, overlay=set())
     b2._apply = lambda *a, **k: AppBuilder._apply(b2, *a, **k)
     assert asyncio.run(AppBuilder._overlay_text(b2, blk)) == 0 and not gb2.changes

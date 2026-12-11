@@ -211,11 +211,30 @@ class GoodBarberPhoto(BaseModel):
     provenance: ProvenanceTag = "collected"
 
 
+class GoodBarberProduct(BaseModel):
+    """Produit d'une boutique en ligne (Shopify, WooCommerce, JSON-LD Product…)."""
+
+    title: str = Field(max_length=250)
+    summary: str = ""
+    description: str = ""
+    price: Optional[float] = None
+    compare_at_price: Optional[float] = None
+    currency: Optional[str] = None
+    images: list[str] = Field(default_factory=list)
+    url: Optional[str] = None
+    brand: Optional[str] = None
+    category: Optional[str] = None
+    in_stock: Optional[bool] = None
+    provenance: ProvenanceTag = "collected"
+    source_url: Optional[str] = None
+
+
 class GoodBarberContents(BaseModel):
     articles: list[GoodBarberArticle] = Field(default_factory=list)
     events: list[GoodBarberEvent] = Field(default_factory=list)
     places: list[GoodBarberPlace] = Field(default_factory=list)
     photos: list[GoodBarberPhoto] = Field(default_factory=list)
+    products: list[GoodBarberProduct] = Field(default_factory=list)  # e-commerce uniquement
 
 
 class SourceConsulted(BaseModel):
@@ -251,10 +270,16 @@ class GoodBarberPayload(BaseModel):
     telemetry: GoodBarberTelemetry
 
     def _identity_dict(self) -> dict[str, Any]:
-        out = self.identity.model_dump(by_alias=True, exclude_none=False)
-        if not out.get("social_links"):
-            out.pop("social_links", None)  # champ optionnel : absent plutôt que liste vide
-        return out
+        data = self.identity.model_dump(by_alias=True, exclude_none=False)
+        if not data.get("social_links"):
+            data.pop("social_links", None)  # champ optionnel
+        return data
+
+    def _contents_dict(self) -> dict[str, Any]:
+        data = self.contents.model_dump(by_alias=True, exclude_none=True)
+        if not data.get("products"):
+            data.pop("products", None)  # champ optionnel : absent pour les sites non e-commerce
+        return data
 
     def to_mcp_dict(self) -> dict[str, Any]:
         """Sérialise au format MCP v1.1.0 exact : clés null conservées dans identity/visual_identity/design_overrides,
@@ -266,7 +291,7 @@ class GoodBarberPayload(BaseModel):
             "visual_identity": self.visual_identity.model_dump(by_alias=True, exclude_none=False),
             "design_brief": self.design_brief,
             "design_overrides": self.design_overrides.model_dump(by_alias=True, exclude_none=False),
-            "contents": self.contents.model_dump(by_alias=True, exclude_none=True),
+            "contents": self._contents_dict(),
             "telemetry": self.telemetry.model_dump(by_alias=True, exclude_none=True),
         }
 

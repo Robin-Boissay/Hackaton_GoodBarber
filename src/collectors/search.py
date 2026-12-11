@@ -300,3 +300,125 @@ async def discover_web_sources(
                 error=str(exc),
             )
         ]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Site officiel de secours : quand la recherche Google de Gemini (quota 429) et les moteurs (DuckDuckGo anti-robot,
+# pas de clé Tavily/Serper/Brave) ne donnent rien, on propose quelques adresses puis on ne garde qu'un site VÉRIFIÉ
+# (page en ligne qui porte le nom de la marque). Aucune adresse n'est retenue sans cette vérification.
+# ---------------------------------------------------------------------------------------------------------------------
+import asyncio as _asyncio
+import re as _re
+import unicodedata as _ud
+
+# extensions qui peuvent « terminer » un nom de marque : Fulllife -> full.life, Cafeparis -> cafe.paris
+_NAME_TLDS = ("life", "shop", "store", "studio", "design", "paris", "corsica", "bzh", "art", "eco", "bio", "app",
+              "tech", "club", "fashion", "beauty", "coffee", "cafe", "bar", "wine", "surf", "bike", "golf", "fit",
+              "care", "games", "game", "world", "team", "agency", "media", "events", "travel", "house", "home")
+_PARKED = ("domain is for sale", "buy this domain", "domaine est à vendre", "ce domaine est à vendre", "parked free",
+           "hugedomains", "sedo.com", "dan.com", "afternic", "this domain may be for sale", "godaddy.com/domains")
+
+
+def _slug(text: str | None) -> str:
+    t = _ud.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return _re.sub(r"[^a-z0-9]", "", t)
+
+
+def official_site_candidates(name: str) -> list[str]:
+    """Adresses plausibles déduites du nom (à vérifier) : fulllife -> full.life, fulllife.com, fulllife.fr…"""
+    words = [w for w in _re.findall(r"[a-z0-9]+", _ud.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower())]
+    if not words:
+        return []
+    joined, hyph = "".join(words), "-".join(words)
+    hosts: list[str] = []
+    for t in _NAME_TLDS:
+        if joined.endswith(t) and len(joined) - len(t) >= 3:
+            hosts.append(f"{joined[:-len(t)]}.{t}")
+    hosts += [f"{joined}.com", f"{joined}.fr", f"{joined}.shop", f"{joined}.store", f"{joined}.co"]
+    if len(words) > 1:
+        hosts += [f"{hyph}.com", f"{hyph}.fr"]
+    return list(dict.fromkeys(f"https://{h}" for h in hosts))
+
+
+async def _gemini_site_candidates(name: str, description: str | None, settings: Settings) -> list[str]:
+    """Adresses proposées par Gemini SANS recherche Google (utilisable même quand le quota de recherche est épuisé)."""
+    if not getattr(settings, "gemini_api_key", None):
+        return []
+    from src.planner.llm_client import call_gemini_strict_json  # import local : évite une dépendance circulaire
+
+    system = ("Tu connais les sites web des marques, entreprises, commerces et organisations. Réponds en JSON "
+              '{"candidates": ["https://…"]} avec au plus 3 adresses de page d\'accueil du site OFFICIEL, de la plus '
+              "probable à la moins probable. Jamais d'annuaire, de réseau social ni de marketplace. "
+              'Si tu ne sais pas, réponds {"candidates": []}.')
+    user = f"Organisation : {name}" + (f"\nPrécision : {description}" if description else "")
+    try:
+        resp = await call_gemini_strict_json(system, user, settings, temperature=0.0, timeout_sec=15.0, max_retries=1)
+    except Exception:  # noqa: BLE001 - quota, réseau… : on se contente des adresses déduites du nom
+        return []
+    urls = (resp.data or {}).get("candidates") if resp else None
+    return [u.strip() for u in urls or [] if isinstance(u, str) and u.strip().startswith(("http://", "https://"))][:3]
+
+
+async def _verify_official_site(url: str, name: str, client: httpx.AsyncClient) -> tuple[int, str, str] | None:
+    """(score, adresse finale, titre) si la page est en ligne et porte le nom de la marque ; sinon None."""
+    from src.config import BROWSER_USER_AGENT
+
+    brand = _slug(name)
+    if len(brand) < 3:
+        return None
+    try:
+        resp = await client.get(url, headers={"User-Agent": BROWSER_USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"},
+                                follow_redirects=True, timeout=6.0)
+    except Exception:  # noqa: BLE001
+        return None
+    if resp.status_code >= 400 or "html" not in resp.headers.get("content-type", ""):
+        return None
+    html = resp.text[:300_000]
+    low = html.lower()
+    if any(p in low for p in _PARKED):
+        return None
+    soup = BeautifulSoup(html, "html.parser")
+    title = (soup.title.get_text(" ", strip=True) if soup.title else "")[:200]
+    metas = " ".join(m.get("content", "") for m in soup.find_all("meta")
+                     if (m.get("property") or m.get("name") or "").lower() in ("og:site_name", "og:title", "application-name"))
+    final = str(resp.url)
+    host = urlparse(final).netloc.lower().removeprefix("www.")
+    if is_excluded_search_host(final, name) or classify_discovered_url(final) != "web_search":
+        return None
+    score = 0
+    if brand in _slug(metas):
+        score += 3
+    if brand in _slug(title):
+        score += 2
+    if brand in _slug(host):
+        score += 1
+    if score < 2:  # le nom doit apparaître dans la page elle-même, pas seulement dans l'adresse
+        return None
+    return score, f"{urlparse(final).scheme}://{urlparse(final).netloc}/", title
+
+
+async def find_official_website(
+    name: str,
+    description: str | None,
+    client: httpx.AsyncClient,
+    settings: Settings,
+) -> tuple[str | None, list[CollectedSource]]:
+    """Site officiel de secours : propositions Gemini (sans recherche) + adresses déduites du nom, toutes vérifiées."""
+    if not name or not name.strip():
+        return None, []
+    suggested = await _gemini_site_candidates(name, description, settings)
+    candidates = list(dict.fromkeys([*suggested, *official_site_candidates(name)]))[:12]
+    results = await _asyncio.gather(*(_verify_official_site(u, name, client) for u in candidates))
+    best: tuple[int, str, str] | None = None
+    for url, res in zip(candidates, results):
+        if res is None:
+            continue
+        score = res[0] + (1 if url in suggested else 0)
+        if best is None or score > best[0]:
+            best = (score, res[1], res[2])
+    tried = f"{len(candidates)} adresse(s) testée(s) ({len(suggested)} proposée(s) par Gemini, le reste déduit du nom)"
+    if not best:
+        return None, [CollectedSource(url=f"probe://{quote_plus(name)}", category="web_search", label="official_site_probe",
+                                      status="failed", error=f"site officiel introuvable : {tried}")]
+    return best[1], [CollectedSource(url=best[1], category="web_search", label="official_site_probe", title=best[2] or best[1],
+                                     status="ok", items=1, snippet=f"site officiel vérifié (nom de la marque dans la page) · {tried}")]

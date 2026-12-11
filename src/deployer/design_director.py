@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 # --------------------------------------------------------------------------- schéma du plan
 Register = Literal["neutral", "editorial", "elegant", "warm", "handcrafted", "playful", "tech", "natural", "institutional", "expressive"]
-SectionKey = Literal["articles", "events", "places", "photos", "videos"]
+SectionKey = Literal["articles", "events", "places", "photos", "videos", "products"]
 ListStyle = Literal["visual", "editorial", "compact"]
 
 
@@ -115,11 +115,16 @@ def mix(a: str, b: str, t: float) -> str:
     return _hex(tuple(x + (y - x) * t for x, y in zip(ra, rb)))  # type: ignore[arg-type]
 
 
-def readable_on(bg: str, preferred: str | None = None, minimum: float = 4.5) -> str:
-    """Couleur de texte lisible sur ``bg`` : ``preferred`` assombrie/éclaircie au besoin, sinon blanc/noir."""
+def readable_on(bg: str, preferred: str | None = None, minimum: float = 4.5,
+                alternatives: list[str | None] | None = None) -> str:
+    """Couleur de texte lisible sur ``bg`` : ``preferred`` si lisible, sinon la 1re couleur de marque lisible parmi
+    ``alternatives`` (ex. texte de la charte), sinon ``preferred`` assombrie/éclaircie, sinon blanc/noir."""
     if preferred and contrast(preferred, bg) >= minimum:
         return preferred
-    if preferred:
+    for alt in alternatives or []:
+        if alt and _HEX.match(alt) and contrast(norm_hex(alt, "#000000"), bg) >= minimum:
+            return norm_hex(alt, "#000000")
+    if preferred and contrast(preferred, bg) > 1.6:  # une teinte proche du fond (blanc sur blanc) ne se « corrige » pas
         target = "#000000" if luminance(bg) > 0.4 else "#FFFFFF"
         for step in range(1, 11):
             cand = mix(preferred, target, step / 10)
@@ -154,7 +159,8 @@ def build_tokens(p: Palette, menu_style: str) -> dict[str, str]:
         "title": readable_on(surface, primary, 4.5),
         "border": mix(surface, text, 0.12),
         "header_bg": norm_hex(p.header_bg, primary),
-        "header_fg": readable_on(norm_hex(p.header_bg, primary), norm_hex(p.header_fg, "#FFFFFF")),
+        "header_fg": readable_on(norm_hex(p.header_bg, primary), norm_hex(p.header_fg, "#FFFFFF"),
+                                 alternatives=[p.text, primary, "#111111", "#FFFFFF"]),
     }
     if menu_style == "brand":
         t["menu_bg"] = primary
@@ -187,7 +193,7 @@ def available_sections(payload: dict[str, Any]) -> list[str]:
         if k == "places":  # un lieu sans coordonnées n'est pas publiable : pas de page carte vide
             items = [x for x in items if isinstance(x, dict) and x.get("latitude") is not None and x.get("longitude") is not None]
         return items
-    return [k for k in ("articles", "events", "places", "photos", "videos") if usable(k)]
+    return [k for k in ("products", "articles", "events", "places", "photos", "videos") if usable(k)]
 
 
 _PROMPT = """Tu es directeur artistique et UX senior chez un éditeur d'applications mobiles (GoodBarber).
@@ -203,6 +209,8 @@ Règles :
 - Polices : un duo Google Fonts harmonieux (titres à caractère, texte très lisible).
 - Rubriques : uniquement parmi {sections} (celles qui ont du contenu), dans l'ordre le plus utile
   au public. Titres métier (restaurant : « La carte du moment », « Nous trouver »… ; musée : « Expositions »…).
+- « products » = catalogue de produits (vitrine e-commerce) : titre de rubrique court et commercial
+  (« Boutique », « Nos produits », « La collection »).
 - list_style : visual (photos mises en avant), editorial (titre + résumé), compact (listes denses).
 - « visual_identity » est la charte relevée par l'équipe de collecte (couleurs, header, boutons,
   polices, logo) : c'est l'identité de la marque, elle prime sur tes goûts. Garde ses couleurs telles
@@ -240,6 +248,7 @@ def _fallback_plan(payload: dict[str, Any]) -> DesignPlan:
         "places": ("Nous trouver", "Accès", "map", "compact"),
         "photos": ("Galerie", "Photos", "photo", "visual"),
         "videos": ("Vidéos", "Vidéos", "video", "visual"),
+        "products": ("Boutique", "Boutique", "shopping bag", "visual"),
     }
     secs = [SectionPlan(key=k, title=labels[k][0], menu_label=labels[k][1], icon=labels[k][2],
                         list_style=labels[k][3], show_on_home=k != "places", home_title=labels[k][0])  # type: ignore[arg-type]
@@ -351,11 +360,27 @@ def load_app_templates() -> dict[str, Any]:
         return {"templates": {}}
 
 
-def app_template(payload: dict[str, Any]) -> tuple[str | None, dict[str, Any]]:
-    """Template d'application choisi par le JSON (``app_template``), sinon celui par défaut."""
+def choose_app_template(payload: dict[str, Any]) -> tuple[str | None, str]:
+    """(nom du template, raison). Ordre : choix explicite du JSON > produits présents > secteur détecté
+    par la collecte (table ``sector_templates`` de app_templates.json) > template par défaut."""
     cat = load_app_templates()
-    name = payload.get("app_template") or (payload.get("design_overrides") or {}).get("app_template") or cat.get("default")
-    return name, (cat.get("templates") or {}).get(name or "", {})
+    explicit = payload.get("app_template") or (payload.get("design_overrides") or {}).get("app_template")
+    if explicit:
+        return explicit, "imposé par le JSON (app_template)"
+    by_sector = cat.get("sector_templates") or {}
+    if (payload.get("contents") or {}).get("products") and by_sector.get("ecommerce"):
+        return by_sector["ecommerce"], "produits présents dans le JSON"
+    ident = payload.get("identity") or {}
+    sector = str(ident.get("sector") or payload.get("suggested_sector") or "").strip().lower()
+    if sector in by_sector:
+        return by_sector[sector], f"secteur détecté par la collecte : {sector}"
+    return cat.get("default"), "template par défaut" + (f" (secteur « {sector} » sans template dédié)" if sector else "")
+
+
+def app_template(payload: dict[str, Any]) -> tuple[str | None, dict[str, Any]]:
+    """Template d'application retenu pour ce JSON (voir ``choose_app_template``)."""
+    name, _ = choose_app_template(payload)
+    return name, (load_app_templates().get("templates") or {}).get(name or "", {})
 
 
 def _with_template(layout: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
@@ -385,7 +410,10 @@ def apply_overrides(plan: DesignPlan, payload: dict[str, Any]) -> tuple[DesignPl
     Retourne (plan, layout) où ``layout`` contient les réglages de mise en page purement GoodBarber
     (menu_type, header_layout, gabarits par rubrique) appliqués par le builder.
     """
-    ov = payload.get("design_overrides") or {}
+    ov = dict(payload.get("design_overrides") or {})
+    _, tpl = app_template(payload)
+    if tpl.get("sections_order") and not ov.get("sections_order"):  # ordre du menu fixé par le template d'app
+        ov["sections_order"] = tpl["sections_order"]
     if not any(v is not None for k, v in ov.items() if not k.startswith("_")):
         return plan, _with_template({"ui_preset": plan.ui_preset, "corner_radius": max(0, min(28, plan.corner_radius))}, payload)
     data = plan.model_dump()
