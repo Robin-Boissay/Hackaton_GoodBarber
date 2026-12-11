@@ -642,6 +642,13 @@ html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smo
 .device .shot-empty.idle{border:0;border-radius:44px;background:linear-gradient(180deg,#F8FBFE,#EEF4FA)}
 .device .shot-empty.idle p{max-width:22ch;font-size:13.5px;line-height:1.5}
 @media (max-width:600px){.stepper{gap:4px;flex-wrap:nowrap}.step-sep{display:none}.step-item{padding:6px 9px;font-size:11.5px;white-space:nowrap}}
+
+/* ================= Fin de création (lot A5) : la seule animation déclenchée par le résultat ================= */
+.ready-mark{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:10px;border-radius:50%;
+  background:var(--ok-soft);color:var(--ok);font-size:14px;font-weight:800;vertical-align:-4px}
+@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.just-done .ready-mark{animation:pop .5s cubic-bezier(.2,.8,.2,1) both}
+.just-done ~ .dactions #previewBtn{animation:rise .5s .15s cubic-bezier(.2,.8,.2,1) both}
 </style>
 </head>
 <body>
@@ -1584,7 +1591,10 @@ async function renderDeploy(start) {
       aria-label="Création de l'app"><i style="width:${pct}%"></i></div>` : "";
   const steps = busy ? bar + `<ol class="dsteps">${DEPLOY_STEPS.map(([, l], i) =>
       `<li class="${i < reached - 1 ? "ok" : i === reached - 1 ? "on" : ""}">${i < reached - 1 ? "✓" : i === reached - 1 ? '<span class="spin"></span>' : "○"} ${l}</li>`).join("")}</ol>` : "";
-  box.innerHTML = `<h3>${done ? "Votre app GoodBarber est prête" : "Créer votre app GoodBarber"}</h3>
+  const justDone = done && state.lastDeployState === "running";  // la création vient de se terminer sous nos yeux
+  state.lastDeployState = d.state;
+  if (justDone) toast("Votre app GoodBarber est prête.", 4000);
+  box.innerHTML = `<h3 class="${justDone ? "just-done" : ""}">${done ? `<span class="ready-mark" aria-hidden="true">✓</span>Votre app GoodBarber est prête` : "Créer votre app GoodBarber"}</h3>
     <p class="hint">${done ? "Voici le rendu réel dans GoodBarber. Ouvrez l'aperçu pour naviguer dans l'app." :
       replaced ? "L'app de démonstration contient maintenant une autre analyse. Recréez-la pour la retrouver (environ 3 minutes)." :
       waiting ? "Encore quelques secondes : nous terminons l'analyse de votre identité visuelle." :
