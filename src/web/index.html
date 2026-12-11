@@ -3778,7 +3778,10 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
           $$("[data-shot]").forEach(btn => btn.onclick = () => { state.shotTab = +btn.dataset.shot; renderDeploy(); });
         } else {
           const stepLabel = inProgress && reached ? DEPLOY_STEPS[reached - 1][1] : "Préparation de votre app";
-          shots.innerHTML = inProgress
+          shots.innerHTML = done && d.shots_pending
+            ? `<div class="device"><div class="shot-empty skel" aria-live="polite"><div class="skel-bar"></div><div class="skel-hero"></div>
+           <div class="skel-row"><i></i><i></i></div><p class="skel-cap">Captures de l'app en cours… « Tester l'app » est déjà disponible.</p></div></div>`
+            : inProgress
             ? `<div class="device"><div class="shot-empty skel" aria-live="polite"><div class="skel-bar"></div><div class="skel-hero"></div>
            <div class="skel-row"><i></i><i></i></div><div class="skel-row"><i></i><i></i></div>
            <p class="skel-cap">${esc(stepLabel)}…</p></div></div>`
@@ -3795,6 +3798,7 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
         if (done) renderPhoneNav();
         clearTimeout(state.deployTimer);
         if (busy) state.deployTimer = setTimeout(() => renderDeploy(), 2000);
+        else if (done && d.shots_pending) state.deployTimer = setTimeout(() => renderDeploy(), 4000);  // captures en arrière-plan
       }
 
       function renderBanner() {
