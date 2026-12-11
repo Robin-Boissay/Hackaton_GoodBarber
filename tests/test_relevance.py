@@ -98,3 +98,8 @@ def test_gallery_titles_inherited_from_menu_pages_are_blanked() -> None:
     out, notes = curate({"articles": [], "photos": photos}, "https://ex.fr")
     assert [p["title"] for p in out["photos"]] == ["", "", "", "Mouflons de Bavella"]
     assert any("titre" in n for n in notes)
+
+
+def test_generic_place_dropped_next_to_real_places() -> None:
+    out, _ = curate({"places": [{"title": "Nous trouver"}, {"title": "Bavella"}]}, "https://ex.fr")
+    assert [p["title"] for p in out["places"]] == ["Bavella"]

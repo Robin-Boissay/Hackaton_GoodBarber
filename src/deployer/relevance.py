@@ -98,9 +98,13 @@ def curate(contents: dict[str, Any], website: str | None, brand: str = "") -> tu
         notes.append(f"{repeated} image(s) répétée(s) retirée(s) des actualités")
 
     places = out.get("places") or []
-    if len(places) == 1 and _GENERIC_PLACE.match(str(places[0].get("title") or "").strip()):
+    generic = [p for p in places if _GENERIC_PLACE.match(str(p.get("title") or "").strip())]
+    if generic and len(generic) == len(places) == 1:
         out["places"] = []
         notes.append("rubrique lieux à un seul « Nous trouver » supprimée (adresse dans « À propos »)")
+    elif generic and len(generic) < len(places):  # « Nous trouver » au milieu de vrais lieux : redondant
+        out["places"] = [p for p in places if p not in generic]
+        notes.append("lieux : « Nous trouver » retiré (de vrais lieux sont présents ; adresse dans « À propos »)")
 
     # titre de galerie hérité d'une page de menu (« Contact randonnée Corse » sur une photo de mouflons) :
     # trompeur → pas de titre
