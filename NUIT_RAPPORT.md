@@ -246,3 +246,7 @@ creux supprimé ; Università −3 pages, onglet « Campus » supprimé ; A Muvr
   repris » annonçait 9 actualités · 2 lieux · 10 photos quand l'app en a 8 · 1 · 5. Corrigé sans toucher
   au contrat : le résumé calcule, pour l'affichage seulement, les contenus tels que le constructeur les
   enverra (`runs.app_contents`). Parcours complet rejoué, 109 tests verts.
+
+## Tour critique n°4 (06:54)
+- Balayage des écrans secondaires : historique OK ; `/revue` débordait de 118 px sur téléphone (bouton
+  « Retirer » hors écran sur les contenus longs). Corrigé (texte qui se replie), 0 débordement, 0 erreur.
