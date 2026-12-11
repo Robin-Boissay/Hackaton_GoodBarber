@@ -1599,10 +1599,10 @@ function renderPhoneNav() {
 }
 
 /* Contrôle qualité de l'app obtenue (calculé par le serveur à partir du rapport de création) */
-function renderQuality(q) {
+function renderQuality(q, past = false) {
   const ok = q.filter(c => c.status === "ok").length, all = q.length;
   return `<section class="qc" aria-labelledby="qcTitle">
-      <div class="qc-head"><h4 id="qcTitle">Contrôle qualité</h4>
+      <div class="qc-head"><h4 id="qcTitle">Contrôle qualité${past ? " (dernière création)" : ""}</h4>
         <span class="pill ${ok === all ? "p-ok" : "p-warn"}">${ok === all ? "Tout est en ordre" : `${all - ok} point${all - ok > 1 ? "s" : ""} à regarder`}</span></div>
       <ul>${q.map(c => `<li class="${c.status === "ok" ? "ok" : "warn"}">
           <span class="qc-ico" aria-hidden="true">${c.status === "ok" ? "✓" : "!"}</span>
@@ -1645,7 +1645,7 @@ async function renderDeploy(start) {
       <button class="btn ${done || (replaced && d.demo) ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : replaced && d.demo ? "Recréer l'app en direct" : "Créer mon app GoodBarber"}</button>
     </div>
     ${done ? `<div class="phone-nav" id="phoneNav"></div><p class="hint phone-msg" id="phoneMsg"></p>` : ""}
-    ${(done || replaced) && (d.quality || []).length ? renderQuality(d.quality) : ""}`;
+    ${(done || replaced) && (d.quality || []).length ? renderQuality(d.quality, replaced && !d.demo) : ""}`;
   // captures du vrai rendu GoodBarber : un onglet par rubrique (ancien format : liste de fichiers = accueil)
   const groups = (d.shots || []).map(g => typeof g === "string" ? {label: "Accueil", files: [g]} : g)
     .reduce((acc, g) => { const last = acc[acc.length - 1]; if (last && last.label === g.label) last.files.push(...g.files); else acc.push({...g}); return acc; }, []);
