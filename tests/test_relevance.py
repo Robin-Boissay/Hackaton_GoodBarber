@@ -103,3 +103,13 @@ def test_gallery_titles_inherited_from_menu_pages_are_blanked() -> None:
 def test_generic_place_dropped_next_to_real_places() -> None:
     out, _ = curate({"places": [{"title": "Nous trouver"}, {"title": "Bavella"}]}, "https://ex.fr")
     assert [p["title"] for p in out["places"]] == ["Bavella"]
+
+
+def test_ai_welcome_png_badge_replaced_by_a_gallery_photo() -> None:
+    badge = "https://image.jimcdn.com/app/cms/image/transf/dimension=4096x4096:format=png/path/s/image/i/version/1/image.png"
+    photo = "https://image.jimcdn.com/app/cms/image/transf/none/path/s/image/j/version/2/bavella.jpg"
+    contents = {"articles": [_a("Bienvenue", "https://ex.fr", badge, "ai_generated"), _a("Tarifs", "https://ex.fr/t", badge)],
+                "photos": [{"image": photo}, {"image": "https://ex.fr/2.jpg"}, {"image": "https://ex.fr/3.jpg"}]}
+    out, notes = curate(contents, "https://ex.fr")
+    assert item_image(out["articles"][0]) == photo
+    assert item_image(out["articles"][1]) == badge  # contenu collecté : image d'origine gardée
