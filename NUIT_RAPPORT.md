@@ -110,7 +110,7 @@ Captures : `nuit-captures/` (n1 fenêtre téléphone, n2 constructeur, n5 interf
 ---
 # Deuxième partie de nuit
 
-Compteur de reconstructions réelles (nouveau budget) : **0 / 8**. Branches des collègues : `git fetch`
+Compteur de reconstructions réelles (nouveau budget) : **3 / 8**. Branches des collègues : `git fetch`
 au début de chaque tâche, aucune n'avait de commit absent de nuit-11-12 à 01:21.
 
 ## A. Interface premium — FAIT (01:21 → 01:32 ; commits 608aa48, 1fdb6a1, 3c4fc4c, c69a90b, + A5)
@@ -174,6 +174,27 @@ rubrique lieux creuse, doublons de galerie), `illustrate.py` (photo liée seulem
 collecte RSS/Atom (photo propre à chaque publication : A Muvrella passe de 0 à 5 articles sur 8 avec
 leur vraie photo). Simulation sur les 3 clients : Corsica −3 pages de navigation, onglet « Escales »
 creux supprimé ; Università −3 pages, onglet « Campus » supprimé ; A Muvrella −2 pages. 96 tests verts.
+
+**Reprise à 03:41 (après la limite d'utilisation)**
+- **Fusion de `origin/dev`** (commit d'AyScorp à 01:40 : collecte e-commerce, template ecommerce,
+  `image_qa.py` = contrôle de la taille réelle des images). Conflits réglés en gardant les deux apports
+  (détail dans le message du commit 46ca3e9) ; texte clair sur photo = version du collègue (plus
+  complète que la mienne) ; prétraitement : titres → pertinence → illustration → contrôle d'images.
+- **Vérifié par reconstruction** (compteur : 3 / 8) :
+  - n°1 et n°3 A Muvrella (nouvelle analyse `a-muvrella-randonnees-1211-034142`) : avant, 6 articles
+    sur 10 illustrés au hasard (badge Lonely Planet sur « Tarifs »…) ; après, chaque article de blog a
+    **sa** photo (mouflons, Bavella…), sinon pas d'image ; pages « Guide » et « Randonnées » écartées ;
+    bienvenue illustrée par une photo du guide au lieu du badge. Captures `b-muvrella-avant|apres-*`.
+  - n°2 Corsica Ferries : pages Boutique / Check-in / accueil écartées, onglet « Escales » (un seul
+    « Nous trouver ») supprimé : 4 onglets. Captures `b-corsica-avant|apres-*`.
+- Corrections trouvées sur ces captures : variante HD Jimdo (photos de 400 px écartées par le contrôle
+  d'images du collègue), titres de galerie hérités d'un menu vidés, « Nous trouver » retiré à côté de
+  vrais lieux, espace insécable avant « ! ? : ; », badge PNG du texte de bienvenue remplacé.
+- Gemini en complément : non ajouté. Le vérificateur Gemini existant de la collecte
+  (`planner/verifier.py`) juge déjà la pertinence des éléments ; les règles déterministes suffisaient
+  pour les défauts constatés.
+- Reste connu : les pages du site sans date reçoivent la date de la collecte et passent donc en tête des
+  actualités (« Tarifs » chez A Muvrella).
 
 **Reste (limite d'utilisation atteinte à ~01:45, arrêt anticipé)** :
 - B : vérification par reconstruction réelle avant/après (0 / 8 utilisées) — pour A Muvrella il faut
