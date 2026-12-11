@@ -276,3 +276,18 @@ def test_deploy_state_carries_the_quality_checks(run) -> None:
         {"section": "Actualités", "type": "article", "title": "Escale", "ok": True, "image": True}]}), encoding="utf-8")
     q = TestClient(api_mod.app).get(f"/api/runs/{run_id}/deploy").json()["quality"]
     assert {c["id"] for c in q} == {"published", "images", "titles"}
+
+
+def test_summary_counts_contents_like_the_app() -> None:
+    from src.runs import app_contents
+
+    gb = {"identity": {"app_name": "Corsica Ferries", "website": "https://www.corsica-ferries.fr"},
+          "contents": {"articles": [
+              {"title": "Bienvenue", "provenance": "ai_generated", "source_url": "https://www.corsica-ferries.fr"},
+              {"title": "Boutique - Corsica Ferries", "provenance": "collected",
+               "source_url": "https://www.corsica-ferries.fr/ferries/boutique.html"},
+              {"title": "ESCALE À NICE", "provenance": "collected", "source_url": "https://www.instagram.com/p/1/"}],
+              "places": [{"title": "Nous trouver"}]}}
+    out = app_contents(gb)
+    assert [a["title"] for a in out["articles"]] == ["Bienvenue", "Escale à nice"] and out["places"] == []
+    assert gb["contents"]["articles"][2]["title"] == "ESCALE À NICE"  # le JSON exporté n'est pas modifié

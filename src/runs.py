@@ -121,6 +121,25 @@ def list_runs() -> list[dict[str, Any]]:
     return out
 
 
+def app_contents(gb: dict[str, Any]) -> dict[str, Any]:
+    """Contenus tels que le constructeur les enverra (titres lisibles, règles de pertinence), pour
+    l'affichage seulement : le JSON exporté (contrat de l'équipe) n'est pas modifié."""
+    import sys
+
+    deployer = str(Path(__file__).resolve().parent / "deployer")
+    if deployer not in sys.path:
+        sys.path.insert(0, deployer)
+    try:
+        from relevance import curate
+        from titles import tidy_contents
+
+        ident = gb.get("identity") or {}
+        contents, _ = tidy_contents(json.loads(json.dumps(gb.get("contents") or {})), ident.get("app_name", ""))
+        return curate(contents, ident.get("website"), ident.get("app_name", ""))[0]
+    except Exception:  # noqa: BLE001 — affichage de confort : en cas de souci, les contenus bruts
+        return gb.get("contents") or {}
+
+
 def summarize(run_id: str) -> dict[str, Any]:
     d = run_dir(run_id)
     st = read_status(run_id)
@@ -170,6 +189,7 @@ def summarize(run_id: str) -> dict[str, Any]:
         "questions": m.recommended_human_questions,
         "verification": bp.verification.model_dump() if bp.verification else None,
         "goodbarber_payload": gb,
+        "app_contents": app_contents(gb),
         "sources": [
             {**src, "error": (st.get("source_errors") or {}).get(src.get("target"))}
             for src in gb.get("telemetry", {}).get("sources_consulted", [])

@@ -1688,7 +1688,8 @@ function renderBanner() {
 
 /* Ce que nous avons trouvé : logo, palette 5 couleurs cohérente, contenus */
 function renderFound() {
-  const s = state.summary, gb = state.payload, v = gb.visual_identity, id = s.identity || {}, c = gb.contents || {};
+  // contenus tels que l'app les montrera (titres et règles de pertinence du constructeur), sinon le JSON brut
+  const s = state.summary, gb = state.payload, v = gb.visual_identity, id = s.identity || {}, c = s.app_contents || gb.contents || {};
   // « repris » = collecté en ligne ; les textes de départ rédigés par l'IA sont comptés à part
   const isAi = x => x && x.provenance === "ai_generated";
   const n = k => (c[k] || []).filter(x => !isAi(x)).length;
