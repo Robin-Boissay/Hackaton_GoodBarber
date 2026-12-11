@@ -386,6 +386,28 @@ async def list_runs() -> list[dict[str, Any]]:
     return runs.list_runs()
 
 
+@app.delete("/api/runs")
+async def clear_all_runs() -> dict[str, int]:
+    """Supprime tout l'historique des analyses locales."""
+    if _DEPLOY_LOCK.locked():
+        raise HTTPException(status_code=409, detail="un envoi GoodBarber est en cours")
+    return {"deleted": runs.clear_runs()}
+
+
+@app.delete("/api/runs/{run_id}")
+async def delete_single_run(run_id: str) -> dict[str, str]:
+    """Supprime une analyse précise de l'historique."""
+    if _DEPLOY_LOCK.locked():
+        raise HTTPException(status_code=409, detail="un envoi GoodBarber est en cours")
+    try:
+        deleted = runs.delete_run(run_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="exécution inconnue") from None
+    if not deleted:
+        raise HTTPException(status_code=404, detail="exécution inconnue")
+    return {"deleted": run_id}
+
+
 @app.get("/api/runs/{run_id}")
 async def run_summary(run_id: str) -> dict[str, Any]:
     try:

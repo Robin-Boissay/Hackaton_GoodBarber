@@ -35,6 +35,10 @@ def test_health_and_ui() -> None:
     assert "confidentBox" in ui.text
     assert "/api/prefill" in ui.text
     assert "looksLikeUrl" in ui.text
+    # Accueil épuré (sans bandeau hackathon ni cartes d'exemples) + suppression historique
+    assert "Hackathon Coding Challenge" not in ui.text
+    assert 'id="demoGrid"' not in ui.text
+    assert 'id="clearHistBtn"' in ui.text
 
 
 def test_discover_candidates_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -565,3 +569,25 @@ def test_french_twin_of_foreign_official_site():
             return [await _french_twin(d, c) for d in ("www.corsica-ferries.co.uk", "bbc.co.uk", "aircorsica.com")]
 
     assert asyncio.run(run()) == ["www.corsica-ferries.fr", None, None]
+
+
+def test_delete_single_run_and_clear_history(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from src import runs as runs_mod
+
+    monkeypatch.setattr(runs_mod, "RUNS", tmp_path)
+    runs_mod.write_status("run-alpha-1211-100001", name="Alpha", enrichment="done", created=1700000001.0)
+    runs_mod.write_status("run-beta-1211-100002", name="Beta", enrichment="done", created=1700000002.0)
+    (tmp_path / "current_app.txt").write_text("run-alpha-1211-100001", encoding="utf-8")
+
+    r_del = client.delete("/api/runs/run-alpha-1211-100001")
+    assert r_del.status_code == 200
+    assert r_del.json() == {"deleted": "run-alpha-1211-100001"}
+    assert not (tmp_path / "run-alpha-1211-100001").exists()
+    assert not (tmp_path / "current_app.txt").exists()
+
+    assert client.delete("/api/runs/inexistant-000").status_code == 404
+
+    r_clear = client.delete("/api/runs")
+    assert r_clear.status_code == 200
+    assert r_clear.json() == {"deleted": 1}
+    assert runs_mod.list_runs() == []

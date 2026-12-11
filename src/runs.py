@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 import threading
 import time
@@ -119,6 +120,31 @@ def list_runs() -> list[dict[str, Any]]:
                     "demo": bool(st.get("demo")),
                     "when": time.strftime("%d/%m %H:%M", time.localtime(st.get("created", f.stat().st_mtime)))})
     return out
+
+
+def delete_run(run_id: str) -> bool:
+    """Supprime une exécution du disque (output/runs/<id>/)."""
+    d = run_dir(run_id)
+    if not d.exists():
+        return False
+    shutil.rmtree(d)
+    cur = RUNS / "current_app.txt"
+    if cur.exists() and cur.read_text(encoding="utf-8").strip() == run_id:
+        cur.unlink(missing_ok=True)
+    return True
+
+
+def clear_runs() -> int:
+    """Supprime toutes les exécutions de l'historique sur disque."""
+    if not RUNS.exists():
+        return 0
+    count = 0
+    for entry in list(RUNS.iterdir()):
+        if entry.is_dir() and (RUN_ID.match(entry.name) or (entry / "status.json").exists()):
+            shutil.rmtree(entry)
+            count += 1
+    (RUNS / "current_app.txt").unlink(missing_ok=True)
+    return count
 
 
 def app_contents(gb: dict[str, Any]) -> dict[str, Any]:
