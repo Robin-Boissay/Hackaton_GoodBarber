@@ -267,3 +267,12 @@ def test_history_marks_installed_and_built_runs(run) -> None:
     rows = {r["id"]: r for r in TestClient(api_mod.app).get("/api/runs").json()}
     assert rows[run_id]["installed"] and rows[run_id]["built"]
     assert not rows["autre-1"]["installed"] and not rows["autre-1"]["built"]
+
+
+def test_deploy_state_carries_the_quality_checks(run) -> None:
+    run_id, d, current = run
+    (d / "deploy_status.json").write_text(json.dumps({"state": "done"}), encoding="utf-8")
+    (d / "deployment_report.json").write_text(json.dumps({"published_contents": [
+        {"section": "Actualités", "type": "article", "title": "Escale", "ok": True, "image": True}]}), encoding="utf-8")
+    q = TestClient(api_mod.app).get(f"/api/runs/{run_id}/deploy").json()["quality"]
+    assert {c["id"] for c in q} == {"published", "images", "titles"}

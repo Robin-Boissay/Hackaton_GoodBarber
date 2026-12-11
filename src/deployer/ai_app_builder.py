@@ -583,7 +583,10 @@ class AppBuilder:
                     resume.pop("blocks")
                 r = await self.gb.call("content_add", resume)
         print(f"    {'✓' if r.ok else '✗'} [{section}] {args.get('title') or item.get('title', '')[:60]}")
+        has_image = any(isinstance(b, dict) and b.get("kind") == "photo" for b in (args.get("blocks") or [])) \
+            or bool(args.get("player_embed"))  # vidéo : vignette fournie par l'hébergeur
         return {"section": section, "type": args.get("type"), "title": args.get("title") or item.get("title"),
+                "image": has_image,
                 "provenance": item.get("provenance", "collected"), "source": item.get("source_url"),
                 "ok": r.ok, "error": None if r.ok else r.message}
 
@@ -609,7 +612,7 @@ class AppBuilder:
                     chunk = photos[i:i + 10]
                     r = await self.gb.call("content_add", {"type": "photo", "section_id": int(pid), "photos": chunk})
                     for p, src in zip(chunk, items[i:i + 10]):
-                        self.published.append({"section": sec.title, "type": "photo", "title": p["title"],
+                        self.published.append({"section": sec.title, "type": "photo", "title": p["title"], "image": True,
                                                "provenance": src.get("provenance", "collected"), "source": src.get("source_url"),
                                                "ok": r.ok, "error": None if r.ok else r.message})
                     print(f"    {'✓' if r.ok else '✗'} [{sec.title}] {len(chunk)} photo(s)")
@@ -987,7 +990,7 @@ class AppBuilder:
                 r = await self.gb.call("content_get", {"type": ctype, "category_ids": [cats[pid]], "per_page": 100}, quiet=True)
                 count = len((r.data or {}).get("items", [])) if r.ok else None
             checks.append({"section": key, "page": pg.get("name"), "id": pid, "published": pg.get("published"),
-                           "in_menu": pg.get("in_menu"), "items": count})
+                           "in_menu": pg.get("in_menu"), "items": count, "layouts": pg.get("layouts") or {}})
             print(f"  {'✓' if pg.get('published') and pg.get('in_menu') else '⚠'} {pg.get('name')} — "
                   f"{'menu' if pg.get('in_menu') else 'hors menu'}, {count if count is not None else '-'} élément(s)")
 
@@ -999,7 +1002,13 @@ class AppBuilder:
         self.human.insert(0, "Cliquer sur « Publier » dans le back-office GoodBarber : les changements de design restent "
                              "en brouillon (visibles dans l'aperçu) tant qu'ils ne sont pas publiés ; les contenus sont déjà en ligne.")
         self._step("verify", t0)
-        return {"checks": checks, "preview_url": preview, "home_blocks": [b.get("name") for b in state.get("home_blocks", [])]}
+        # pages restées dans le menu sans être les nôtres (reste de la boutique de démonstration…)
+        ours = set(self.page_ids.values()) | {pg["id"] for pg in state.get("pages", []) if pg.get("type") == "home"}
+        zones = (state.get("menu") or {}).get("zones") or {}
+        foreign = [it.get("label") for z in zones.values() for it in z or []
+                   if it.get("type") == "link" and it.get("page") and it.get("page") not in ours]
+        return {"checks": checks, "preview_url": preview, "home_blocks": [b.get("name") for b in state.get("home_blocks", [])],
+                "foreign_in_menu": foreign}
 
 
 # ====================================================================== rapport

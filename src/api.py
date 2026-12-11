@@ -33,6 +33,7 @@ from src.models.goodbarber_payload import GoodBarberPayload
 from src.models.input import InputQuery
 from src.pipeline import enrich_blueprint, enrichment_dir_for, run_data_pipeline
 from src import runs
+from src.quality import quality_for_run
 
 PRESETS_PATH = Path(__file__).resolve().parent.parent / "presets" / "demo_cases.json"
 
@@ -357,6 +358,8 @@ def _deploy_state(run_id: str) -> dict[str, Any]:
     st["log"] = log.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log.exists() else []
     # une seule app GoodBarber cible : seule la dernière exécution installée y est encore
     st["installed"] = _CURRENT_APP.exists() and _CURRENT_APP.read_text(encoding="utf-8").strip() == run_id
+    if st.get("state") == "done":  # contrôle qualité de l'app obtenue (rapport du constructeur, sans réseau)
+        st["quality"] = quality_for_run(runs.run_dir(run_id))
     return st
 
 

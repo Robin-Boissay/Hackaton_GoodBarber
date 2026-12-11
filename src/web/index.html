@@ -649,6 +649,18 @@ html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smo
 @keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 .just-done .ready-mark{animation:pop .5s cubic-bezier(.2,.8,.2,1) both}
 .just-done ~ .dactions #previewBtn{animation:rise .5s .15s cubic-bezier(.2,.8,.2,1) both}
+
+/* ================= Contrôle qualité (tâche C) : sobre, lisible, rassurant ================= */
+.qc{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.qc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.qc-head h4{margin:0;font-size:15px;color:var(--ink)}
+.qc ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.qc li{display:flex;gap:12px;align-items:flex-start}
+.qc b{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+.qc small{display:block;font-size:13px;line-height:1.45;color:var(--muted)}
+.qc-ico{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;margin-top:1px}
+.qc li.ok .qc-ico{background:var(--ok-soft);color:var(--ok)}
+.qc li.warn .qc-ico{background:#FEF3C7;color:#92400E}
 </style>
 </head>
 <body>
@@ -1572,6 +1584,18 @@ function renderPhoneNav() {
   $$("[data-phone]").forEach(btn => btn.onclick = () => openPhoneWindow(+btn.dataset.phone));
 }
 
+/* Contrôle qualité de l'app obtenue (calculé par le serveur à partir du rapport de création) */
+function renderQuality(q) {
+  const ok = q.filter(c => c.status === "ok").length, all = q.length;
+  return `<section class="qc" aria-labelledby="qcTitle">
+      <div class="qc-head"><h4 id="qcTitle">Contrôle qualité</h4>
+        <span class="pill ${ok === all ? "p-ok" : "p-warn"}">${ok === all ? "Tout est en ordre" : `${all - ok} point${all - ok > 1 ? "s" : ""} à regarder`}</span></div>
+      <ul>${q.map(c => `<li class="${c.status === "ok" ? "ok" : "warn"}">
+          <span class="qc-ico" aria-hidden="true">${c.status === "ok" ? "✓" : "!"}</span>
+          <div><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></div></li>`).join("")}</ul>
+    </section>`;
+}
+
 async function renderDeploy(start) {
   const box = $("#deployBox"), shots = $("#gbShots"), id = state.runId;
   if (!box || !id) return;
@@ -1605,7 +1629,8 @@ async function renderDeploy(start) {
       ${done ? `<button class="btn coral big" id="previewBtn" type="button">Tester l'app (fenêtre téléphone)</button>` : ""}
       <button class="btn ${done ? "" : "coral big"}" id="deployBtn" type="button" ${busy || waiting ? "disabled" : ""}>${busy ? "Création en cours…" : done ? "Recréer l'app" : "Créer mon app GoodBarber"}</button>
     </div>
-    ${done ? `<div class="phone-nav" id="phoneNav"></div><p class="hint phone-msg" id="phoneMsg"></p>` : ""}`;
+    ${done ? `<div class="phone-nav" id="phoneNav"></div><p class="hint phone-msg" id="phoneMsg"></p>` : ""}
+    ${done && (d.quality || []).length ? renderQuality(d.quality) : ""}`;
   // captures du vrai rendu GoodBarber : un onglet par rubrique (ancien format : liste de fichiers = accueil)
   const groups = (d.shots || []).map(g => typeof g === "string" ? {label: "Accueil", files: [g]} : g)
     .reduce((acc, g) => { const last = acc[acc.length - 1]; if (last && last.label === g.label) last.files.push(...g.files); else acc.push({...g}); return acc; }, []);
