@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GoodBarber Turnkey · Studio de création d'app IA</title>
+<meta name="theme-color" content="#1C2A39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FE6C75'/%3E%3Crect x='20' y='10' width='24' height='44' rx='6' fill='none' stroke='%231C2A39' stroke-width='4'/%3E%3Ccircle cx='32' cy='47' r='2.5' fill='%231C2A39'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -574,6 +576,27 @@ a{color:var(--gb-slate-2);text-decoration:underline;text-underline-offset:3px}
 .found-items{margin:6px 0}
 .found-list{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
 @media (max-width:820px){.client-grid{grid-template-columns:1fr}}
+
+/* ================= Finitions premium (nuit 11-12, lot A1) =================
+   Focus visibles, sélection, barres de défilement, retours au survol/clic, mouvement réduit respecté. */
+::selection{background:var(--gb-coral-soft);color:var(--ink)}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+*{scrollbar-width:thin;scrollbar-color:#C9D6E6 transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:#C9D6E6;border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:#A9BCD3;background-clip:padding-box}
+:where(a,button,[tabindex],input,select,textarea):focus-visible{outline:3px solid var(--gb-iris);outline-offset:2px;border-radius:12px}
+.magic-box input:focus-visible{outline:none}
+.btn,.top-btn,.magic-btn,.demo-card,.shot-tabs button,.phone-nav button{
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .2s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
+.btn:hover,.magic-btn:hover,.top-btn.primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(254,108,117,.22)}
+.btn:not(.coral):hover{box-shadow:0 6px 16px rgba(63,73,96,.10)}
+.btn:active,.magic-btn:active,.top-btn:active,.demo-card:active,.shot-tabs button:active,.phone-nav button:active{transform:translateY(0) scale(.98)}
+.shot-tabs button:hover:not(.on),.phone-nav button:hover:not(.on){border-color:var(--gb-coral);color:var(--ink)}
+.btn,.magic-btn,.top-btn,.shot-tabs button,.phone-nav button{min-height:36px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
