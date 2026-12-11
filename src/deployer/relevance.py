@@ -102,7 +102,17 @@ def curate(contents: dict[str, Any], website: str | None, brand: str = "") -> tu
         out["places"] = []
         notes.append("rubrique lieux à un seul « Nous trouver » supprimée (adresse dans « À propos »)")
 
+    # titre de galerie hérité d'une page de menu (« Contact randonnée Corse » sur une photo de mouflons) :
+    # trompeur → pas de titre
     photos = out.get("photos") or []
+    blanked = 0
+    for ph in photos:
+        words = set(re.findall(r"[a-z]+", _plain(str(ph.get("title") or ""))))
+        if words & {"contact", "contacts", "accueil", "tarifs", "presentation", "boutique", "mentions", "home"}:
+            ph["title"] = ""
+            blanked += 1
+    if blanked:
+        notes.append(f"galerie : {blanked} titre(s) hérité(s) d'une page de menu retiré(s)")
     keep = [p for p in photos if not is_video_thumbnail(p.get("image")) and image_key(p.get("image")) not in seen]
     if len(keep) < len(photos) and len(keep) >= 3:  # une galerie de moins de 3 photos ne vaut pas mieux
         out["photos"] = keep

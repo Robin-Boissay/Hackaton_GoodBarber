@@ -39,6 +39,8 @@ def hd_variant(url: str, width: int = 1200) -> str:
             url += ("&" if "?" in url else "?") + f"width={width}"
     elif "/wp-content/uploads/" in url:
         url = re.sub(r"-\d{2,4}x\d{2,4}(?=\.(jpe?g|png|webp)(\?|$))", "", url, flags=re.I)  # vignette WordPress
+    elif "image.jimcdn.com" in url and "/transf/dimension=" in url:  # Jimdo : « tenir dans une boîte » W×H
+        url = re.sub(r"/transf/dimension=\d+x\d+", f"/transf/dimension={width}x10000", url)
     elif "static.wixstatic.com" in url and "/v1/fill/" in url:
         url = re.sub(r"/v1/fill/w_\d+,h_\d+", f"/v1/fill/w_{width},h_{int(width * 0.75)}", url)
     return url

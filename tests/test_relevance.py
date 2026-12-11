@@ -83,3 +83,18 @@ def test_rss_items_take_their_own_photo() -> None:
     assert [i.image_url for i in parse_rss_xml("https://ex.fr/rss", xml)] == [
         "https://ex.fr/mouflon.jpg", "https://ex.fr/media.jpg", None]
     assert first_photo('<img src="/a.jpg" width="120" height="90">', "https://ex.fr/") is None
+
+
+def test_jimdo_images_get_their_hd_variant() -> None:
+    from image_qa import hd_variant
+
+    u = "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x400:format=jpg/path/s1/image/i2/version/3/image.jpg"
+    assert "/transf/dimension=1200x10000:format=jpg/" in hd_variant(u)
+
+
+def test_gallery_titles_inherited_from_menu_pages_are_blanked() -> None:
+    photos = [{"title": "Contact randonnée Corse", "image": f"https://x/{i}.jpg"} for i in range(3)]
+    photos.append({"title": "Mouflons de Bavella", "image": "https://x/m.jpg"})
+    out, notes = curate({"articles": [], "photos": photos}, "https://ex.fr")
+    assert [p["title"] for p in out["photos"]] == ["", "", "", "Mouflons de Bavella"]
+    assert any("titre" in n for n in notes)
