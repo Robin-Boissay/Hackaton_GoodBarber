@@ -635,6 +635,13 @@ html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smo
 .device .skel{border:0;border-radius:44px;padding-top:52px}
 .btn:disabled{opacity:.72;cursor:progress;transform:none;box-shadow:none}
 @media (max-width:960px){.device{max-width:340px}}
+
+/* ================= Parcours (lot A4) : étape active lisible, téléphone vide cohérent ================= */
+.step-item.active{background:#fff;color:var(--ink);border-color:var(--gb-coral);box-shadow:0 0 0 3px rgba(254,108,117,.14)}
+
+.device .shot-empty.idle{border:0;border-radius:44px;background:linear-gradient(180deg,#F8FBFE,#EEF4FA)}
+.device .shot-empty.idle p{max-width:22ch;font-size:13.5px;line-height:1.5}
+@media (max-width:600px){.stepper{gap:4px;flex-wrap:nowrap}.step-sep{display:none}.step-item{padding:6px 9px;font-size:11.5px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -780,7 +787,7 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
       <form id="extrasForm">
         <div class="grid-2">
           <div class="field">
-            <label for="exUrl">🌐 Site web officiel <span>(optionnel)</span></label>
+            <label for="exUrl">Site web officiel <span>(optionnel)</span></label>
             <input id="exUrl" type="url" placeholder="https://votre-site.fr">
             <label style="display:flex;align-items:center;gap:7px;margin-top:7px;font-weight:500;font-size:12.5px;color:var(--muted);cursor:pointer">
               <input id="exNoSite" type="checkbox" style="width:15px;height:15px;accent-color:var(--gb-coral)">
@@ -788,26 +795,26 @@ c60 -45 68 -74 68 -239 0 -172 -11 -208 -73 -247 -31 -19 -50 -22 -114 -21
             </label>
           </div>
           <div class="field">
-            <label for="exDesc">📍 Ville ou activité <span>(optionnel)</span></label>
+            <label for="exDesc">Ville ou activité <span>(optionnel)</span></label>
             <input id="exDesc" type="text" placeholder="Ex. Randonnées guidées, Corse">
           </div>
           <div class="field">
-            <label for="exInsta">📸 Instagram <span>(optionnel)</span></label>
+            <label for="exInsta">Instagram <span>(optionnel)</span></label>
             <input id="exInsta" type="url" placeholder="https://www.instagram.com/votrecompte/">
           </div>
           <div class="field">
-            <label for="exFb">📘 Facebook <span>(optionnel)</span></label>
+            <label for="exFb">Facebook <span>(optionnel)</span></label>
             <input id="exFb" type="url" placeholder="https://www.facebook.com/votrepage">
           </div>
           <div class="field">
-            <label for="exLogo">🎨 Logo officiel (URL) <span>(optionnel)</span></label>
+            <label for="exLogo">Logo officiel (URL) <span>(optionnel)</span></label>
             <div class="logo-input-row">
               <img id="exLogoPreview" class="logo-mini" alt="Aperçu logo">
               <input id="exLogo" type="url" placeholder="https://…/logo.png">
             </div>
           </div>
           <div class="field">
-            <label for="exOther">🔗 Autre réseau ou lien <span>(YouTube, LinkedIn, TikTok…)</span></label>
+            <label for="exOther">Autre réseau ou lien <span>(YouTube, LinkedIn, TikTok…)</span></label>
             <input id="exOther" type="url" placeholder="https://…">
           </div>
         </div>
@@ -1603,7 +1610,7 @@ async function renderDeploy(start) {
       ? `<div class="device"><div class="shot-empty skel" aria-live="polite"><div class="skel-bar"></div><div class="skel-hero"></div>
            <div class="skel-row"><i></i><i></i></div><div class="skel-row"><i></i><i></i></div>
            <p class="skel-cap">${esc(stepLabel)}…</p></div></div>`
-      : `<div class="shot-empty"><p>L'aperçu de votre app GoodBarber apparaîtra ici.</p></div>`;
+      : `<div class="device"><div class="shot-empty idle"><p>L'aperçu de votre app GoodBarber apparaîtra ici,<br>rubrique par rubrique.</p></div></div>`;
   }
   $("#deployBtn").onclick = () => {
     if (!done || confirm("Recréer l'app à partir de cette analyse ?")) { state.phoneLinks = null; renderDeploy(true); }
